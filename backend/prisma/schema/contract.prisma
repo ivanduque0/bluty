@@ -1,16 +1,18 @@
 // Contracts (customer sites), their units (apartments) and gates.
+// All three are soft-deleted (deleted_at) so access history keeps pointing to valid rows.
 
 model Contract {
-  id                  String   @id @default(uuid()) @db.Uuid
+  id                  String    @id @default(uuid()) @db.Uuid
   name                String
   address             String?
   /// IANA time zone used to evaluate schedules, e.g. "America/Bogota".
   timezone            String
-  maxPrimaryPerUnit   Int      @map("max_primary_per_unit") @db.SmallInt
-  maxSecondaryPerUnit Int      @map("max_secondary_per_unit") @db.SmallInt
-  maxEmployeePerUnit  Int      @map("max_employee_per_unit") @db.SmallInt
-  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  maxPrimaryPerUnit   Int       @default(2) @map("max_primary_per_unit") @db.SmallInt
+  maxSecondaryPerUnit Int       @default(2) @map("max_secondary_per_unit") @db.SmallInt
+  maxEmployeePerUnit  Int       @default(2) @map("max_employee_per_unit") @db.SmallInt
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz
 
   units               Unit[]
   gates               Gate[]
@@ -21,27 +23,33 @@ model Contract {
   @@map("contract")
 }
 
+/// Labels are unique among the contract's active units (partial unique index in the migration).
 model Unit {
-  id         String   @id @default(uuid()) @db.Uuid
-  contractId String   @map("contract_id") @db.Uuid
+  id         String    @id @default(uuid()) @db.Uuid
+  contractId String    @map("contract_id") @db.Uuid
   /// Human-readable label, e.g. "Apt 4B".
   label      String
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
 
   contract            Contract             @relation(fields: [contractId], references: [id])
   memberships         Membership[]
   gateRestrictions    GateRestriction[]
   serviceRestrictions ServiceRestriction[]
 
-  @@unique([contractId, label])
+  @@index([contractId])
   @@map("unit")
 }
 
+/// Names are unique among the contract's active gates (partial unique index in the migration).
 model Gate {
-  id         String   @id @default(uuid()) @db.Uuid
-  contractId String   @map("contract_id") @db.Uuid
+  id         String    @id @default(uuid()) @db.Uuid
+  contractId String    @map("contract_id") @db.Uuid
   name       String
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
 
   contract     Contract          @relation(fields: [contractId], references: [id])
   /// ESP-01 that drives this gate's relay.
@@ -49,6 +57,6 @@ model Gate {
   restrictions GateRestriction[]
   events       AccessEvent[]
 
-  @@unique([contractId, name])
+  @@index([contractId])
   @@map("gate")
 }

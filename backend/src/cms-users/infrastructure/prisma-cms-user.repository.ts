@@ -1,5 +1,5 @@
-import { Prisma } from '../../generated/prisma/client.js';
 import type { CmsUser as CmsUserRow } from '../../generated/prisma/client.js';
+import { isUniqueViolation } from '../../shared/infrastructure/prisma-errors.js';
 import type { PrismaExecutor } from '../../shared/infrastructure/prisma-executor.js';
 import {
   CmsUserRepository,
@@ -37,12 +37,7 @@ export class PrismaCmsUserRepository extends CmsUserRepository {
       return toDomain(await this.db.cmsUser.create({ data: user }));
     } catch (error) {
       // Unique index on email: covers the race between existsByEmail and create.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new CmsEmailTakenError();
-      }
+      if (isUniqueViolation(error)) throw new CmsEmailTakenError();
       throw error;
     }
   }

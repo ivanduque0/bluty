@@ -109,6 +109,21 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `POST` | `/cms/users` | `super_admin` | Create a CMS user (audited) |
 | `DELETE` | `/cms/users/:id` | `super_admin` | Soft-delete a CMS user and revoke its sessions (audited) |
 
+### Contracts, units and gates
+
+Managed by any CMS user (`super_admin` or `staff`). Every write is audited; deletes are soft.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` / `GET` | `/cms/contracts` | Create (member limits default to 2 per role) / list active contracts |
+| `GET` / `PATCH` / `DELETE` | `/cms/contracts/:contractId` | Get / update details and limits / soft-delete |
+| `POST` / `GET` | `/cms/contracts/:contractId/units` | Add / list units (labels unique among active units) |
+| `PATCH` / `DELETE` | `/cms/contracts/:contractId/units/:unitId` | Rename / soft-delete a unit |
+| `POST` / `GET` | `/cms/contracts/:contractId/gates` | Add / list gates (names unique among active gates) |
+| `PATCH` / `DELETE` | `/cms/contracts/:contractId/gates/:gateId` | Rename / soft-delete a gate |
+
+Deleting a contract doesn't touch its units and gates: every unit and gate operation checks that the contract is active, so they become inaccessible with it. The full reference is at `/docs`.
+
 ## Structure
 
 Feature modules at the top (screaming architecture), hexagonal layers inside each one ([ADR-0008](../docs/adr/0008-feature-modules-with-hexagonal-architecture.md)).
@@ -126,6 +141,9 @@ src/
 │   └── cms-auth.module.ts
 ├── cms-users/               # CMS user accounts (same layout); depends on cms-auth
 │   └── cli/                     # create-super-admin command
+├── contracts/               # contracts and member limits
+├── units/                   # units of a contract; depends on contracts
+├── gates/                   # gates of a contract; depends on contracts
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health

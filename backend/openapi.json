@@ -349,6 +349,731 @@
           "CMS users"
         ]
       }
+    },
+    "/cms/contracts": {
+      "post": {
+        "operationId": "ContractsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or INVALID_TIME_ZONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Create a contract. Member limits default to 2 per role. Audited.",
+        "tags": [
+          "Contracts"
+        ]
+      },
+      "get": {
+        "operationId": "ContractsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List active contracts, ordered by name.",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}": {
+      "get": {
+        "operationId": "ContractsController_get",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Get an active contract.",
+        "tags": [
+          "Contracts"
+        ]
+      },
+      "patch": {
+        "operationId": "ContractsController_update",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or INVALID_TIME_ZONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Update a contract's details or member limits. Audited with before/after.",
+        "tags": [
+          "Contracts"
+        ]
+      },
+      "delete": {
+        "operationId": "ContractsController_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Soft-delete a contract; its units and gates become inaccessible. Audited.",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units": {
+      "post": {
+        "operationId": "UnitsController_create",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or UNIT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_LABEL_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Add a unit (apartment) to a contract. Audited.",
+        "tags": [
+          "Units"
+        ]
+      },
+      "get": {
+        "operationId": "UnitsController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or UNIT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List a contract's active units, ordered by label.",
+        "tags": [
+          "Units"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}": {
+      "patch": {
+        "operationId": "UnitsController_rename",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or UNIT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_LABEL_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Rename a unit. Audited with before/after.",
+        "tags": [
+          "Units"
+        ]
+      },
+      "delete": {
+        "operationId": "UnitsController_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or UNIT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Soft-delete a unit. Audited.",
+        "tags": [
+          "Units"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/gates": {
+      "post": {
+        "operationId": "GatesController_create",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or GATE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GATE_NAME_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Add a gate to a contract. Every member can use it unless restricted. Audited.",
+        "tags": [
+          "Gates"
+        ]
+      },
+      "get": {
+        "operationId": "GatesController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GateResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or GATE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List a contract's active gates, ordered by name.",
+        "tags": [
+          "Gates"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/gates/{gateId}": {
+      "patch": {
+        "operationId": "GatesController_rename",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or GATE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GATE_NAME_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Rename a gate. Audited with before/after.",
+        "tags": [
+          "Gates"
+        ]
+      },
+      "delete": {
+        "operationId": "GatesController_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or GATE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Soft-delete a gate; its access events are kept. Audited.",
+        "tags": [
+          "Gates"
+        ]
+      }
     }
   },
   "info": {
@@ -588,6 +1313,245 @@
           "email",
           "fullName",
           "password"
+        ]
+      },
+      "CreateContractDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Torres del Parque",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Cra. 5 #26-40, Bogotá",
+            "maxLength": 200
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone of the site; schedules are evaluated in it.",
+            "example": "America/Bogota",
+            "maxLength": 64
+          },
+          "maxPrimaryPerUnit": {
+            "type": "number",
+            "description": "Maximum primary members per unit. Defaults to 2.",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "maxSecondaryPerUnit": {
+            "type": "number",
+            "description": "Maximum secondary members per unit. Defaults to 2.",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "maxEmployeePerUnit": {
+            "type": "number",
+            "description": "Maximum employees per unit. Defaults to 2.",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "name",
+          "timezone"
+        ]
+      },
+      "ContractResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "name": {
+            "type": "string",
+            "example": "Torres del Parque"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Cra. 5 #26-40, Bogotá"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "America/Bogota"
+          },
+          "maxPrimaryPerUnit": {
+            "type": "number",
+            "example": 2
+          },
+          "maxSecondaryPerUnit": {
+            "type": "number",
+            "example": 2
+          },
+          "maxEmployeePerUnit": {
+            "type": "number",
+            "example": 2
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "timezone",
+          "maxPrimaryPerUnit",
+          "maxSecondaryPerUnit",
+          "maxEmployeePerUnit",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateContractDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Torres del Parque",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Cra. 5 #26-40, Bogotá",
+            "maxLength": 200
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone of the site; schedules are evaluated in it.",
+            "example": "America/Bogota",
+            "maxLength": 64
+          },
+          "maxPrimaryPerUnit": {
+            "type": "number",
+            "description": "Maximum primary members per unit. Defaults to 2.",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "maxSecondaryPerUnit": {
+            "type": "number",
+            "description": "Maximum secondary members per unit. Defaults to 2.",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "maxEmployeePerUnit": {
+            "type": "number",
+            "description": "Maximum employees per unit. Defaults to 2.",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "UnitInputDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Unique among the contract's active units.",
+            "example": "Apt 4B",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "UnitResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "9b2c4d6e-8f0a-4b1c-9d3e-5f7a9b1c3d5e"
+          },
+          "contractId": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "label": {
+            "type": "string",
+            "example": "Apt 4B"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contractId",
+          "label",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "GateInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique among the contract's active gates.",
+            "example": "Main gate",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "GateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "4e6f8a0b-2c4d-4e6f-8a0b-2c4d6e8f0a1b"
+          },
+          "contractId": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "name": {
+            "type": "string",
+            "example": "Main gate"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contractId",
+          "name",
+          "createdAt",
+          "updatedAt"
         ]
       }
     }

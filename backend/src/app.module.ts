@@ -3,10 +3,13 @@ import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { CmsAuthModule } from './cms-auth/cms-auth.module.js';
 import { CmsUsersModule } from './cms-users/cms-users.module.js';
+import { ContractsModule } from './contracts/contracts.module.js';
+import { GatesModule } from './gates/gates.module.js';
 import { validateEnv } from './shared/config/env.validation.js';
 import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module.js';
 import { SharedModule } from './shared/shared.module.js';
+import { UnitsModule } from './units/units.module.js';
 
 @Module({
   imports: [
@@ -17,6 +20,9 @@ import { SharedModule } from './shared/shared.module.js';
     SharedModule,
     CmsAuthModule,
     CmsUsersModule,
+    ContractsModule,
+    UnitsModule,
+    GatesModule,
   ],
   controllers: [HealthController],
 })

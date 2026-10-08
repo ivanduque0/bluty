@@ -1,0 +1,83 @@
+import type { Gate as GateRow } from '../../generated/prisma/client.js';
+import { isUniqueViolation } from '../../shared/infrastructure/prisma-errors.js';
+import type { PrismaExecutor } from '../../shared/infrastructure/prisma-executor.js';
+import { GateRepository } from '../application/ports/gate.repository.js';
+import { GateNameTakenError } from '../domain/gate-errors.js';
+import type { Gate } from '../domain/gate.js';
+
+export class PrismaGateRepository extends GateRepository {
+  constructor(private readonly db: PrismaExecutor) {
+    super();
+  }
+
+  async findActiveById(
+    contractId: string,
+    gateId: string,
+  ): Promise<Gate | null> {
+    const row = await this.db.gate.findFirst({
+      where: { id: gateId, contractId, deletedAt: null },
+    });
+    return row ? toDomain(row) : null;
+  }
+
+  async listActiveByContract(contractId: string): Promise<Gate[]> {
+    const rows = await this.db.gate.findMany({
+      where: { contractId, deletedAt: null },
+      orderBy: { name: 'asc' },
+    });
+    return rows.map(toDomain);
+  }
+
+  async existsActiveName(
+    contractId: string,
+    name: string,
+    exceptGateId?: string,
+  ): Promise<boolean> {
+    const count = await this.db.gate.count({
+      where: {
+        contractId,
+        name,
+        deletedAt: null,
+        ...(exceptGateId && { id: { not: exceptGateId } }),
+      },
+    });
+    return count > 0;
+  }
+
+  async create(gate: { contractId: string; name: string }): Promise<Gate> {
+    // The partial unique index (contract_id, name) WHERE deleted_at IS NULL covers the
+    // race between existsActiveName and this insert.
+    try {
+      return toDomain(await this.db.gate.create({ data: gate }));
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new GateNameTakenError();
+      throw error;
+    }
+  }
+
+  async rename(id: string, name: string): Promise<Gate> {
+    try {
+      return toDomain(
+        await this.db.gate.update({ where: { id }, data: { name } }),
+      );
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new GateNameTakenError();
+      throw error;
+    }
+  }
+
+  async softDelete(id: string, at: Date): Promise<void> {
+    await this.db.gate.update({ where: { id }, data: { deletedAt: at } });
+  }
+}
+
+function toDomain(row: GateRow): Gate {
+  return {
+    id: row.id,
+    contractId: row.contractId,
+    name: row.name,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    deletedAt: row.deletedAt,
+  };
+}

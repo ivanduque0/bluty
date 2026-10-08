@@ -5,7 +5,13 @@ FROM node:24-bookworm-slim AS base
 WORKDIR /app
 
 # --- Dependencies (including dev) and generated Prisma client -------------------
+# OpenSSL: the Prisma CLI's schema engine (migrate, generate) detects and links it;
+# the slim base image doesn't include it. The runtime image doesn't need it: the app
+# talks to PostgreSQL through the pg driver adapter.
 FROM base AS deps
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
 RUN npm ci
