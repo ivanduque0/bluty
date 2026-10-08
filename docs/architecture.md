@@ -244,7 +244,16 @@ App users log in with **only their phone number**. The account is bound to **one
 - **Every sync** sends the device identifier; if it no longer matches the active device, the app logs out and wipes its local data (including controller secrets).
 - Controller secrets for BLE opening are only sent to the bound device.
 
-### 4.6 Device health
+### 4.6 CMS login
+
+CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has no sign-up, the first super admin is created from the command line.
+
+- Passwords hashed with **Argon2id**. Unknown emails, wrong passwords and deleted accounts return the same error, and an unknown email still runs a dummy hash, so responses don't reveal which emails exist.
+- **Access token:** short-lived JWT (15 min, audience `bluty-cms`, its own secret). **Refresh token:** opaque `<id>.<secret>`, only a SHA-256 hash stored, **rotated on every use**. Presenting an already rotated token is treated as theft and revokes all of that user's sessions.
+- Login and refresh are rate-limited per IP (5 requests/minute).
+- Creating or deleting CMS users is restricted to `super_admin` and written to the audit log. Deleting a user revokes all their sessions.
+
+### 4.7 Device health
 - Controllers publish a **heartbeat** every 60 s and use an MQTT **Last Will** message to report unexpected disconnection.
 - The backend marks a device as offline after 3 missed heartbeats; the CMS shows device status per gate.
 
@@ -448,7 +457,7 @@ Each controller may only publish/subscribe under its own `{deviceId}` (enforced 
 | Concern | Measure |
 |---|---|
 | App authentication | Phone number + bound device identifier; one active device per user, released only from the CMS (ADR-0007); JWT access + refresh tokens tied to the device |
-| CMS authentication | Email + password; JWT with a different audience and signing key from the app |
+| CMS authentication | Email + password (Argon2id); 15-min JWT with its own audience and secret; rotating refresh tokens with reuse detection; rate-limited login (see 4.6) |
 | Authorisation | Membership, role, schedule and restrictions checked by the backend (remote opens) and by the app (BLE opens) |
 | Member self-management | Primary members can only act on secondary/employee memberships of their own unit; ownership checked in the API on every request (protects against IDOR) |
 | CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts; enforced by a single permission guard |

@@ -1,0 +1,45 @@
+import { validateEnv } from './env.validation.js';
+
+const valid = {
+  DATABASE_URL: 'postgresql://bluty:bluty@localhost:5432/bluty',
+  CMS_JWT_SECRET: 'x'.repeat(32),
+};
+
+describe('validateEnv', () => {
+  it('accepts a valid environment and applies defaults', () => {
+    const env = validateEnv(valid);
+
+    expect(env.PORT).toBe(3000);
+    expect(env.CMS_ACCESS_TOKEN_TTL_SECONDS).toBe(900);
+    expect(env.CMS_REFRESH_TOKEN_TTL_DAYS).toBe(30);
+  });
+
+  it('converts numeric strings from .env files', () => {
+    const env = validateEnv({
+      ...valid,
+      PORT: '8080',
+      CMS_ACCESS_TOKEN_TTL_SECONDS: '600',
+    });
+
+    expect(env.PORT).toBe(8080);
+    expect(env.CMS_ACCESS_TOKEN_TTL_SECONDS).toBe(600);
+  });
+
+  it('rejects a missing database URL', () => {
+    expect(() => validateEnv({ ...valid, DATABASE_URL: undefined })).toThrow(
+      /DATABASE_URL/,
+    );
+  });
+
+  it('rejects a short JWT secret', () => {
+    expect(() => validateEnv({ ...valid, CMS_JWT_SECRET: 'short' })).toThrow(
+      /CMS_JWT_SECRET/,
+    );
+  });
+
+  it('rejects access tokens shorter than a minute', () => {
+    expect(() =>
+      validateEnv({ ...valid, CMS_ACCESS_TOKEN_TTL_SECONDS: '10' }),
+    ).toThrow(/CMS_ACCESS_TOKEN_TTL_SECONDS/);
+  });
+});

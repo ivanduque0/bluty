@@ -23,8 +23,29 @@ model CmsUser {
   deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
 
   releasedDevices UserDevice[]
+  refreshTokens   CmsRefreshToken[]
 
   @@map("cms_user")
+}
+
+/// Refresh tokens for CMS sessions, rotated on every use. The client holds "<id>.<secret>";
+/// only a SHA-256 hash of the secret is stored. Reusing an already rotated token revokes all
+/// of the user's sessions (likely theft). See docs/architecture.md, section 7.
+model CmsRefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  cmsUserId    String    @map("cms_user_id") @db.Uuid
+  tokenHash    String    @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  /// Set when the token is rotated, used for logout, or revoked after reuse detection.
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+  /// Token that replaced this one on rotation.
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+
+  cmsUser CmsUser @relation(fields: [cmsUserId], references: [id], onDelete: Cascade)
+
+  @@index([cmsUserId])
+  @@map("cms_refresh_token")
 }
 
 model AuditLog {

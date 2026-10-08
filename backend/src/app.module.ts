@@ -1,10 +1,23 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { CmsAuthModule } from './cms-auth/cms-auth.module.js';
+import { CmsUsersModule } from './cms-users/cms-users.module.js';
+import { validateEnv } from './shared/config/env.validation.js';
 import { HealthController } from './health/health.controller.js';
-import { PrismaModule } from './prisma/prisma.module.js';
+import { PrismaModule } from './shared/infrastructure/prisma/prisma.module.js';
+import { SharedModule } from './shared/shared.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    // Default limits; sensitive endpoints override them with @Throttle.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    PrismaModule,
+    SharedModule,
+    CmsAuthModule,
+    CmsUsersModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}
