@@ -1,0 +1,475 @@
+# Architecture
+
+This document describes the target architecture of Bluty. Decisions with meaningful trade-offs are recorded as [ADRs](adr/).
+
+## 1. Scope and assumptions
+
+**Domain:**
+- A **contract** is a customer site, e.g. a residential building. It has one or more **gates** (vehicle gate, pedestrian door, barrier) and is divided into **units** (apartments).
+- Each unit has **members** with one of three roles:
+  - **Primary** — the main residents. Always allowed to enter and exit, unless their access is suspended.
+  - **Secondary** — e.g. relatives or tenants. Access follows a **schedule**.
+  - **Employee** — e.g. housekeepers or caretakers. Access follows a **schedule**.
+- A schedule is either **`always`** (no time restriction, the default) or a set of **weekly rules**: day of week + start time + end time.
+- **Administrators** manage contracts, units, members and schedules from a **web CMS**.
+- **Primary** members can also manage the secondary members and employees **of their own unit** from the mobile app (create, edit, delete, schedules, gate restrictions).
+- Each site has two kinds of devices, both simple and with **no business logic** (no users, roles, schedules or restrictions):
+  - **Controller (ESP32):** receives open commands from the app (BLE) or from the internet (MQTT) and forwards them over the site's **local network** to the right actuator. One controller can drive **one or several gates**, and one gate can be opened from **several controllers** placed in different spots (e.g. one at each side of a long driveway). The command says which gate to open.
+  - **Actuator (ESP-01 + relay):** one per gate. Opens the gate when one of its controllers passes an HMAC **challenge–response** with the key of that controller–actuator pair, and only accepts requests from the IPs of its controllers.
+  - Both have a **static IP** set in their firmware, and should sit on a **dedicated Wi-Fi network** separate from residents ([ADR-0006](adr/0006-controller-and-actuator-devices.md)).
+- Controllers work in one of two **connectivity modes**:
+  - **`online`** — connected to the internet via MQTT; supports remote opening and BLE.
+  - **`ble_only`** — no internet at the site; gates are opened only via BLE.
+- Members open gates from the **mobile app**, remotely (internet, `online` devices only) or in front of the gate (BLE). For BLE opens, **the app** applies the access rules using data synced from the backend.
+
+**Out of scope for now:** multi-tenant billing, cameras, license-plate recognition, visitor QR passes, hardware design.
+
+**Non-functional goals:**
+| Goal | Target |
+|---|---|
+| Remote open latency (tap → relay) | p95 < 1.5 s on a normal connection |
+| Event durability | No access event is lost; each is stored exactly once |
+| Offline operation | Gate can be opened via BLE with no internet at the site; the phone needs to sync at least once every 7 days |
+| Revocation | Suspended access stops working remotely immediately, and via BLE at the next app sync (or after 7 days without sync) |
+
+## 2. Components
+
+```mermaid
+flowchart TB
+    subgraph Clients
+        App["Mobile App (Flutter)<br/>- Residents & employees<br/>- Remote open / BLE open<br/>- Access rules for BLE opens<br/>- Local cache & event queue"]
+        CMS["Web CMS (Next.js)<br/>- Administrators<br/>- Contracts, units, gates<br/>- Members & schedules<br/>- Access log"]
+    end
+
+    subgraph Cloud
+        API["Backend API (NestJS)<br/>- Auth (JWT)<br/>- Contracts / Units / Gates<br/>- Memberships & schedules<br/>- Access decision<br/>- Access events<br/>- Device registry"]
+        DB[("PostgreSQL")]
+        Broker["MQTT Broker<br/>Mosquitto (local) / AWS IoT Core (cloud)"]
+    end
+
+    subgraph Site
+        ESP["ESP32 Controller 1 (ESP-IDF)<br/>- MQTT client (mTLS, online mode)<br/>- BLE GATT server<br/>- Challenge–response (HMAC)<br/>- Forwards commands to actuators"]
+        ESP2["ESP32 Controller 2<br/>(other position)"]
+        Act1["ESP-01 Actuator (gate A)<br/>- Static IP<br/>- Challenge–response (HMAC)<br/>- Relay → gate motor"]
+        Act2["ESP-01 Actuator (gate B)"]
+    end
+
+    App -- "HTTPS (REST + JWT)" --> API
+    CMS -- "HTTPS (REST + JWT)" --> API
+    App -- "BLE (GATT)" --> ESP
+    API --- DB
+    API <-- "MQTT/TLS" --> Broker
+    ESP <-- "MQTT/TLS (X.509)" --> Broker
+    ESP -- "Local network (HTTP, HMAC challenge)" --> Act1
+    ESP -- "Local network" --> Act2
+    ESP2 -- "Local network" --> Act1
+```
+
+| Component | Responsibility | Tech |
+|---|---|---|
+| Mobile app | Opening gates (remote and BLE); applies access rules for BLE opens using synced data; personal access history; offline event queue | Flutter, BLE |
+| Web CMS | Administration: contracts, units, gates, members, roles, schedules, suspensions, access log | Next.js, TypeScript |
+| Backend API | Source of truth; access decisions for remote opens; syncs permissions and device secrets to authorised apps; sends device commands | NestJS, TypeScript |
+| PostgreSQL | Persistent storage; idempotent event ingestion | PostgreSQL |
+| MQTT broker | Reliable pub/sub between backend and devices | Mosquitto → AWS IoT Core |
+| ESP32 controller | Validates the BLE challenge–response or MQTT command and forwards it to the actuator of the requested gate; reports events and status when online | C/C++, ESP-IDF, FreeRTOS |
+| ESP-01 actuator | Opens its gate's relay after an HMAC challenge–response with its controller (source IP filtered) | C/C++ (ESP8266) |
+
+## 3. Access rules
+
+Decision recorded in [ADR-0005](adr/0005-role-based-access-with-weekly-schedules.md).
+
+A member may open a gate at time `t` through a channel (`remote` or `ble`) when **all** of these hold:
+
+1. The member belongs to a unit of the gate's contract.
+2. The membership is **active** (not suspended, and `t` within `valid_from` / `valid_until` if set).
+3. The **service** for the channel (`remote_open` or `ble_open`) is **not restricted** at contract, unit or membership level.
+4. The **gate** is **not restricted** at contract, unit or membership level. By default a member can use **every gate of the contract**.
+5. The role allows it at `t`:
+   - **Primary:** always allowed.
+   - **Secondary / Employee:** schedule mode is `always`, **or** at least one weekly rule matches `t`.
+
+Schedule evaluation:
+- Times are evaluated in the **contract's time zone** (stored as an IANA name, e.g. `Europe/Dublin`), not the server's or the phone's.
+- A rule matches when the weekday of `t` equals the rule's day and `start_minute <= minute_of_day(t) < end_minute` (minutes since local midnight; end is exclusive, 1440 = end of day).
+- A member can have **several rules**, including several on the same day (e.g. Mon 08:00–12:00 and Mon 14:00–18:00).
+- Ranges crossing midnight (e.g. 22:00–06:00) are expressed as two rules (22:00–24:00 on day N and 00:00–06:00 on day N+1), so each rule is a simple range check.
+- The same rules run in the **backend** (remote opens) and in the **app** (BLE opens), tested against the same cases.
+
+Examples (contract with a **Main gate** and a **Pedestrian door**):
+| Member | Role | Schedule | Restricted gates | Main gate, Mon 10:00 | Pedestrian, Mon 10:00 | Pedestrian, Sat 10:00 |
+|---|---|---|---|---|---|---|
+| Ana | Primary | — | — | ✅ | ✅ | ✅ |
+| Pedro | Primary | — | Main gate | ❌ | ✅ | ✅ |
+| Luis | Secondary | `always` | — | ✅ | ✅ | ✅ |
+| Marta | Employee | Mon–Fri 08:00–17:00 | Main gate | ❌ | ✅ | ❌ |
+| Marta (suspended) | Employee | Mon–Fri 08:00–17:00 | Main gate | ❌ | ❌ | ❌ |
+
+Gate restrictions apply to **all roles**, including primary members.
+
+### 3.1 Restrictions at three levels
+
+Services and gates are **allowed by default**. Admins (and primary members, within limits) remove them by adding **restrictions** (deny lists) at one of three levels:
+
+| Level | Example | Affects |
+|---|---|---|
+| **Contract** | No remote opening in the whole building | Every unit and member of the contract |
+| **Unit** | Apartment 4B can't use the main gate | Every member of that unit |
+| **Membership** | Employee Marta can't open via BLE | Only that member in that unit |
+
+Restrictable services: `remote_open` (opening over the internet) and `ble_open` (opening via Bluetooth).
+
+Rules:
+- **The most restrictive wins.** A restriction at any level denies; a lower level can't re-enable what a higher level restricted. To allow it again, remove the restriction at the level where it was set.
+- The deny reason includes the **level** (e.g. `service_restricted` at `contract` level), so the app and CMS can tell the user why they can't open and who can change it. When the same restriction exists at several levels, the widest one is reported.
+- Service restrictions are checked before gate restrictions.
+- Evaluation **fails closed**: an unknown channel, role or schedule mode denies access.
+
+### 3.2 Member limits per unit
+
+- Each contract defines **how many members of each role a unit can have** (`max_primary_per_unit`, `max_secondary_per_unit`, `max_employee_per_unit`). They are set when the contract is created and can be changed at any time by `super_admin` or `staff`.
+- The limit is checked **when a member is added** (from the CMS or the app) and when a member's role is changed (e.g. secondary → employee checks the employee limit). If the unit is already at or above the limit configured **at that moment**, the request fails with:
+  - HTTP `409 Conflict`, code `MEMBER_LIMIT_EXCEEDED`
+  - message: *"Unit 4B already has 2 of 2 secondary members allowed by this contract."*
+- **Lowering a limit never removes existing members.** If a unit ends up above the new limit, current members keep their access, but no new members of that role can be added until the count drops below the limit.
+- What counts towards the limit: active and suspended memberships of that role. Soft-deleted memberships don't count.
+- **Concurrency:** the count and the insert run in the same transaction with a lock on the unit row (`SELECT ... FOR UPDATE`), so two simultaneous requests can't both pass the check and exceed the limit.
+
+## 4. Key flows
+
+### 4.1 Remote open (online)
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant API
+    participant Broker as MQTT Broker
+    participant ESP as ESP32
+    participant Act as ESP-01
+
+    App->>App: generate eventId (UUID v4)
+    App->>API: POST /gates/{id}/open {eventId}
+    API->>API: check JWT + membership + role + schedule
+    API->>Broker: publish cmd/open {eventId, gateId, expiresAt}
+    Broker->>ESP: deliver (QoS 1)
+    ESP->>ESP: check expiresAt, look up the gate's actuator
+    ESP->>Act: challenge–response over the local network (ADR-0006)
+    Act->>Act: HMAC valid + from controller IP → relay
+    ESP->>Broker: publish events/access {eventId, result}
+    Broker->>API: deliver
+    API->>API: INSERT ... ON CONFLICT (id) merge "reported_by" flags
+    API-->>App: result (sync wait with timeout, or push)
+```
+
+Notes:
+- Commands carry an **expiry** so a delayed message never opens a gate minutes later.
+- Denied attempts (outside schedule, suspended) are also recorded, with a `reason`.
+
+### 4.2 BLE open (works without internet)
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant API
+    participant ESP as ESP32
+    participant Act as ESP-01
+
+    Note over App,API: While the phone has internet (login / background sync)
+    App->>API: GET /me/access
+    API-->>App: memberships, schedules, restrictions, contract time zone,<br/>controllers {deviceId, bleName, secret, gateIds}
+    App->>App: store in secure local storage, record lastSyncAt
+
+    Note over App,ESP: At the gate (no internet needed)
+    App->>App: lastSyncAt within 7 days?
+    App->>App: evaluate access rules (role, schedule, restrictions)
+    App->>ESP: BLE connect to the gate's controller
+    ESP-->>App: nonce (random, single-use)
+    App->>ESP: {gateId, membershipId, deviceIdentifier, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
+    ESP->>ESP: HMAC matches → look up the gate's actuator
+    ESP->>Act: challenge–response over the local network (ADR-0006)
+    Act->>Act: HMAC valid + from controller IP → relay
+    App->>App: store event {eventId, gateId, occurredAt} in local queue
+
+    Note over App,API: Later, when the phone is back online
+    App->>API: POST /events/batch [events]
+    API->>API: INSERT ... ON CONFLICT (id) → stored once
+```
+
+- **The app makes the decision and says which gate to open**; the ESP32 only checks that the app knows its secret, through a challenge–response that never sends the secret over BLE. The `gateId` is part of the HMAC, so a captured answer can't be altered to open a different gate. Details and accepted risks: [ADR-0004](adr/0004-ble-challenge-response.md).
+- **Sync window:** if the app hasn't synced for more than **7 days**, it refuses BLE opens until it syncs again. This is how removals and suspensions reach users who stop connecting.
+- **Access log:** BLE opens are reported by the app. `online` devices also report them via MQTT; the shared `eventId` avoids duplicates ([ADR-0003](adr/0003-client-generated-event-ids.md)).
+
+### 4.3 Administration (CMS)
+
+- An admin adds a member to a unit, sets the role and, for secondary/employee, the schedule (`always` or weekly rules).
+- The member automatically gets access to all gates and services of the contract; the admin can **restrict** gates and services at contract, unit or member level (see 3.1).
+- Suspending, restricting or editing a membership takes effect **immediately** for remote opens, and for BLE opens at the member's next app sync (at most 7 days, see 4.2).
+- Admins can **regenerate a device secret** (e.g. after a security incident). For `online` devices the new secret is pushed via MQTT; for `ble_only` devices it is configured on site.
+- Every change is written to an **audit log** (who changed what, when).
+
+### 4.4 Self-management by primary members (app)
+
+Primary members manage the **secondary members and employees of their own unit** from the app:
+
+| Action | Primary can do it? |
+|---|---|
+| Create a secondary member or employee in their unit | ✅ (subject to the unit limits, see 3.2) |
+| Edit name, role (secondary ↔ employee) and schedule | ✅ |
+| Add or remove gate and service restrictions **for a secondary member or employee** | ✅ (membership level only; only gates of their contract) |
+| Add restrictions at **unit** or **contract** level | ❌ (CMS only) |
+| Delete (remove from the unit) | ✅ |
+| Manage members of **other** units | ❌ |
+| Create, edit or delete **other primary** members | ❌ (CMS only) |
+| Lift a restriction or suspension set by an **admin** | ❌ (see below) |
+
+Rules:
+- Authorisation is checked in the API on every request: the actor must hold an **active primary membership in the same unit** as the target membership.
+- Creating a member from the app sends an **invitation** (SMS or email) to the person's phone/email; if the user already exists (e.g. an employee who works in another unit), a new membership is linked to the existing user.
+- **Delete** is a soft delete (`deleted_at`): the person loses access immediately but their access history is preserved.
+- Restrictions and suspensions record **who created them** (admin or member). A primary member cannot remove a restriction or suspension created by an admin, so admins keep the final say.
+- Changes made from the app go to the same audit log as CMS changes, with the member as the actor.
+
+### 4.5 App login (one device per user)
+
+App users log in with **only their phone number**. The account is bound to **one phone**: the app sends a device identifier with every login and sync. Decision and trade-offs: [ADR-0007](adr/0007-device-bound-app-login.md).
+
+| Situation | Result |
+|---|---|
+| Number has no active device (first login, or device released) | This device is bound; login succeeds |
+| Number is bound to **this** device | Login succeeds |
+| Number is bound to **another** device | `409 DEVICE_MISMATCH`: *"This number is already registered on another device"* |
+
+- **Device identifier:** `ANDROID_ID` on Android (survives reinstalls); on iOS an app-generated UUID stored in the **Keychain** (survives reinstalls). IMEI is not available to apps on either platform.
+- **Changing phone:** only a CMS user (`super_admin` or `staff`) can **release** the current device. After that, the next login binds the new phone.
+- **Every sync** sends the device identifier; if it no longer matches the active device, the app logs out and wipes its local data (including controller secrets).
+- Controller secrets for BLE opening are only sent to the bound device.
+
+### 4.6 Device health
+- Controllers publish a **heartbeat** every 60 s and use an MQTT **Last Will** message to report unexpected disconnection.
+- The backend marks a device as offline after 3 missed heartbeats; the CMS shows device status per gate.
+
+## 5. Data model (initial)
+
+```mermaid
+erDiagram
+    CONTRACT ||--o{ UNIT : contains
+    CONTRACT ||--o{ GATE : has
+    CONTRACT ||--o{ CONTROLLER : has
+    GATE ||--o| ACTUATOR : "opened by"
+    CONTROLLER ||--o{ CONTROLLER_ACTUATOR : drives
+    ACTUATOR ||--o{ CONTROLLER_ACTUATOR : "driven by"
+    UNIT ||--o{ MEMBERSHIP : has
+    USER ||--o{ MEMBERSHIP : holds
+    USER ||--o{ USER_DEVICE : "logs in from"
+    MEMBERSHIP ||--o{ SCHEDULE_RULE : "restricted by"
+    CONTRACT ||--o{ GATE_RESTRICTION : "scope"
+    UNIT ||--o{ GATE_RESTRICTION : "scope"
+    MEMBERSHIP ||--o{ GATE_RESTRICTION : "scope"
+    GATE ||--o{ GATE_RESTRICTION : "denied gate"
+    CONTRACT ||--o{ SERVICE_RESTRICTION : "scope"
+    UNIT ||--o{ SERVICE_RESTRICTION : "scope"
+    MEMBERSHIP ||--o{ SERVICE_RESTRICTION : "scope"
+    GATE ||--o{ ACCESS_EVENT : records
+    MEMBERSHIP ||--o{ ACCESS_EVENT : performs
+    CMS_USER ||--o{ AUDIT_LOG : "writes (actor)"
+    MEMBERSHIP ||--o{ AUDIT_LOG : "writes (actor)"
+
+    CONTRACT {
+        uuid id PK
+        string name
+        string address
+        string timezone "IANA, e.g. Europe/Dublin"
+        smallint max_primary_per_unit
+        smallint max_secondary_per_unit
+        smallint max_employee_per_unit
+        timestamptz created_at
+    }
+    UNIT {
+        uuid id PK
+        uuid contract_id FK
+        string label "e.g. Apt 4B"
+    }
+    GATE {
+        uuid id PK
+        uuid contract_id FK
+        string name
+    }
+    CONTROLLER {
+        uuid id PK
+        uuid contract_id FK
+        inet ip_address "static, unique per contract"
+        string firmware_version
+        string ble_name "unique"
+        enum connectivity "online (BLE + internet) | ble_only"
+        string secret_encrypted "BLE HMAC key with the app"
+        string thing_name "online only"
+        enum status "online | offline"
+        timestamptz last_seen_at
+    }
+    ACTUATOR {
+        uuid id PK
+        uuid gate_id FK "unique: one actuator per gate"
+        inet ip_address "static"
+        string firmware_version
+    }
+    CONTROLLER_ACTUATOR {
+        uuid controller_id PK,FK
+        uuid actuator_id PK,FK
+        string local_key_encrypted "HMAC key for this pair"
+    }
+    USER {
+        uuid id PK
+        string full_name
+        string phone "login, E.164, unique"
+        string email "nullable"
+    }
+    USER_DEVICE {
+        uuid id PK
+        uuid user_id FK
+        string device_identifier "ANDROID_ID / Keychain UUID"
+        string device_name
+        enum platform "ios | android"
+        timestamptz bound_at
+        timestamptz last_sync_at
+        timestamptz released_at "nullable"
+        uuid released_by_id FK "cms_user"
+    }
+    MEMBERSHIP {
+        uuid id PK
+        uuid unit_id FK
+        uuid user_id FK
+        string role "primary | secondary | employee"
+        enum schedule_mode "always | scheduled, default always (ignored for primary)"
+        timestamptz suspended_at "nullable"
+        string suspended_by_type "cms_user | member, nullable"
+        uuid suspended_by_id "nullable"
+        timestamptz valid_from "nullable"
+        timestamptz valid_until "nullable"
+        string created_by_type "cms_user | member"
+        uuid created_by_id
+        timestamptz deleted_at "nullable, soft delete"
+    }
+    SCHEDULE_RULE {
+        uuid id PK
+        uuid membership_id FK
+        enum day_of_week "monday .. sunday"
+        smallint start_minute "0..1439"
+        smallint end_minute "1..1440"
+    }
+    GATE_RESTRICTION {
+        uuid id PK
+        uuid contract_id FK "nullable, scope"
+        uuid unit_id FK "nullable, scope"
+        uuid membership_id FK "nullable, scope"
+        uuid gate_id FK
+        string created_by_type "cms_user | member"
+        uuid created_by_id
+        timestamptz created_at
+    }
+    SERVICE_RESTRICTION {
+        uuid id PK
+        uuid contract_id FK "nullable, scope"
+        uuid unit_id FK "nullable, scope"
+        uuid membership_id FK "nullable, scope"
+        enum service "remote_open | ble_open"
+        string created_by_type "cms_user | member"
+        uuid created_by_id
+        timestamptz created_at
+    }
+    ACCESS_EVENT {
+        uuid id PK "generated at origin"
+        uuid gate_id FK
+        uuid membership_id FK "required"
+        string channel "remote | ble"
+        string result "granted | denied | failed"
+        string reason "nullable, e.g. outside_schedule"
+        timestamptz occurred_at "device/app clock"
+        timestamptz received_at "server clock"
+        boolean reported_by_app
+        boolean reported_by_device
+        string user_full_name "snapshot"
+        string user_phone "snapshot"
+        string device_identifier "phone that opened"
+        string unit_label "snapshot"
+        string contract_name "snapshot"
+        boolean snapshot_from_app"
+        string gate_name "snapshot"
+    }
+    CMS_USER {
+        uuid id PK
+        string email
+        string role "super_admin | staff"
+    }
+    AUDIT_LOG {
+        uuid id PK
+        string actor_type "cms_user | member"
+        uuid actor_id
+        string action
+        jsonb before
+        jsonb after
+        timestamptz created_at
+    }
+```
+
+Notes:
+- **Membership** links a user to a unit. The same person can belong to several units (e.g. an employee working in two apartments), each with its own role and schedule.
+- Constraints: `end_minute > start_minute` on schedule rules; `schedule_mode` is never null (default `always`); `scheduled` mode requires at least one rule.
+- Days are stored as a named enum (`monday` … `sunday`) rather than numbers, to avoid the classic "is 0 Sunday or Monday?" ambiguity between languages.
+- **Gate and service restrictions** are deny lists: no rows = everything allowed. Each row has **exactly one** scope column set (`contract_id`, `unit_id` or `membership_id`), enforced by a `CHECK (num_nonnulls(contract_id, unit_id, membership_id) = 1)` constraint. Nullable foreign keys keep referential integrity without one table per level.
+- Uniqueness per scope (`contract_id + gate_id`, `unit_id + gate_id`, …) prevents duplicates; PostgreSQL treats NULLs as distinct, so each unique index only applies to its own scope.
+- The restricted gate must belong to the same contract as the scope (validated in the API).
+- Membership-level restrictions are per **membership**, so a person who belongs to two units can be restricted in one and not in the other.
+- `created_by_type` / `suspended_by_type` record whether a CMS user (`cms_user`) or a primary member (`member`) made the change; the API uses it to stop members from undoing admin decisions.
+- Memberships are soft-deleted (`deleted_at`) so access history keeps pointing to a valid row.
+- `access_event.id` is generated at the origin (app or device), never by the database — see [ADR-0003](adr/0003-client-generated-event-ids.md).
+- `occurred_at` and `received_at` are kept separately because offline events arrive late and device clocks drift.
+- Every access event belongs to a membership (no membership means no access to device data). Events store a **snapshot** of the user's name and phone, the unit, the contract and the gate name **as the app showed them** at the time; if the controller reports first, the backend fills them provisionally and the app's values replace them later ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app includes `membershipId`, `deviceIdentifier` and `occurredAt` in the BLE request (covered by the HMAC); the controller forwards them, and the backend matches them against the membership and the user's devices, so the log is complete even when the controller reports before the app. The log stays accurate even if those change or the membership is deleted later; the foreign keys are still used for filtering and joins.
+- **Controllers and actuators are separate tables** ([ADR-0006](adr/0006-controller-and-actuator-devices.md)): every column is `NOT NULL` where it must be, and foreign keys guarantee an actuator is only linked to controllers.
+- **`controller_actuator`** is a many-to-many link: a controller can drive several gates and a gate can be opened from several controllers. Each pair has its own **local key**, so one controller can be removed or re-keyed without touching the others.
+- The actuator's contract comes from its gate; the API validates that linked controllers belong to the same contract.
+- `ip_address` uses PostgreSQL's `inet` type, so invalid addresses are rejected. Uniqueness across both tables within a site is validated in the API.
+- Controller secrets and local keys are **encrypted** (not hashed) in the database: the backend must send controller secrets to authorised apps, and each controller its actuators' IPs and keys (and each actuator its controllers' IPs and keys, at installation).
+- **CMS users** (`cms_user`) are a separate entity from app users (`app_user`): different login, different permissions. App and CMS tokens use different JWT audiences and signing keys, so an app token can't call CMS endpoints.
+- CMS roles: **`super_admin`** (owner of the platform) and **`staff`** (people who operate the CMS day to day). Both have full access to every contract and feature, **except managing CMS accounts**: only `super_admin` can create or delete CMS accounts. Permissions are checked through a single guard so they can diverge further later.
+
+## 6. MQTT topics (draft)
+
+| Topic | Direction | Purpose | QoS |
+|---|---|---|---|
+| `bluty/{deviceId}/cmd/open` | backend → controller | Open command with `eventId`, `gateId`, `expiresAt` | 1 |
+| `bluty/{deviceId}/cmd/config` | backend → controller | Secret regeneration; actuator list (`gateId`, IP, local key) | 1 |
+| `bluty/{deviceId}/events/access` | device → backend | Access events (remote and BLE opens) | 1 |
+| `bluty/{deviceId}/status` | device → backend | Heartbeat, firmware version, RSSI; Last Will | 1 |
+
+Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.
+
+## 7. Security overview
+
+| Concern | Measure |
+|---|---|
+| App authentication | Phone number + bound device identifier; one active device per user, released only from the CMS (ADR-0007); JWT access + refresh tokens tied to the device |
+| CMS authentication | Email + password; JWT with a different audience and signing key from the app |
+| Authorisation | Membership, role, schedule and restrictions checked by the backend (remote opens) and by the app (BLE opens) |
+| Member self-management | Primary members can only act on secondary/employee memberships of their own unit; ownership checked in the API on every request (protects against IDOR) |
+| CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts; enforced by a single permission guard |
+| Device identity | Unique X.509 certificate per `online` device, mutual TLS to the broker |
+| BLE opening | Challenge–response (HMAC-SHA256 over a single-use device nonce) with a per-device secret that never travels over BLE; secret kept in platform secure storage (Keychain / Keystore); app refuses to open after 7 days without sync. Accepted risks in [ADR-0004](adr/0004-ble-challenge-response.md) |
+| Local network | Controller → actuator HMAC challenge–response (local key never sent) + source IP filter; devices on a dedicated Wi-Fi network separate from residents |
+| Secrets at rest | Controller secrets and controller–actuator keys encrypted in the database |
+| Command replay (MQTT) | `expiresAt` on commands, `eventId` uniqueness |
+| Least privilege | Per-device topic ACLs |
+| Accountability | Audit log for every change, from the CMS or the app |
+
+## 8. Evolution
+
+1. **Cloud:** move from local Mosquitto to AWS IoT Core; deploy API on AWS (ECS) with RDS.
+2. **Telemetry service (Python):** consumes device status and events for analytics and anomaly detection.
+3. **AI assistant:** natural-language queries over access events using LLM tool calling against the API (e.g. "Who entered through the main gate last night?").
+4. **Observability:** structured logs with correlation IDs (`eventId`), Prometheus metrics, Grafana dashboards.
+
+## 9. Open questions
+
+- Can a primary member lift a restriction or suspension set by an **admin**? Current model: no, admins have the final say.
+- Should suspended members count towards the limit? Current model: yes (they still hold a slot and can be reactivated).
+- Should a remote open wait synchronously for the device ack, or return `202 Accepted` and push the result? (Leaning towards a short sync wait with timeout.)
+- Should the 7-day sync window be configurable per contract?

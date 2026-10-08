@@ -1,0 +1,73 @@
+// Site hardware: ESP32 controllers and ESP-01 actuators, many-to-many. See ADR-0006.
+
+enum DeviceStatus {
+  online
+  offline
+}
+
+enum DeviceConnectivity {
+  online
+  ble_only
+}
+
+/// ESP32 that receives open commands (BLE from the app, MQTT from the internet when online)
+/// and forwards them over the local network to its actuators. See ADR-0006.
+model Controller {
+  id              String             @id @default(uuid()) @db.Uuid
+  contractId      String             @map("contract_id") @db.Uuid
+  /// Static IP on the site's local network, set in the firmware.
+  ipAddress       String             @map("ip_address") @db.Inet
+  firmwareVersion String?            @map("firmware_version")
+  /// Name the controller advertises over BLE.
+  bleName         String             @unique @map("ble_name")
+  /// online: BLE + internet (MQTT, remote opening). ble_only: BLE only.
+  connectivity    DeviceConnectivity
+  /// Key for the BLE challenge–response with the app. Encrypted, not hashed: it must be sent to authorised apps. See ADR-0004.
+  secretEncrypted String             @map("secret_encrypted")
+  /// MQTT / AWS IoT thing name. Only for online controllers.
+  thingName       String?            @unique @map("thing_name")
+  /// Last known MQTT connection state. Only meaningful for online controllers.
+  status          DeviceStatus       @default(offline)
+  lastSeenAt      DateTime?          @map("last_seen_at") @db.Timestamptz
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  contract  Contract             @relation(fields: [contractId], references: [id])
+  actuators ControllerActuator[]
+
+  @@unique([contractId, ipAddress])
+  @@map("controller")
+}
+
+/// ESP-01 with a relay that opens one gate. Its contract is the gate's contract.
+model Actuator {
+  id              String   @id @default(uuid()) @db.Uuid
+  /// Gate this actuator opens. One actuator per gate.
+  gateId          String   @unique @map("gate_id") @db.Uuid
+  /// Static IP on the site's local network, set in the firmware.
+  ipAddress       String   @map("ip_address") @db.Inet
+  firmwareVersion String?  @map("firmware_version")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  gate        Gate                 @relation(fields: [gateId], references: [id])
+  controllers ControllerActuator[]
+
+  @@map("actuator")
+}
+
+/// Which controllers can open which actuators (many-to-many): a controller can drive several
+/// gates, and a gate can be opened from several controllers placed in different spots.
+model ControllerActuator {
+  controllerId      String   @map("controller_id") @db.Uuid
+  actuatorId        String   @map("actuator_id") @db.Uuid
+  /// Key for the HMAC challenge–response between this controller and this actuator. One per pair,
+  /// so a single controller can be revoked without re-keying the others. Encrypted. See ADR-0006.
+  localKeyEncrypted String   @map("local_key_encrypted")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  controller Controller @relation(fields: [controllerId], references: [id], onDelete: Cascade)
+  actuator   Actuator   @relation(fields: [actuatorId], references: [id], onDelete: Cascade)
+
+  @@id([controllerId, actuatorId])
+  @@index([actuatorId])
+  @@map("controller_actuator")
+}

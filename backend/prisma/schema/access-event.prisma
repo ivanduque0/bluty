@@ -1,0 +1,46 @@
+// Access log. Event IDs are generated at the origin. See ADR-0003.
+
+enum AccessChannel {
+  remote
+  ble
+}
+
+enum AccessResult {
+  granted
+  denied
+  failed
+}
+
+model AccessEvent {
+  /// Generated at the origin (app or device), never by the database. See ADR-0003.
+  id               String        @id @db.Uuid
+  gateId           String        @map("gate_id") @db.Uuid
+  membershipId     String        @map("membership_id") @db.Uuid
+  channel          AccessChannel
+  result           AccessResult
+  reason           String?
+  /// Phone clock (UTC) at the moment of the open; sent by the app. Controllers have no clock.
+  occurredAt       DateTime      @map("occurred_at") @db.Timestamptz
+  receivedAt       DateTime      @default(now()) @map("received_at") @db.Timestamptz
+  reportedByApp    Boolean       @default(false) @map("reported_by_app")
+  reportedByDevice Boolean       @default(false) @map("reported_by_device")
+
+  // Snapshot of what the user saw at the time of the event, sent by the app. If the controller
+  // reports first (IDs only), the backend fills these provisionally from its data and the app's
+  // values replace them when the app reports. See ADR-0003.
+  snapshotFromApp  Boolean @default(false) @map("snapshot_from_app")
+  userFullName     String  @map("user_full_name")
+  userPhone        String  @map("user_phone")
+  /// Identifier of the phone that opened (ANDROID_ID / Keychain UUID), matched against user_device.
+  deviceIdentifier String  @map("device_identifier")
+  unitLabel        String  @map("unit_label")
+  contractName     String  @map("contract_name")
+  gateName         String  @map("gate_name")
+
+  gate       Gate       @relation(fields: [gateId], references: [id])
+  membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@index([gateId, occurredAt])
+  @@index([membershipId, occurredAt])
+  @@map("access_event")
+}

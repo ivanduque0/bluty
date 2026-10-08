@@ -1,0 +1,44 @@
+// CMS users and the audit log of changes made from the CMS or the app.
+
+/// Role of a CMS user.
+enum CmsRole {
+  super_admin
+  staff
+}
+
+/// Who made a change: a CMS user or an app member (primary resident).
+enum ActorType {
+  cms_user
+  member
+}
+
+/// User of the web CMS. Separate from app users (User): different login and permissions.
+model CmsUser {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  fullName     String    @map("full_name")
+  passwordHash String    @map("password_hash")
+  role         CmsRole
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+
+  releasedDevices UserDevice[]
+
+  @@map("cms_user")
+}
+
+model AuditLog {
+  id         String    @id @default(uuid()) @db.Uuid
+  actorType  ActorType @map("actor_type")
+  actorId    String    @map("actor_id") @db.Uuid
+  action     String
+  entityType String    @map("entity_type")
+  entityId   String    @map("entity_id") @db.Uuid
+  before     Json?
+  after      Json?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([entityType, entityId])
+  @@index([actorType, actorId])
+  @@map("audit_log")
+}

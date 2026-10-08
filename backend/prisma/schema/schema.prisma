@@ -1,0 +1,11 @@
+// Prisma configuration. Models are split by domain across the files in this folder.
+// See docs/architecture.md (section 5) for the data model rationale.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

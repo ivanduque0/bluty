@@ -1,0 +1,110 @@
+// App users, the phones they log in from, and their memberships in units (role + schedule).
+
+enum MembershipRole {
+  primary
+  secondary
+  employee
+}
+
+enum ScheduleMode {
+  always
+  scheduled
+}
+
+enum DayOfWeek {
+  monday
+  tuesday
+  wednesday
+  thursday
+  friday
+  saturday
+  sunday
+}
+
+enum DevicePlatform {
+  ios
+  android
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  fullName  String   @map("full_name")
+  email     String?  @unique
+  /// Login identifier, E.164 format (e.g. +573001234567).
+  phone     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  memberships Membership[]
+  devices     UserDevice[]
+
+  @@map("app_user")
+}
+
+/// Phone the user is logged in on. Login is bound to a single device: a login from a different
+/// device is rejected until a CMS user releases the current one. Only one active (not released)
+/// device per user, enforced by a partial unique index in the migration. Rows are kept as history.
+model UserDevice {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @map("user_id") @db.Uuid
+  /// ANDROID_ID on Android; app-generated UUID stored in the Keychain on iOS.
+  deviceIdentifier String         @map("device_identifier")
+  /// e.g. "iPhone 15 de María", shown in the CMS.
+  deviceName       String?        @map("device_name")
+  platform         DevicePlatform
+  boundAt          DateTime       @default(now()) @map("bound_at") @db.Timestamptz
+  lastSyncAt       DateTime?      @map("last_sync_at") @db.Timestamptz
+  releasedAt       DateTime?      @map("released_at") @db.Timestamptz
+  /// CMS user who released the device.
+  releasedById     String?        @map("released_by_id") @db.Uuid
+
+  user       User     @relation(fields: [userId], references: [id])
+  releasedBy CmsUser? @relation(fields: [releasedById], references: [id])
+
+  @@index([userId])
+  @@index([deviceIdentifier])
+  @@map("user_device")
+}
+
+model Membership {
+  id              String         @id @default(uuid()) @db.Uuid
+  unitId          String         @map("unit_id") @db.Uuid
+  userId          String         @map("user_id") @db.Uuid
+  role            MembershipRole
+  /// Ignored for primary members (always allowed).
+  scheduleMode    ScheduleMode   @default(always) @map("schedule_mode")
+  suspendedAt     DateTime?      @map("suspended_at") @db.Timestamptz
+  suspendedByType ActorType?     @map("suspended_by_type")
+  suspendedById   String?        @map("suspended_by_id") @db.Uuid
+  validFrom       DateTime?      @map("valid_from") @db.Timestamptz
+  validUntil      DateTime?      @map("valid_until") @db.Timestamptz
+  createdByType   ActorType      @map("created_by_type")
+  createdById     String         @map("created_by_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt       DateTime?      @map("deleted_at") @db.Timestamptz
+
+  unit                Unit                 @relation(fields: [unitId], references: [id])
+  user                User                 @relation(fields: [userId], references: [id])
+  scheduleRules       ScheduleRule[]
+  gateRestrictions    GateRestriction[]
+  serviceRestrictions ServiceRestriction[]
+  events              AccessEvent[]
+
+  @@index([unitId, role])
+  @@index([userId])
+  @@map("membership")
+}
+
+/// Weekly time window. Minutes since midnight in the contract's time zone:
+/// start in [0, 1439], end in [1, 1440], end > start. Overnight ranges are split into two rules.
+model ScheduleRule {
+  id           String    @id @default(uuid()) @db.Uuid
+  membershipId String    @map("membership_id") @db.Uuid
+  dayOfWeek    DayOfWeek @map("day_of_week")
+  startMinute  Int       @map("start_minute") @db.SmallInt
+  endMinute    Int       @map("end_minute") @db.SmallInt
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId])
+  @@map("schedule_rule")
+}

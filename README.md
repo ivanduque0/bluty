@@ -1,0 +1,101 @@
+# Bluty — IoT Access Control Platform
+
+> End-to-end access control system for residential buildings: a **Flutter** mobile app, a **web CMS**, a **NestJS** backend, **ESP32** controllers, and **MQTT** messaging — designed to keep working when the network doesn't.
+
+🚧 **Status:** design phase. See [docs/architecture.md](docs/architecture.md) and the [Architecture Decision Records](docs/adr/).
+
+---
+
+## The problem
+
+Residential complexes and small offices control gates and doors with remotes, keypads or cards that are hard to manage: credentials can't be revoked remotely, there is no reliable access log, and cloud-based alternatives stop working when the internet goes down.
+
+## What Bluty does
+
+- **Open from the app** — residents open authorised gates from their phone, over the internet or via **Bluetooth Low Energy** when there is no connectivity.
+- **Manage access from a CMS** — administrators organise each contract (building) into units (apartments) and members:
+  - **Primary** residents: always allowed in and out, unless suspended.
+  - **Secondary** members and **employees**: `always`, or restricted to weekly schedules (day + start/end time).
+- **Self-management** — primary residents create, edit and remove their unit's secondary members and employees from the app, including schedules and gate restrictions.
+- **Restrictions at three levels** — disable services (remote or Bluetooth opening) or specific gates for a whole building, a single apartment or one person.
+- **Instant changes** — suspensions and schedule changes apply immediately to remote opens and reach devices in seconds.
+- **Reliable audit log** — every access attempt is recorded exactly once, even when the same event is reported by both the phone and the controller, or arrives hours later after an outage.
+- **Device health** — controllers report heartbeats and status so offline devices are detected quickly.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    App["📱 Mobile App<br/>(Flutter)"] -- HTTPS / REST --> API["Backend API<br/>(NestJS + TypeScript)"]
+    CMS["🖥️ Web CMS<br/>(admins)"] -- HTTPS / REST --> API
+    App -- BLE --> ESP["🔌 Controller<br/>(ESP32 · ESP-IDF)"]
+    API <--> DB[("PostgreSQL")]
+    API <-- MQTT over TLS --> Broker["MQTT Broker<br/>(Mosquitto · AWS IoT Core)"]
+    ESP <-- MQTT over TLS --> Broker
+    ESP -- "Local network" --> Relay["⚡ Actuators<br/>(ESP-01 + relay, one per gate)"]
+```
+
+Full details: [docs/architecture.md](docs/architecture.md).
+
+## Key engineering challenges
+
+| Challenge | Approach |
+|---|---|
+| Same event reported twice (app + device) or retried | Event IDs generated at the origin + idempotent inserts — [ADR-0003](docs/adr/0003-client-generated-event-ids.md) |
+| Opening a gate with no internet | The app applies the access rules and opens via BLE with an HMAC challenge–response, so the device secret never travels over the air; the controller stays a simple actuator — [ADR-0004](docs/adr/0004-ble-challenge-response.md) |
+| Several gates per site with cheap hardware | One ESP32 controller forwards commands over the local network to an ESP-01 relay per gate — [ADR-0006](docs/adr/0006-controller-and-actuator-devices.md) |
+| Role and schedule rules enforced both online and offline | Simple weekly rules evaluated identically in the backend and in the app — [ADR-0005](docs/adr/0005-role-based-access-with-weekly-schedules.md) |
+| Reliable device messaging over unstable networks | MQTT with QoS 1, persistent sessions and mutual TLS — [ADR-0002](docs/adr/0002-mqtt-for-device-communication.md) |
+| Access log for sites without internet | The app queues BLE events and uploads them when the phone is back online |
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Mobile | Flutter, Dart, BLE |
+| Web CMS | Next.js, TypeScript |
+| Backend | NestJS, TypeScript, PostgreSQL |
+| Messaging | MQTT (Mosquitto locally, AWS IoT Core in the cloud) |
+| Firmware | C/C++, ESP-IDF, FreeRTOS (ESP32 controller); ESP-01 (ESP8266) relay actuators |
+| Infrastructure | Docker Compose, GitHub Actions, AWS |
+| Planned | Python telemetry service, observability (Prometheus/Grafana), AI assistant (LLM + tools) |
+
+## Repository layout
+
+```
+bluty/
+├── backend/     # NestJS API
+├── mobile/      # Flutter app                 (planned)
+├── cms/         # Web admin CMS               (planned)
+├── firmware/    # ESP32 firmware (ESP-IDF)    (planned)
+├── infra/       # Docker Compose, IaC         (planned)
+└── docs/        # Architecture and ADRs
+```
+
+## Roadmap
+
+- [ ] **M1 — Core backend:** contracts, units, gates, members, roles and schedules, access decision, access events (idempotent), Docker Compose, CI.
+- [ ] **M2 — Device link:** MQTT commands and events, simulated device, heartbeats.
+- [ ] **M3 — Web CMS:** admin login, contracts/units/members management, schedule editor, access log, audit log.
+- [ ] **M3b — Mobile app:** login, remote open, event history, offline event queue.
+- [ ] **M4 — Firmware:** ESP32 controller with BLE opening, MQTT over TLS (online mode), OTA updates.
+- [ ] **M5 — Offline access:** BLE opening from the app with local access rules, 7-day sync window and event upload.
+- [ ] **M6 — Cloud & observability:** AWS deployment, AWS IoT Core, metrics dashboards.
+- [ ] **M7 — AI features:** natural-language assistant over access events, anomaly detection.
+
+## Getting started
+
+```bash
+npm install            # repo tooling: git hooks (Husky), lint-staged, commitlint
+docker compose up -d   # PostgreSQL
+```
+
+Then follow [backend/README.md](backend/README.md).
+
+## Contributing
+
+- **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(backend): …`, `fix: …`, `docs: …`), enforced by commitlint.
+- **Pre-commit hook** (fast, staged files only): Prettier, oxlint and a TypeScript typecheck of the backend (lint-staged).
+- **Pre-push hook:** unit tests, end-to-end tests and build.
+- **CI** ([GitHub Actions](.github/workflows/ci.yml)) runs everything on every push and pull request against a real PostgreSQL: migrations, formatting, lint, typecheck, unit tests with coverage, end-to-end tests and build. Hooks can be skipped locally; CI can't.
+- Editor settings are shared through `.editorconfig`.

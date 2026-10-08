@@ -1,0 +1,54 @@
+// Contracts (customer sites), their units (apartments) and gates.
+
+model Contract {
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String
+  address             String?
+  /// IANA time zone used to evaluate schedules, e.g. "America/Bogota".
+  timezone            String
+  maxPrimaryPerUnit   Int      @map("max_primary_per_unit") @db.SmallInt
+  maxSecondaryPerUnit Int      @map("max_secondary_per_unit") @db.SmallInt
+  maxEmployeePerUnit  Int      @map("max_employee_per_unit") @db.SmallInt
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  units               Unit[]
+  gates               Gate[]
+  controllers         Controller[]
+  gateRestrictions    GateRestriction[]
+  serviceRestrictions ServiceRestriction[]
+
+  @@map("contract")
+}
+
+model Unit {
+  id         String   @id @default(uuid()) @db.Uuid
+  contractId String   @map("contract_id") @db.Uuid
+  /// Human-readable label, e.g. "Apt 4B".
+  label      String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  contract            Contract             @relation(fields: [contractId], references: [id])
+  memberships         Membership[]
+  gateRestrictions    GateRestriction[]
+  serviceRestrictions ServiceRestriction[]
+
+  @@unique([contractId, label])
+  @@map("unit")
+}
+
+model Gate {
+  id         String   @id @default(uuid()) @db.Uuid
+  contractId String   @map("contract_id") @db.Uuid
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  contract     Contract          @relation(fields: [contractId], references: [id])
+  /// ESP-01 that drives this gate's relay.
+  actuator     Actuator?
+  restrictions GateRestriction[]
+  events       AccessEvent[]
+
+  @@unique([contractId, name])
+  @@map("gate")
+}

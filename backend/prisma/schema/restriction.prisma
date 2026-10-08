@@ -1,0 +1,52 @@
+// Deny lists for gates and services at contract, unit or membership level. See ADR-0005.
+
+/// Services that can be restricted at contract, unit or membership level.
+enum Service {
+  remote_open
+  ble_open
+}
+
+/// Deny list for gates. Scope: exactly one of contractId / unitId / membershipId is set
+/// (CHECK constraint in the migration). A restriction at any level denies access.
+model GateRestriction {
+  id            String    @id @default(uuid()) @db.Uuid
+  contractId    String?   @map("contract_id") @db.Uuid
+  unitId        String?   @map("unit_id") @db.Uuid
+  membershipId  String?   @map("membership_id") @db.Uuid
+  gateId        String    @map("gate_id") @db.Uuid
+  createdByType ActorType @map("created_by_type")
+  createdById   String    @map("created_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  contract   Contract?   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  unit       Unit?       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  membership Membership? @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  gate       Gate        @relation(fields: [gateId], references: [id], onDelete: Cascade)
+
+  // NULLs are distinct in unique indexes, so each constraint only applies to its own scope.
+  @@unique([contractId, gateId])
+  @@unique([unitId, gateId])
+  @@unique([membershipId, gateId])
+  @@map("gate_restriction")
+}
+
+/// Deny list for services (e.g. remote opening). Same scoping rules as GateRestriction.
+model ServiceRestriction {
+  id            String    @id @default(uuid()) @db.Uuid
+  contractId    String?   @map("contract_id") @db.Uuid
+  unitId        String?   @map("unit_id") @db.Uuid
+  membershipId  String?   @map("membership_id") @db.Uuid
+  service       Service
+  createdByType ActorType @map("created_by_type")
+  createdById   String    @map("created_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  contract   Contract?   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  unit       Unit?       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  membership Membership? @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, service])
+  @@unique([unitId, service])
+  @@unique([membershipId, service])
+  @@map("service_restriction")
+}
