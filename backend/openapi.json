@@ -1,0 +1,595 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Liveness check: returns 200 while the process is up.",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/cms/auth/login": {
+      "post": {
+        "operationId": "CmsAuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokensDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Log in with email and password. Rate-limited to 5 requests per minute per IP.\nThe same error is returned for an unknown email and a wrong password.",
+        "tags": [
+          "CMS auth"
+        ]
+      }
+    },
+    "/cms/auth/refresh": {
+      "post": {
+        "operationId": "CmsAuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokensDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_REFRESH_TOKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Exchange a refresh token for a new session. The token is rotated: reusing an\nalready used token is treated as theft and revokes every session of the user.",
+        "tags": [
+          "CMS auth"
+        ]
+      }
+    },
+    "/cms/auth/logout": {
+      "post": {
+        "operationId": "CmsAuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a refresh token. Always succeeds, so it doesn't reveal whether a token exists.",
+        "tags": [
+          "CMS auth"
+        ]
+      }
+    },
+    "/cms/auth/me": {
+      "get": {
+        "operationId": "CmsAuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentAccountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CMS_ACCOUNT_NOT_FOUND (deleted after the token was issued)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "The account of the authenticated CMS user.",
+        "tags": [
+          "CMS auth"
+        ]
+      }
+    },
+    "/cms/users": {
+      "get": {
+        "operationId": "CmsUsersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmsUserResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List active CMS users. Any CMS role.",
+        "tags": [
+          "CMS users"
+        ]
+      },
+      "post": {
+        "operationId": "CmsUsersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCmsUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmsUserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Requires super_admin"
+          },
+          "409": {
+            "description": "EMAIL_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Create a CMS user. Super admins only; recorded in the audit log.",
+        "tags": [
+          "CMS users"
+        ]
+      }
+    },
+    "/cms/users/{id}": {
+      "delete": {
+        "operationId": "CmsUsersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "CANNOT_DELETE_SELF, or invalid id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Requires super_admin"
+          },
+          "404": {
+            "description": "CMS_USER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Soft-delete a CMS user and revoke all their sessions. Super admins only;\nrecorded in the audit log. Users cannot delete themselves.",
+        "tags": [
+          "CMS users"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Bluty API",
+    "description": "Access control platform: CMS administration, mobile app and gate controllers. Design and decisions: docs/architecture.md and docs/adr/ in the repository.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cms": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "CMS access token from POST /cms/auth/login (15 minutes)."
+      }
+    },
+    "schemas": {
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Case-insensitive.",
+            "example": "admin@bluty.dev",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "a-long-and-secret-password",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SessionTokensDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT to send as `Authorization: Bearer <token>`."
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Seconds until the access token expires.",
+            "example": 900
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque \"<id>.<secret>\" token for POST /cms/auth/refresh. Rotated on every use:\nreusing an old one revokes all sessions.",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "refreshToken"
+        ]
+      },
+      "ValidationErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "message": {
+            "example": [
+              "email must be an email"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "error"
+        ]
+      },
+      "DomainErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable, machine-readable error code.",
+            "example": "EMAIL_TAKEN"
+          },
+          "message": {
+            "type": "string",
+            "example": "A CMS user with this email already exists"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token from the last login or refresh. Single use.",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "CurrentAccountDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "super_admin",
+              "staff"
+            ],
+            "type": "string",
+            "example": "super_admin"
+          },
+          "id": {
+            "type": "string",
+            "example": "8d0f5c1e-3b2a-4f6d-9c7e-1a2b3c4d5e6f"
+          },
+          "email": {
+            "type": "string",
+            "example": "admin@bluty.dev"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Ana Gómez"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "id",
+          "email",
+          "fullName",
+          "createdAt"
+        ]
+      },
+      "CmsUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "super_admin",
+              "staff"
+            ],
+            "type": "string",
+            "example": "staff"
+          },
+          "id": {
+            "type": "string",
+            "example": "8d0f5c1e-3b2a-4f6d-9c7e-1a2b3c4d5e6f"
+          },
+          "email": {
+            "type": "string",
+            "example": "staff@bluty.dev"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Luis Pérez"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "id",
+          "email",
+          "fullName",
+          "createdAt"
+        ]
+      },
+      "CreateCmsUserDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "super_admin",
+              "staff"
+            ],
+            "type": "string",
+            "example": "staff"
+          },
+          "email": {
+            "type": "string",
+            "description": "Stored in lower case. Must not belong to any CMS user, including deleted ones.",
+            "example": "staff@bluty.dev",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Luis Pérez",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "password": {
+            "type": "string",
+            "description": "Initial password, set by the super admin. 12+ characters (OWASP).",
+            "example": "a-strong-initial-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "role",
+          "email",
+          "fullName",
+          "password"
+        ]
+      }
+    }
+  }
+}

@@ -1,9 +1,14 @@
 // Prisma configuration. Models are split by domain across the files in this folder.
 // See docs/architecture.md (section 5) for the data model rationale.
 
+// Explicit module settings: otherwise Prisma infers them from tsconfig.json, which isn't
+// available when the client is generated in the Docker build (it would emit ".ts" imports).
 generator client {
-  provider = "prisma-client"
-  output   = "../../src/generated/prisma"
+  provider               = "prisma-client"
+  output                 = "../../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
 }
 
 datasource db {

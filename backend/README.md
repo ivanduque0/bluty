@@ -9,6 +9,8 @@ NestJS + TypeScript API for Bluty. Architecture and decisions: [../docs/architec
 
 ## Setup
 
+To run the API in Docker (production-like or with reload on save), see [Getting started](../README.md#getting-started). To run it on the host:
+
 ```bash
 # from the repository root: start PostgreSQL (also creates the bluty_test database)
 docker compose up -d postgres
@@ -21,6 +23,28 @@ npm run start:dev
 ```
 
 Health check: `GET http://localhost:3000/health`
+
+### API documentation
+
+Outside production the API serves:
+
+- **http://localhost:3000/docs**: interactive reference ([Scalar](https://scalar.com)). Log in with `POST /cms/auth/login`, then paste the `accessToken` into the `cms` bearer auth to try protected endpoints.
+- **http://localhost:3000/openapi.json**: the raw OpenAPI 3 spec.
+
+The spec is generated from the controllers and DTOs by the `@nestjs/swagger` CLI plugin (JSDoc comments become descriptions and examples). [`openapi.json`](openapi.json) is committed: it is the API contract the CMS and mobile app clients will be generated from. After changing an endpoint or DTO, run `npm run openapi:generate` and commit the result; CI fails if the committed spec is outdated.
+
+### Docker image
+
+[`Dockerfile`](Dockerfile) stages:
+
+| Stage | Used by | Contents |
+|---|---|---|
+| `deps` | the stages below | All dependencies + generated Prisma client |
+| `dev` | `docker-compose.local.yaml` | Source bind-mounted; `nest start --watch --debug 0.0.0.0:9229` |
+| `migrate` | both compose files | One-off `prisma migrate deploy`; the API starts only after it succeeds |
+| `build` | `runtime` | Compiled `dist/` |
+| `prod-deps` | `runtime` | Clean install without dev tools (no TypeScript, Vitest or Prisma CLI) |
+| `runtime` | `docker-compose.yml` | `dist/` + production dependencies, runs as the non-root `node` user, with a healthcheck |
 
 ### First CMS user
 
@@ -53,6 +77,7 @@ docker exec bluty-postgres createdb -U bluty bluty_test
 | `npm run format` / `format:check` | Format / check formatting with Prettier |
 | `npm run build` | Compile to `dist/` |
 | `npm run cms:create-super-admin` | Create a CMS super admin |
+| `npm run openapi:generate` | Regenerate `openapi.json` from the code |
 | `npm run prisma:generate` | Regenerate the Prisma client after editing the schema |
 | `npm run db:migrate` | Create and apply a migration (`prisma migrate dev`) |
 | `npm run db:studio` | Browse the database with Prisma Studio |
@@ -63,6 +88,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 
 | Variable | Description | Default |
 |---|---|---|
+| `NODE_ENV` | `development`, `test` or `production`. API docs are disabled in production | `development` |
 | `DATABASE_URL` | PostgreSQL connection string | — |
 | `PORT` | HTTP port | `3000` |
 | `CMS_JWT_SECRET` | Secret for CMS access tokens (32+ chars) | — |

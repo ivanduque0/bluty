@@ -85,12 +85,39 @@ bluty/
 
 ## Getting started
 
+Requirements: Docker. Node.js 24+ only for option 3 and the git hooks.
+
+**Configuration.** Each service reads its own env file; create them once from the examples:
+
 ```bash
-npm install            # repo tooling: git hooks (Husky), lint-staged, commitlint
-docker compose up -d   # PostgreSQL
+cp docker/postgres/.env.example docker/postgres/.env     # postgres container
+cp backend/.env.example backend/.env                     # API (container or host)
 ```
 
-Then follow [backend/README.md](backend/README.md).
+In `backend/.env`, set your own `CMS_JWT_SECRET` and point `DATABASE_URL` to where the API runs: host `postgres` for options 1 and 2 (inside Docker), `localhost` for option 3.
+
+**1. Run everything (production-like)**: PostgreSQL, migrations and the compiled API in a non-root image.
+
+```bash
+docker compose up -d --build
+```
+
+**2. Develop in Docker**: same stack, but the API runs from the source with reload on save and a debugger on port `9229` (VS Code: *Attach to API (Docker)*).
+
+```bash
+docker compose -f docker-compose.local.yaml up --build
+```
+
+**3. Develop on the host**: only PostgreSQL in Docker; see [backend/README.md](backend/README.md).
+
+```bash
+docker compose up -d postgres
+cd backend && npm install && npm run db:migrate && npm run start:dev
+```
+
+In every mode the API is at **http://localhost:3000**, with the interactive API reference at **/docs**. The OpenAPI contract is versioned in [`backend/openapi.json`](backend/openapi.json). Options 1 and 2 share the database and use port 3000, so run one at a time (`docker compose down` stops either).
+
+For the git hooks, run `npm install` once at the repository root.
 
 ## Contributing
 

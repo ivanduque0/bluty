@@ -1,0 +1,62 @@
+# Development: PostgreSQL + migrations + the API running from the source code,
+# with reload on save and a debugger on port 9229.
+#   docker compose -f docker-compose.local.yaml up --build
+# Debug from VS Code with the "Attach to API (Docker)" launch configuration.
+#
+# Each service reads its own env file (copy the .example next to it first):
+#   postgres       → docker/postgres/.env
+#   migrate, api   → backend/.env
+name: bluty
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: bluty-postgres
+    env_file: docker/postgres/.env
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/create-test-database.sh:/docker-entrypoint-initdb.d/create-test-database.sh:ro
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-off job: applies pending migrations, then exits. The API waits for it.
+  migrate:
+    image: bluty-migrate:latest
+    build:
+      context: ./backend
+      target: migrate
+    env_file: backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: bluty-api-dev:latest
+    build:
+      context: ./backend
+      target: dev
+    # Regenerate the Prisma client (the schema may have changed), then compile and
+    # restart on every save, with the inspector open to the host.
+    command: sh -c "npx prisma generate && npx nest start --debug 0.0.0.0:9229 --watch"
+    env_file: backend/.env
+    ports:
+      - '3000:3000'
+      - '9229:9229'
+    volumes:
+      # Source code from the host: edits trigger a recompile inside the container.
+      - ./backend:/app
+      # Keep the container's own node_modules (Linux builds of native modules such as
+      # argon2) instead of the host's.
+      - /app/node_modules
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:

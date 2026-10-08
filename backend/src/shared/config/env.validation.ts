@@ -1,8 +1,11 @@
 import 'reflect-metadata';
-import { plainToInstance, Type } from 'class-transformer';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Min,
   MinLength,
@@ -11,6 +14,18 @@ import {
 
 /** Environment variables the API needs. Validated at startup: the app fails fast if one is missing or invalid. */
 export class EnvironmentVariables {
+  /** API docs (/docs, /openapi.json) are only served outside production. */
+  @IsIn(['development', 'test', 'production'])
+  NODE_ENV: 'development' | 'test' | 'production' = 'development';
+
+  /** Overrides the default above, e.g. to show the docs in a local production-like stack. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  API_DOCS_ENABLED?: boolean;
+
   @IsString()
   @IsNotEmpty()
   DATABASE_URL: string;

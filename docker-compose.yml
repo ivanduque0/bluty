@@ -1,21 +1,53 @@
+# Full stack, production-like: PostgreSQL + migrations + the compiled API in a
+# non-root image.
+#   docker compose up -d --build        → API on http://localhost:3000 (docs at /docs)
+# For development with reload on save and debugging, use docker-compose.local.yaml.
+#
+# Each service reads its own env file (copy the .example next to it first):
+#   postgres       → docker/postgres/.env
+#   migrate, api   → backend/.env
+name: bluty
+
 services:
   postgres:
     image: postgres:17-alpine
     container_name: bluty-postgres
-    environment:
-      POSTGRES_USER: bluty
-      POSTGRES_PASSWORD: bluty
-      POSTGRES_DB: bluty
+    env_file: docker/postgres/.env
     ports:
       - '5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./docker/postgres/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+      - ./docker/postgres/create-test-database.sh:/docker-entrypoint-initdb.d/create-test-database.sh:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U bluty -d bluty']
+      test:
+        ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # One-off job: applies pending migrations, then exits. The API waits for it.
+  migrate:
+    image: bluty-migrate:latest
+    build:
+      context: ./backend
+      target: migrate
+    env_file: backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: bluty-api:latest
+    build:
+      context: ./backend
+      target: runtime
+    env_file: backend/.env
+    ports:
+      - '3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
 volumes:
   postgres-data:

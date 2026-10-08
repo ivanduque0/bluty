@@ -69,3 +69,11 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check the OpenAPI spec is up to date
+        run: |
+          npm run openapi:generate
+          git diff --exit-code openapi.json || {
+            echo "::error::openapi.json is outdated. Run 'npm run openapi:generate' in backend/ and commit the result."
+            exit 1
+          }

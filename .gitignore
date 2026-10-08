@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+
+# Local environment files (examples are committed)
+docker/postgres/.env

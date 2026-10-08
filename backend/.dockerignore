@@ -1,0 +1,11 @@
+# Installed and generated inside the image
+node_modules
+dist
+src/generated
+*.tsbuildinfo
+
+# Local-only files (configuration is injected at run time with env_file)
+.env
+.env.*
+coverage
+.DS_Store

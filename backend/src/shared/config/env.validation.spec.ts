@@ -9,6 +9,7 @@ describe('validateEnv', () => {
   it('accepts a valid environment and applies defaults', () => {
     const env = validateEnv(valid);
 
+    expect(env.NODE_ENV).toBe('development');
     expect(env.PORT).toBe(3000);
     expect(env.CMS_ACCESS_TOKEN_TTL_SECONDS).toBe(900);
     expect(env.CMS_REFRESH_TOKEN_TTL_DAYS).toBe(30);
@@ -23,6 +24,22 @@ describe('validateEnv', () => {
 
     expect(env.PORT).toBe(8080);
     expect(env.CMS_ACCESS_TOKEN_TTL_SECONDS).toBe(600);
+  });
+
+  it('parses API_DOCS_ENABLED as a boolean and leaves it unset by default', () => {
+    expect(validateEnv(valid).API_DOCS_ENABLED).toBeUndefined();
+    expect(
+      validateEnv({ ...valid, API_DOCS_ENABLED: 'true' }).API_DOCS_ENABLED,
+    ).toBe(true);
+    expect(() => validateEnv({ ...valid, API_DOCS_ENABLED: 'yes' })).toThrow(
+      /API_DOCS_ENABLED/,
+    );
+  });
+
+  it('rejects an unknown NODE_ENV', () => {
+    expect(() => validateEnv({ ...valid, NODE_ENV: 'staging' })).toThrow(
+      /NODE_ENV/,
+    );
   });
 
   it('rejects a missing database URL', () => {
