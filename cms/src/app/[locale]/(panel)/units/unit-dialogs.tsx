@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { useRouter } from '@/i18n/navigation';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/page/confirm-dialog';
 import { NameFormDialog } from '@/components/page/name-form-dialog';
@@ -38,18 +39,26 @@ export function UnitFormDialog({
   );
 }
 
-/** Asks for confirmation and soft-deletes the unit. */
+/**
+ * Asks for confirmation and soft-deletes the unit. From the unit's own page
+ * (`backToList`) it then goes to the contract's units.
+ */
 export function DeleteUnitDialog({
   unit,
+  backToList,
+  trigger,
   open,
   onOpenChange,
 }: {
   unit: Unit;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  backToList?: boolean;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations('units.delete');
   const locale = useLocale();
+  const router = useRouter();
 
   return (
     <ConfirmDialog
@@ -58,6 +67,7 @@ export function DeleteUnitDialog({
       confirmLabel={t('confirm')}
       pendingLabel={t('deleting')}
       cancelLabel={t('cancel')}
+      trigger={trigger}
       open={open}
       onOpenChange={onOpenChange}
       onConfirm={async () => {
@@ -67,6 +77,14 @@ export function DeleteUnitDialog({
           return false;
         }
         toast.success(t('done', { label: unit.label }));
+        if (backToList) {
+          router.push({
+            pathname: '/units',
+            query: { contract: unit.contractId },
+          });
+        } else {
+          router.refresh();
+        }
         return true;
       }}
     />

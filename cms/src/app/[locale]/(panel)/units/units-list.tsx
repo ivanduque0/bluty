@@ -1,6 +1,12 @@
 'use client';
 
-import { DoorClosedIcon, PlusIcon, SearchIcon } from 'lucide-react';
+import {
+  DoorClosedIcon,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useDeferredValue, useState } from 'react';
 import { EmptyState } from '@/components/page/empty-state';
@@ -15,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Link } from '@/i18n/navigation';
 import type { components } from '@/lib/api/schema';
 import { normalize } from '@/lib/utils';
 import { DeleteUnitDialog, UnitFormDialog } from './unit-dialogs';
@@ -124,13 +131,19 @@ function UnitRow({ unit, contract }: { unit: Unit; contract: Contract }) {
   const onOpenChange = (open: boolean) => !open && setDialog(null);
 
   return (
-    <TableRow>
+    // The label's link covers the whole row, so any part of it opens the unit.
+    <TableRow className="relative cursor-pointer">
       <TableCell className="pl-4">
         <div className="flex items-center gap-3">
           <div className="bg-accent text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
             <DoorClosedIcon className="size-4" />
           </div>
-          <span className="truncate font-medium">{unit.label}</span>
+          <Link
+            href={`/units/${contract.id}/${unit.id}`}
+            className="focus-visible:after:ring-ring block truncate font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
+          >
+            {unit.label}
+          </Link>
         </div>
       </TableCell>
       <TableCell className="text-muted-foreground">
@@ -143,10 +156,19 @@ function UnitRow({ unit, contract }: { unit: Unit; contract: Contract }) {
       <TableCell className="pr-4 text-right">
         <RowActions
           label={t('rowActions', { label: unit.label })}
-          editLabel={t('rename')}
-          deleteLabel={t('delete.button')}
-          onEdit={() => setDialog('edit')}
-          onDelete={() => setDialog('delete')}
+          actions={[
+            {
+              label: t('rename'),
+              icon: PencilIcon,
+              onSelect: () => setDialog('edit'),
+            },
+            {
+              label: t('delete.button'),
+              icon: Trash2Icon,
+              onSelect: () => setDialog('delete'),
+              destructive: true,
+            },
+          ]}
         />
         <UnitFormDialog
           contractId={contract.id}

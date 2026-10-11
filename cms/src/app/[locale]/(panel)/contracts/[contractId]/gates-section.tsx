@@ -1,6 +1,6 @@
 'use client';
 
-import { DoorOpenIcon, PlusIcon } from 'lucide-react';
+import { DoorOpenIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -115,10 +115,19 @@ function GateRow({ gate, contract }: { gate: Gate; contract: Contract }) {
       <TableCell className="pr-4 text-right">
         <RowActions
           label={t('rowActions', { name: gate.name })}
-          editLabel={t('rename')}
-          deleteLabel={t('delete.button')}
-          onEdit={() => setDialog('edit')}
-          onDelete={() => setDialog('delete')}
+          actions={[
+            {
+              label: t('rename'),
+              icon: PencilIcon,
+              onSelect: () => setDialog('edit'),
+            },
+            {
+              label: t('delete.button'),
+              icon: Trash2Icon,
+              onSelect: () => setDialog('delete'),
+              destructive: true,
+            },
+          ]}
         />
         <GateFormDialog
           contractId={contract.id}

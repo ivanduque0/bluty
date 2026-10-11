@@ -1,5 +1,6 @@
 'use client';
 
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { RowActions } from '@/components/page/row-actions';
@@ -19,10 +20,19 @@ export function ContractRowActions({ contract }: { contract: Contract }) {
     <>
       <RowActions
         label={t('rowActions', { name: contract.name })}
-        editLabel={t('detail.edit')}
-        deleteLabel={t('delete.button')}
-        onEdit={() => setDialog('edit')}
-        onDelete={() => setDialog('delete')}
+        actions={[
+          {
+            label: t('detail.edit'),
+            icon: PencilIcon,
+            onSelect: () => setDialog('edit'),
+          },
+          {
+            label: t('delete.button'),
+            icon: Trash2Icon,
+            onSelect: () => setDialog('delete'),
+            destructive: true,
+          },
+        ]}
       />
       <ContractFormDialog
         contract={contract}

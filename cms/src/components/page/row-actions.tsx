@@ -1,6 +1,7 @@
 'use client';
 
-import { EllipsisIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { EllipsisIcon, type LucideIcon } from 'lucide-react';
+import { Fragment } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -10,23 +11,25 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+export interface RowAction {
+  label: string;
+  icon: LucideIcon;
+  onSelect: () => void;
+  /** Shown in red, after a separator. */
+  destructive?: boolean;
+}
+
 /**
- * The "⋯" menu at the end of a table row: edit and delete. The caller renders the
- * dialogs those open, controlled, next to this menu.
+ * The "⋯" menu at the end of a table row. The caller renders the dialogs its items
+ * open, controlled, next to this menu.
  */
 export function RowActions({
   label,
-  editLabel,
-  deleteLabel,
-  onEdit,
-  onDelete,
+  actions,
 }: {
   /** Accessible name of the button, e.g. "Actions for Apt 4B". */
   label: string;
-  editLabel: string;
-  deleteLabel: string;
-  onEdit: () => void;
-  onDelete: () => void;
+  actions: RowAction[];
 }) {
   return (
     // Not modal: a modal menu would fight the dialog it opens for focus.
@@ -43,15 +46,18 @@ export function RowActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={onEdit}>
-          <PencilIcon />
-          {editLabel}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-          <Trash2Icon />
-          {deleteLabel}
-        </DropdownMenuItem>
+        {actions.map(({ label, icon: Icon, onSelect, destructive }, index) => (
+          <Fragment key={label}>
+            {destructive && index > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuItem
+              variant={destructive ? 'destructive' : 'default'}
+              onSelect={onSelect}
+            >
+              <Icon />
+              {label}
+            </DropdownMenuItem>
+          </Fragment>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -94,11 +94,11 @@ describe('saveUnit', () => {
 });
 
 describe('deleteUnit', () => {
-  it('refreshes the list when it worked', async () => {
+  it('leaves reloading to the caller, which may be leaving the page', async () => {
     apiAnswering(reply(204));
 
     await expect(deleteUnit(contractId, unitId, 'es')).resolves.toBeUndefined();
-    expect(refresh).toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('reports a unit deleted meanwhile', async () => {

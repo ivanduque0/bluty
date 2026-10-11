@@ -47,7 +47,10 @@ export async function saveUnit(
   return { error: 'unavailable', value: label };
 }
 
-/** Soft-deletes a unit. Returns an error code, or nothing when it worked. */
+/**
+ * Soft-deletes a unit. Returns an error code, or nothing when it worked. The caller
+ * reloads or leaves the page: refreshing here would show the deleted unit's own page.
+ */
 export async function deleteUnit(
   contractId: string,
   unitId: string,
@@ -64,6 +67,5 @@ export async function deleteUnit(
   if (!result.response.ok) {
     return result.response.status === 404 ? 'not_found' : 'unavailable';
   }
-  refresh();
   return undefined;
 }

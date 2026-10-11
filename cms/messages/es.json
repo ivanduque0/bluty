@@ -174,6 +174,109 @@
       "done": "«{label}» fue eliminada.",
       "not_found": "Esta unidad ya no existe.",
       "unavailable": "No se pudo eliminar. Intenta de nuevo."
+    },
+    "notFoundTitle": "Unidad no encontrada",
+    "notFoundDescription": "No existe o fue eliminada.",
+    "back": "Volver a unidades"
+  },
+  "members": {
+    "title": "Miembros",
+    "add": "Agregar miembro",
+    "usageHint": "Miembros por rol frente al límite del contrato. Los suspendidos también ocupan cupo.",
+    "person": "Persona",
+    "role": "Rol",
+    "access": "Acceso",
+    "status": "Estado",
+    "actions": "Acciones",
+    "roles": {
+      "primary": "Principal",
+      "secondary": "Secundario",
+      "employee": "Empleado"
+    },
+    "rolesPlural": {
+      "primary": "Principales",
+      "secondary": "Secundarios",
+      "employee": "Empleados"
+    },
+    "roleDescriptions": {
+      "primary": "Titular de la unidad. Desde la app gestiona a los secundarios y empleados.",
+      "secondary": "Familiar o residente con acceso propio.",
+      "employee": "Personal de servicio de la unidad."
+    },
+    "accessAlways": "A toda hora",
+    "accessScheduled": "Con horario",
+    "active": "Activo",
+    "suspended": "Suspendido",
+    "suspendedBy": {
+      "cms_user": "Por la administración",
+      "member": "Por un miembro principal"
+    },
+    "empty": "Esta unidad no tiene miembros",
+    "emptyDescription": "Agrega a las personas que viven o trabajan aquí para que puedan abrir las puertas desde la app.",
+    "rowActions": "Acciones de «{name}»",
+    "changeRole": "Cambiar rol",
+    "suspend": "Suspender",
+    "reactivate": "Reactivar",
+    "reactivating": "Reactivando…",
+    "remove": "Quitar de la unidad",
+    "cancel": "Cancelar",
+    "suspendConfirm": {
+      "title": "¿Suspender a {name}?",
+      "description": "No podrá abrir ninguna puerta hasta que lo reactives. Conserva su cupo en la unidad.",
+      "confirm": "Suspender",
+      "pending": "Suspendiendo…"
+    },
+    "removeConfirm": {
+      "title": "¿Quitar a {name} de la unidad?",
+      "description": "Pierde el acceso y se libera su cupo. Su cuenta de la app sigue existiendo. Queda registrado en la auditoría.",
+      "confirm": "Quitar",
+      "pending": "Quitando…"
+    },
+    "done": {
+      "suspend": "{name} fue suspendido.",
+      "reactivate": "{name} fue reactivado.",
+      "remove": "{name} ya no es miembro de la unidad."
+    },
+    "errors": {
+      "not_found": "Este miembro ya no está en la unidad.",
+      "unavailable": "No se pudo completar. Intenta de nuevo."
+    },
+    "form": {
+      "addTitle": "Agregar miembro",
+      "phoneDescription": "Busca a la persona por su teléfono: es su usuario en la app.",
+      "detailsDescription": "Elige su rol en la unidad. Tendrá acceso a toda hora.",
+      "phone": "Teléfono",
+      "phoneHint": "Sin código de país se toma como número venezolano.",
+      "continue": "Continuar",
+      "searching": "Buscando…",
+      "newAccount": "Cuenta nueva",
+      "changePhone": "Cambiar",
+      "fullName": "Nombre completo",
+      "email": "Correo electrónico",
+      "optional": "(opcional)",
+      "role": "Rol",
+      "slots": "{used}/{max}",
+      "roleFull": "Sin cupo",
+      "noRoom": "Todos los roles están llenos. Sube un límite en el contrato o quita a alguien primero.",
+      "add": "Agregar",
+      "adding": "Agregando…",
+      "added": "Miembro agregado.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "roleTitle": "Cambiar el rol de {name}",
+      "roleDescription": "El nuevo rol debe tener cupo en la unidad.",
+      "roleChanged": "Rol actualizado.",
+      "errors": {
+        "invalid_phone": "Ese número no es válido.",
+        "already_in_unit": "Esta persona ya es miembro de la unidad.",
+        "limit": "Ese rol ya no tiene cupo en la unidad.",
+        "fullName": "El nombre debe tener entre 2 y 120 caracteres.",
+        "email": "Escribe un correo válido.",
+        "email_taken": "Ese correo ya pertenece a otra cuenta.",
+        "not_found": "La unidad ya no existe.",
+        "unavailable": "No se pudo completar. Intenta de nuevo."
+      }
     }
   },
   "gates": {
