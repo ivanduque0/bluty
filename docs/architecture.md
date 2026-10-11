@@ -255,7 +255,7 @@ App users log in with **only their phone number**. The account is bound to **one
 CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has no sign-up, the first super admin is created from the command line.
 
 - Passwords hashed with **Argon2id**. Unknown emails, wrong passwords and deleted accounts return the same error, and an unknown email still runs a dummy hash, so responses don't reveal which emails exist.
-- **Access token:** short-lived JWT (15 min, audience `bluty-cms`, its own secret). **Refresh token:** opaque `<id>.<secret>`, only a SHA-256 hash stored, **rotated on every use**. Presenting an already rotated token is treated as theft and revokes all of that user's sessions.
+- **Access token:** short-lived JWT (15 min, audience `bluty-cms`, its own secret). **Refresh token:** opaque `<id>.<secret>`, only a SHA-256 hash stored, **rotated on every use**. Presenting an already rotated token is treated as theft and revokes all of that user's sessions. A token ended any other way (logout, password change, account deletion) is just refused, so a browser still holding one can't end the sessions started since.
 - Login and refresh are rate-limited per IP (5 requests/minute).
 - Creating or deleting CMS users is restricted to `super_admin` and written to the audit log. Deleting a user revokes all their sessions.
 

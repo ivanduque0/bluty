@@ -49,17 +49,24 @@ export function refreshSecretMatches(
   );
 }
 
-export type RefreshTokenStatus = 'active' | 'reused' | 'expired';
+export type RefreshTokenStatus = 'active' | 'reused' | 'revoked' | 'expired';
 
 /**
- * A token that was already revoked and is presented again was copied: treat it as reuse
- * (likely theft), which revokes every session of the user.
+ * - `reused`: it was rotated (replaced by a newer token) and is presented again, so it was
+ *   copied, likely stolen: the caller revokes every session.
+ * - `revoked`: ended without a replacement (logout, password change, account deletion,
+ *   device release). Presenting it again is normal, e.g. another browser still holding it,
+ *   and must not end the sessions started since.
  */
 export function refreshTokenStatus(
-  token: { revokedAt: Date | null; expiresAt: Date },
+  token: {
+    revokedAt: Date | null;
+    replacedById: string | null;
+    expiresAt: Date;
+  },
   now: Date,
 ): RefreshTokenStatus {
-  if (token.revokedAt) return 'reused';
+  if (token.revokedAt) return token.replacedById ? 'reused' : 'revoked';
   if (token.expiresAt <= now) return 'expired';
   return 'active';
 }

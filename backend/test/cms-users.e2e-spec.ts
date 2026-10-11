@@ -165,4 +165,123 @@ describe('CMS users (e2e)', () => {
         .expect(400);
     });
   });
+
+  describe('POST /cms/users/me/password', () => {
+    const NEW_PASSWORD = 'a-brand-new-password';
+    const change = (token: string, body: object) =>
+      http()
+        .post('/cms/users/me/password')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+    const refresh = (refreshToken: string) =>
+      http().post('/cms/auth/refresh').send({ refreshToken });
+
+    it('changes it, ends the other sessions and returns a fresh one', async () => {
+      const laptop = await loginAs(ctx, staff);
+
+      const response = await change(laptop.accessToken, {
+        currentPassword: staff.password,
+        newPassword: NEW_PASSWORD,
+      }).expect(200);
+
+      // Every earlier session is gone; the returned one works, even after another
+      // browser tried its old token (that's not a stolen token: it was never rotated).
+      await refresh(laptop.refreshToken).expect(401);
+      await refresh(response.body.refreshToken).expect(200);
+      await http()
+        .post('/cms/auth/login')
+        .send({ email: staff.email, password: staff.password })
+        .expect(401);
+      await http()
+        .post('/cms/auth/login')
+        .send({ email: staff.email, password: NEW_PASSWORD })
+        .expect(200);
+      expect(
+        await ctx.prisma.auditLog.count({
+          where: { action: 'cms_user.change_password', entityId: staff.id },
+        }),
+      ).toBe(1);
+    });
+
+    it('refuses a wrong current password with a 400, keeping the session', async () => {
+      const response = await change(staffToken, {
+        currentPassword: 'not-my-password',
+        newPassword: NEW_PASSWORD,
+      }).expect(400);
+
+      expect(response.body.code).toBe('WRONG_CURRENT_PASSWORD');
+      await http()
+        .get('/cms/auth/me')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .expect(200);
+    });
+
+    it('validates the new password', async () => {
+      await change(staffToken, {
+        currentPassword: staff.password,
+        newPassword: 'short',
+      }).expect(400);
+      const same = await change(staffToken, {
+        currentPassword: staff.password,
+        newPassword: staff.password,
+      }).expect(400);
+      expect(same.body.code).toBe('PASSWORD_UNCHANGED');
+    });
+  });
+
+  describe('PUT /cms/users/:id/password', () => {
+    const NEW_PASSWORD = 'set-by-the-admin-123';
+    const setPassword = (
+      token: string,
+      id: string,
+      newPassword = NEW_PASSWORD,
+    ) =>
+      http()
+        .put(`/cms/users/${id}/password`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ newPassword });
+
+    it("lets a super admin set someone's password, ending their sessions", async () => {
+      const staffSession = await loginAs(ctx, staff);
+
+      await setPassword(superAdminToken, staff.id).expect(204);
+
+      await http()
+        .post('/cms/auth/refresh')
+        .send({ refreshToken: staffSession.refreshToken })
+        .expect(401);
+      await http()
+        .post('/cms/auth/login')
+        .send({ email: staff.email, password: NEW_PASSWORD })
+        .expect(200);
+      expect(
+        await ctx.prisma.auditLog.count({
+          where: {
+            action: 'cms_user.reset_password',
+            actorId: superAdmin.id,
+            entityId: staff.id,
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it('forbids staff', async () => {
+      await setPassword(staffToken, superAdmin.id).expect(403);
+    });
+
+    it('refuses your own account, which needs the current password', async () => {
+      const response = await setPassword(superAdminToken, superAdmin.id).expect(
+        400,
+      );
+      expect(response.body.code).toBe('CANNOT_RESET_OWN_PASSWORD');
+    });
+
+    it('validates the password and the user', async () => {
+      await setPassword(superAdminToken, staff.id, 'short').expect(400);
+      await setPassword(
+        superAdminToken,
+        '00000000-0000-4000-8000-000000000000',
+      ).expect(404);
+    });
+  });
 });

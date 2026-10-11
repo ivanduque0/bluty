@@ -1,6 +1,6 @@
 'use client';
 
-import { Trash2Icon, UserPlusIcon } from 'lucide-react';
+import { KeyRoundIcon, Trash2Icon, UserPlusIcon } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -20,6 +20,7 @@ import {
 import type { components } from '@/lib/api/schema';
 import { deleteCmsUser } from './actions';
 import { CreateUserDialog } from './create-user-dialog';
+import { SetPasswordDialog } from './set-password-dialog';
 
 type CmsUser = components['schemas']['CmsUserResponseDto'];
 
@@ -105,7 +106,8 @@ function UserRow({
   const t = useTranslations('users');
   const format = useFormatter();
   const locale = useLocale();
-  const [confirming, setConfirming] = useState(false);
+  const [dialog, setDialog] = useState<'password' | 'delete' | null>(null);
+  const onOpenChange = (open: boolean) => !open && setDialog(null);
 
   return (
     <TableRow>
@@ -136,19 +138,30 @@ function UserRow({
         {format.dateTime(new Date(user.createdAt), { dateStyle: 'medium' })}
       </TableCell>
       <TableCell className="pr-4 text-right">
-        {/* Nobody can delete themselves: the API refuses, so it isn't offered. */}
+        {/* Not on your own row: you can't delete yourself, and your password is
+            changed from "My account", with the current one. */}
         {canManage && !isYou && (
           <>
             <RowActions
               label={t('rowActions', { name: user.fullName })}
               actions={[
                 {
+                  label: t('setPassword.menu'),
+                  icon: KeyRoundIcon,
+                  onSelect: () => setDialog('password'),
+                },
+                {
                   label: t('delete'),
                   icon: Trash2Icon,
-                  onSelect: () => setConfirming(true),
+                  onSelect: () => setDialog('delete'),
                   destructive: true,
                 },
               ]}
+            />
+            <SetPasswordDialog
+              user={user}
+              open={dialog === 'password'}
+              onOpenChange={onOpenChange}
             />
             <ConfirmDialog
               title={t('deleteConfirm.title', { name: user.fullName })}
@@ -156,8 +169,8 @@ function UserRow({
               confirmLabel={t('deleteConfirm.confirm')}
               pendingLabel={t('deleteConfirm.pending')}
               cancelLabel={t('cancel')}
-              open={confirming}
-              onOpenChange={setConfirming}
+              open={dialog === 'delete'}
+              onOpenChange={onOpenChange}
               onConfirm={async () => {
                 const error = await deleteCmsUser(user.id, locale);
                 if (error) {

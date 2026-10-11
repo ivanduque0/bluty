@@ -16,4 +16,5 @@ export abstract class CmsUserRepository {
   /** Throws CmsEmailTakenError if the email is already used. */
   abstract create(user: NewCmsUser): Promise<CmsUser>;
   abstract softDelete(id: string, at: Date): Promise<void>;
+  abstract updatePasswordHash(id: string, passwordHash: string): Promise<void>;
 }

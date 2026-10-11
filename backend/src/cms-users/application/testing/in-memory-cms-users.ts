@@ -64,6 +64,12 @@ export class InMemoryCmsUserRepository extends CmsUserRepository {
     return Promise.resolve();
   }
 
+  updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+    const user = this.rows.get(id);
+    if (user) this.rows.set(id, { ...user, passwordHash });
+    return Promise.resolve();
+  }
+
   seed(role: CmsRole, overrides: Partial<CmsUser> = {}): CmsUser {
     const user: CmsUser = {
       id: randomUUID(),

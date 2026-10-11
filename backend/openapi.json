@@ -201,6 +201,59 @@
         ]
       }
     },
+    "/cms/users/me/password": {
+      "post": {
+        "operationId": "CmsUsersController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOwnPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokensDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, WRONG_CURRENT_PASSWORD or PASSWORD_UNCHANGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Change your own password, confirming the current one. Ends every session, including\nthis one, and returns a fresh session to keep working. Any CMS role. Audited.",
+        "tags": [
+          "CMS users"
+        ]
+      }
+    },
     "/cms/users": {
       "get": {
         "operationId": "CmsUsersController_list",
@@ -345,6 +398,71 @@
           }
         ],
         "summary": "Soft-delete a CMS user and revoke all their sessions. Super admins only;\nrecorded in the audit log. Users cannot delete themselves.",
+        "tags": [
+          "CMS users"
+        ]
+      }
+    },
+    "/cms/users/{id}/password": {
+      "put": {
+        "operationId": "CmsUsersController_setPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetCmsUserPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid body or id, or CANNOT_RESET_OWN_PASSWORD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Requires super_admin"
+          },
+          "404": {
+            "description": "CMS_USER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Set another CMS user's password, e.g. when they forgot it. Ends all their sessions.\nSuper admins only; not for your own account (use POST me/password). Audited.",
         "tags": [
           "CMS users"
         ]
@@ -5146,6 +5264,28 @@
           "createdAt"
         ]
       },
+      "ChangeOwnPasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "Confirms it's really you, even with a session open.",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "12+ characters (OWASP), different from the current one.",
+            "example": "a-new-strong-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
       "CmsUserResponseDto": {
         "type": "object",
         "properties": {
@@ -5219,6 +5359,21 @@
           "email",
           "fullName",
           "password"
+        ]
+      },
+      "ResetCmsUserPasswordDto": {
+        "type": "object",
+        "properties": {
+          "newPassword": {
+            "type": "string",
+            "description": "12+ characters (OWASP). The super admin hands it to the user.",
+            "example": "a-new-strong-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "newPassword"
         ]
       },
       "CreateContractDto": {

@@ -586,11 +586,6 @@
         "super_admin": "Also manages CMS users and devices."
       },
       "password": "Initial password",
-      "passwordHint": "At least 12 characters.",
-      "generate": "Generate one",
-      "showPassword": "Show password",
-      "hidePassword": "Hide password",
-      "copyPassword": "Copy password",
       "cancel": "Cancel",
       "create": "Create user",
       "creating": "Creating…",
@@ -599,9 +594,62 @@
         "fullName": "The name must be 2 to 120 characters long.",
         "email": "Enter a valid email.",
         "emailTaken": "That email belongs to a CMS account (deleted ones count too).",
-        "password": "The password must be 12 to 128 characters long.",
         "forbidden": "Only a super admin can create users.",
         "unavailable": "Couldn't create the account. Please try again."
+      }
+    },
+    "setPassword": {
+      "menu": "Change password",
+      "title": "Change the password of {name}",
+      "description": "Type the new password twice and hand it over through a secure channel. Their open sessions end at once.",
+      "newPassword": "New password",
+      "cancel": "Cancel",
+      "save": "Change password",
+      "saving": "Saving…",
+      "saved": "{name}'s password was changed.",
+      "errors": {
+        "forbidden": "Only a super admin can do that.",
+        "not_found": "This account no longer exists.",
+        "unavailable": "Couldn't change the password. Please try again."
+      }
+    }
+  },
+  "passwordFields": {
+    "hint": "At least 12 characters.",
+    "show": "Show password",
+    "hide": "Hide password",
+    "copy": "Copy password",
+    "generate": "Generate one",
+    "confirm": "Repeat the password",
+    "errors": {
+      "length": "The password must be 12 to 128 characters long.",
+      "mismatch": "The passwords don't match."
+    }
+  },
+  "account": {
+    "menu": "My account",
+    "title": "My account",
+    "description": "Your CMS details and password.",
+    "profile": "Details",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "password": {
+      "title": "Change password",
+      "description": "Type your current password to confirm it's you, and the new one twice.",
+      "current": "Current password",
+      "showCurrent": "Show current password",
+      "hideCurrent": "Hide current password",
+      "new": "New password",
+      "sessionsNote": "Changing it logs you out of other browsers and devices. You stay logged in here.",
+      "save": "Change password",
+      "saving": "Saving…",
+      "saved": "Password changed. Your other sessions were closed.",
+      "errors": {
+        "wrongCurrent": "The current password isn't correct.",
+        "unchanged": "The new password must be different from the current one.",
+        "too_many_attempts": "Too many attempts. Wait a minute and try again.",
+        "unavailable": "Couldn't change the password. Please try again."
       }
     }
   },

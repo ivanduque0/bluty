@@ -15,7 +15,8 @@ import { SessionIssuer, type CmsSessionTokens } from '../session-issuer.js';
 /**
  * Rotates a refresh token: the presented one is revoked and a new session is issued.
  * Presenting a token that was already rotated means it was copied (likely stolen), so
- * every session of that user is revoked.
+ * every session of that user is revoked. A token ended otherwise (logout, password
+ * change) is just refused.
  */
 @Injectable()
 export class RefreshSessionUseCase {
@@ -42,7 +43,9 @@ export class RefreshSessionUseCase {
       await this.refreshTokens.revokeAllForUser(stored.cmsUserId, now);
       throw new InvalidRefreshTokenError();
     }
-    if (status === 'expired') throw new InvalidRefreshTokenError();
+    if (status === 'revoked' || status === 'expired') {
+      throw new InvalidRefreshTokenError();
+    }
 
     const account = await this.accounts.findActiveById(stored.cmsUserId);
     if (!account) throw new InvalidRefreshTokenError();

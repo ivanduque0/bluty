@@ -1,4 +1,4 @@
-import { ChevronsUpDownIcon, LogOutIcon } from 'lucide-react';
+import { ChevronsUpDownIcon, KeyRoundIcon, LogOutIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
   DropdownMenu,
@@ -15,6 +15,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { currentUser } from '@/lib/auth/current-user';
+import { Link } from '@/i18n/navigation';
 import { logout } from '@/lib/auth/auth-actions';
 
 /** The logged-in CMS user and the logout button. Reads the session: render inside <Suspense>. */
@@ -47,6 +48,13 @@ export async function UserMenu() {
             <DropdownMenuLabel className="text-muted-foreground truncate font-normal">
               {me.email}
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/account">
+                <KeyRoundIcon />
+                {t('account.menu')}
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <form action={logout}>
               <input type="hidden" name="locale" value={locale} />

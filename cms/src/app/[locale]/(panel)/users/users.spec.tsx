@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import { createCmsUser } from './actions';
-import { CreateUserDialog, generatePassword } from './create-user-dialog';
+import { CreateUserDialog } from './create-user-dialog';
 import { UsersList } from './users-list';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -108,18 +108,5 @@ describe('CreateUserDialog', () => {
     expect(screen.getByLabelText('Correo electrónico')).toHaveValue(
       'luis@bluty.dev',
     );
-  });
-});
-
-describe('generatePassword', () => {
-  it('makes 16 unambiguous characters, different every time', () => {
-    const passwords = new Set(
-      Array.from({ length: 50 }, () => generatePassword()),
-    );
-
-    expect(passwords.size).toBe(50);
-    for (const password of passwords) {
-      expect(password).toMatch(/^[a-km-np-zA-HJ-NP-Z2-9]{16}$/);
-    }
   });
 });

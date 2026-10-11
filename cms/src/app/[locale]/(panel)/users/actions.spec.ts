@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { actionApi } from '@/lib/api/action-api';
 import { fakeApi, formData, reply } from '@/test/fake-api';
-import { createCmsUser, deleteCmsUser } from './actions';
+import { createCmsUser, deleteCmsUser, setCmsUserPassword } from './actions';
 
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
 vi.mock('@/lib/api/action-api', () => ({
@@ -77,5 +77,46 @@ describe('deleteCmsUser', () => {
     apiAnswering(reply(status, code ? { code } : undefined));
 
     await expect(deleteCmsUser('u1', 'es')).resolves.toBe(expected);
+  });
+});
+
+describe('setCmsUserPassword', () => {
+  const fields = {
+    locale: 'es',
+    id: 'u2',
+    newPassword: 'set-by-the-admin-123',
+    confirmation: 'set-by-the-admin-123',
+  };
+
+  it('sends only the new password', async () => {
+    const api = apiAnswering(reply(204));
+
+    await expect(setCmsUserPassword({}, formData(fields))).resolves.toEqual({
+      saved: true,
+    });
+    expect(api.PUT).toHaveBeenCalledWith('/cms/users/{id}/password', {
+      params: { path: { id: 'u2' } },
+      body: { newPassword: 'set-by-the-admin-123' },
+    });
+  });
+
+  it('refuses a repetition that differs, without calling the API', async () => {
+    const api = apiAnswering(reply(204));
+
+    await expect(
+      setCmsUserPassword({}, formData({ ...fields, confirmation: 'typo' })),
+    ).resolves.toEqual({ problem: 'mismatch' });
+    expect(api.PUT).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [403, { error: 'forbidden' }],
+    [404, { error: 'not_found' }],
+  ])('maps a %i', async (status, expected) => {
+    apiAnswering(reply(status));
+
+    await expect(setCmsUserPassword({}, formData(fields))).resolves.toEqual(
+      expected,
+    );
   });
 });

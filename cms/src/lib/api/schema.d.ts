@@ -95,6 +95,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/cms/users/me/password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change your own password, confirming the current one. Ends every session, including
+     *     this one, and returns a fresh session to keep working. Any CMS role. Audited.
+     */
+    post: operations['CmsUsersController_changePassword'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/cms/users': {
     parameters: {
       query?: never;
@@ -128,6 +148,26 @@ export interface paths {
      *     recorded in the audit log. Users cannot delete themselves.
      */
     delete: operations['CmsUsersController_remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/cms/users/{id}/password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set another CMS user's password, e.g. when they forgot it. Ends all their sessions.
+     *     Super admins only; not for your own account (use POST me/password). Audited.
+     */
+    put: operations['CmsUsersController_setPassword'];
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1069,6 +1109,15 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
+    ChangeOwnPasswordDto: {
+      /** @description Confirms it's really you, even with a session open. */
+      currentPassword: string;
+      /**
+       * @description 12+ characters (OWASP), different from the current one.
+       * @example a-new-strong-password
+       */
+      newPassword: string;
+    };
     CmsUserResponseDto: {
       /**
        * @example staff
@@ -1103,6 +1152,13 @@ export interface components {
        * @example a-strong-initial-password
        */
       password: string;
+    };
+    ResetCmsUserPasswordDto: {
+      /**
+       * @description 12+ characters (OWASP). The super admin hands it to the user.
+       * @example a-new-strong-password
+       */
+      newPassword: string;
     };
     CreateContractDto: {
       /** @example Torres del Parque */
@@ -2027,6 +2083,52 @@ export interface operations {
       };
     };
   };
+  CmsUsersController_changePassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeOwnPasswordDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionTokensDto'];
+        };
+      };
+      /** @description Invalid body, WRONG_CURRENT_PASSWORD or PASSWORD_UNCHANGED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   CmsUsersController_list: {
     parameters: {
       query?: never;
@@ -2125,6 +2227,61 @@ export interface operations {
         content?: never;
       };
       /** @description CANNOT_DELETE_SELF, or invalid id */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requires super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CMS_USER_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+    };
+  };
+  CmsUsersController_setPassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResetCmsUserPasswordDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid body or id, or CANNOT_RESET_OWN_PASSWORD */
       400: {
         headers: {
           [name: string]: unknown;

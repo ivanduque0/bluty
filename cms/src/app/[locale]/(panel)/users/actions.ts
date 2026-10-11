@@ -4,6 +4,7 @@ import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { actionApi, endSession } from '@/lib/api/action-api';
 import type { Api } from '@/lib/api/server-api';
+import { newPasswordProblem, type NewPasswordProblem } from '@/lib/password';
 
 async function withApi(locale: string): Promise<Api> {
   return (await actionApi()) ?? endSession(locale);
@@ -87,4 +88,42 @@ export async function deleteCmsUser(
   if (code === 'CANNOT_DELETE_SELF') return 'self';
   if (status === 403) return 'forbidden';
   return status === 404 ? 'not_found' : 'unavailable';
+}
+
+export type SetPasswordState = {
+  saved?: boolean;
+  error?: 'forbidden' | 'not_found' | 'unavailable';
+  problem?: NewPasswordProblem;
+};
+
+/**
+ * A super admin sets another CMS user's password, typed twice. All that user's sessions
+ * end. Your own password is changed from "My account", with the current one.
+ */
+export async function setCmsUserPassword(
+  _previous: SetPasswordState,
+  form: FormData,
+): Promise<SetPasswordState> {
+  const locale = String(form.get('locale') ?? 'es');
+  const id = String(form.get('id') ?? '');
+  const newPassword = String(form.get('newPassword') ?? '');
+  const problem = newPasswordProblem(
+    newPassword,
+    String(form.get('confirmation') ?? ''),
+  );
+  if (problem) return { problem };
+
+  const api = await withApi(locale);
+  const result = await api
+    .PUT('/cms/users/{id}/password', {
+      params: { path: { id } },
+      body: { newPassword },
+    })
+    .catch(() => null);
+  if (!result) return { error: 'unavailable' };
+  const { status } = result.response;
+  if (status === 401) return endSession(locale);
+  if (result.response.ok) return { saved: true };
+  if (status === 403) return { error: 'forbidden' };
+  return { error: status === 404 ? 'not_found' : 'unavailable' };
 }

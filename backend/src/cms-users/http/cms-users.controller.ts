@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
@@ -17,9 +18,12 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token-issuer.js';
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
 import {
@@ -31,13 +35,25 @@ import {
   DomainErrorResponseDto,
   ValidationErrorResponseDto,
 } from '../../shared/http/dto/error-response.dto.js';
+import { SessionTokensDto } from '../../cms-auth/http/dto/session-tokens.dto.js';
 import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
+import {
+  ChangeOwnPasswordUseCase,
+  ResetCmsUserPasswordUseCase,
+} from '../application/use-cases/cms-user-password.use-cases.js';
 import { CreateCmsUserUseCase } from '../application/use-cases/create-cms-user.use-case.js';
 import { DeleteCmsUserUseCase } from '../application/use-cases/delete-cms-user.use-case.js';
 import { ListCmsUsersUseCase } from '../application/use-cases/list-cms-users.use-case.js';
 import { CmsUsersErrorFilter } from './cms-users-error.filter.js';
 import { CmsUserResponseDto } from './dto/cms-user-response.dto.js';
 import { CreateCmsUserDto } from './dto/create-cms-user.dto.js';
+import {
+  ChangeOwnPasswordDto,
+  ResetCmsUserPasswordDto,
+} from './dto/password.dto.js';
+
+/** Guessing the current password is limited like logging in. */
+const PASSWORD_RATE_LIMIT = { default: { limit: 5, ttl: 60_000 } };
 
 @ApiTags('CMS users')
 @ApiBearerAuth(CMS_BEARER_AUTH)
@@ -50,7 +66,31 @@ export class CmsUsersController {
     private readonly listCmsUsers: ListCmsUsersUseCase,
     private readonly createCmsUser: CreateCmsUserUseCase,
     private readonly deleteCmsUser: DeleteCmsUserUseCase,
+    private readonly changeOwnPassword: ChangeOwnPasswordUseCase,
+    private readonly resetPassword: ResetCmsUserPasswordUseCase,
   ) {}
+
+  /**
+   * Change your own password, confirming the current one. Ends every session, including
+   * this one, and returns a fresh session to keep working. Any CMS role. Audited.
+   */
+  // Declared before the ":id" routes, so "me" isn't read as an id.
+  @Post('me/password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(PASSWORD_RATE_LIMIT)
+  @ApiOkResponse({ type: SessionTokensDto })
+  @ApiBadRequestResponse({
+    type: DomainErrorResponseDto,
+    description: 'Invalid body, WRONG_CURRENT_PASSWORD or PASSWORD_UNCHANGED',
+  })
+  @ApiTooManyRequestsResponse({ description: 'Rate limit exceeded' })
+  changePassword(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Body() body: ChangeOwnPasswordDto,
+  ): Promise<SessionTokensDto> {
+    return this.changeOwnPassword.execute(actor, body);
+  }
 
   /** List active CMS users. Any CMS role. */
   @Get()
@@ -97,5 +137,29 @@ export class CmsUsersController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<void> {
     return this.deleteCmsUser.execute(actor, id);
+  }
+
+  /**
+   * Set another CMS user's password, e.g. when they forgot it. Ends all their sessions.
+   * Super admins only; not for your own account (use POST me/password). Audited.
+   */
+  @Put(':id/password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @CmsRoles('super_admin')
+  @ApiBadRequestResponse({
+    type: DomainErrorResponseDto,
+    description: 'Invalid body or id, or CANNOT_RESET_OWN_PASSWORD',
+  })
+  @ApiForbiddenResponse({ description: 'Requires super_admin' })
+  @ApiNotFoundResponse({
+    type: DomainErrorResponseDto,
+    description: 'CMS_USER_NOT_FOUND',
+  })
+  setPassword(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ResetCmsUserPasswordDto,
+  ): Promise<void> {
+    return this.resetPassword.execute(actor, id, body.newPassword);
   }
 }

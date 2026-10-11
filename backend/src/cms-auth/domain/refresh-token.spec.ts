@@ -82,12 +82,23 @@ describe('refreshTokenStatus', () => {
     );
   });
 
-  it('is reused when it was already revoked, even if also expired', () => {
+  it('is reused when it was already rotated, even if also expired', () => {
     expect(
       refreshTokenStatus(
-        { ...token, revokedAt: now, expiresAt: new Date(0) },
+        {
+          ...token,
+          revokedAt: now,
+          replacedById: 'newer-token',
+          expiresAt: new Date(0),
+        },
         now,
       ),
     ).toBe('reused');
+  });
+
+  it('is only revoked when it ended without a replacement (logout, password change)', () => {
+    expect(refreshTokenStatus({ ...token, revokedAt: now }, now)).toBe(
+      'revoked',
+    );
   });
 });

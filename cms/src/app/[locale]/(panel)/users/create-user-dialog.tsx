@@ -1,16 +1,10 @@
 'use client';
 
-import {
-  CheckIcon,
-  CopyIcon,
-  EyeIcon,
-  EyeOffIcon,
-  Loader2Icon,
-  WandSparklesIcon,
-} from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useActionState, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { NewPasswordFields } from '@/components/page/new-password-fields';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,7 +19,6 @@ import {
 } from '@/components/ui/dialog';
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -34,22 +27,6 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { createCmsUser, type CreateUserState } from './actions';
-
-/** Letters and digits that can't be confused when read aloud or copied by hand. */
-const ALPHABET = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-/** A random 16-character password (about 93 bits), for the person to change later. */
-export function generatePassword(length = 16): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  // 256 isn't a multiple of the alphabet's size; skipping high bytes keeps it uniform.
-  const limit = 256 - (256 % ALPHABET.length);
-  let password = '';
-  for (const byte of bytes)
-    if (byte < limit) password += ALPHABET[byte % ALPHABET.length];
-  return password.length === length
-    ? password
-    : password + generatePassword(length - password.length);
-}
 
 /** Creates a CMS account with an initial password the super admin hands over. */
 export function CreateUserDialog({ trigger }: { trigger: ReactNode }) {
@@ -83,8 +60,6 @@ function CreateUserForm({ onSaved }: { onSaved: () => void }) {
   });
   const set = (name: keyof typeof values) => (value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
-  const [showPassword, setShowPassword] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [state, action, pending] = useActionState<CreateUserState, FormData>(
     async (previous, form) => {
       const next = await createCmsUser(previous, form);
@@ -173,70 +148,15 @@ function CreateUserForm({ onSaved }: { onSaved: () => void }) {
             ))}
           </div>
         </FieldSet>
-        <Field data-invalid={invalid('password')}>
-          <FieldLabel htmlFor="user-password">{t('password')}</FieldLabel>
-          <div className="flex gap-1">
-            <Input
-              id="user-password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              value={values.password}
-              onChange={(event) => {
-                set('password')(event.target.value);
-                setCopied(false);
-              }}
-              autoComplete="new-password"
-              minLength={12}
-              maxLength={128}
-              required
-              className="font-mono"
-              aria-invalid={invalid('password')}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => setShowPassword((shown) => !shown)}
-              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-            >
-              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              disabled={!values.password}
-              onClick={async () => {
-                await navigator.clipboard.writeText(values.password);
-                setCopied(true);
-              }}
-              aria-label={t('copyPassword')}
-            >
-              {copied ? <CheckIcon /> : <CopyIcon />}
-            </Button>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {invalid('password') ? (
-              <FieldError>{t('errors.password')}</FieldError>
-            ) : (
-              <FieldDescription>{t('passwordHint')}</FieldDescription>
-            )}
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="h-auto px-0"
-              onClick={() => {
-                set('password')(generatePassword());
-                setShowPassword(true);
-                setCopied(false);
-              }}
-            >
-              <WandSparklesIcon />
-              {t('generate')}
-            </Button>
-          </div>
-        </Field>
+        <NewPasswordFields
+          id="user-password"
+          name="password"
+          label={t('password')}
+          value={values.password}
+          onChange={set('password')}
+          withGenerator
+          problem={invalid('password') ? 'length' : null}
+        />
       </FieldGroup>
 
       <DialogFooter className="mt-6">

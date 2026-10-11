@@ -128,6 +128,30 @@ describe('app sessions', () => {
     expect(await kit.devices.findActiveForUser(userId)).not.toBeNull();
   });
 
+  it('refuses a logged-out token without ending the session started since', async () => {
+    await new AppLogoutUseCase(kit.refreshTokens, kit.clock).execute(
+      refreshToken,
+    );
+    const again = await new AppLoginUseCase(
+      kit.accounts,
+      kit.unitOfWork,
+      kit.sessions,
+    ).execute({
+      phone: '04121234567',
+      deviceIdentifier: DEVICE,
+      deviceName: null,
+      platform: 'android',
+    });
+
+    // An old copy of the token is just refused: it was never rotated, so not stolen.
+    await expect(refresh.execute(refreshToken, DEVICE)).rejects.toBeInstanceOf(
+      InvalidAppRefreshTokenError,
+    );
+    await expect(
+      refresh.execute(again.refreshToken, DEVICE),
+    ).resolves.toBeDefined();
+  });
+
   describe('releasing the device from the CMS', () => {
     let release: ReleaseUserDeviceUseCase;
 

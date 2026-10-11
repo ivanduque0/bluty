@@ -45,6 +45,10 @@ export class PrismaCmsUserRepository extends CmsUserRepository {
   async softDelete(id: string, at: Date): Promise<void> {
     await this.db.cmsUser.update({ where: { id }, data: { deletedAt: at } });
   }
+
+  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+    await this.db.cmsUser.update({ where: { id }, data: { passwordHash } });
+  }
 }
 
 function toDomain(row: CmsUserRow): CmsUser {

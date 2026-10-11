@@ -61,6 +61,18 @@ describe('RefreshSessionUseCase', () => {
     );
   });
 
+  it('refuses a token ended without replacement, keeping the sessions started since', async () => {
+    // E.g. a password change: every session is revoked, then a fresh one starts.
+    const oldBrowser = await startSession();
+    await kit.refreshTokens.revokeAllForUser(user.id, kit.clock.now());
+    const fresh = await startSession();
+
+    await expect(refresh.execute(oldBrowser)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+    await expect(refresh.execute(fresh)).resolves.toBeDefined();
+  });
+
   it('rejects expired tokens without revoking other sessions', async () => {
     const expiring = await startSession();
     kit.clock.advanceBy(31 * DAY_MS);

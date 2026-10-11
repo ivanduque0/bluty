@@ -54,7 +54,9 @@ export class RefreshAppSessionUseCase {
       await this.refreshTokens.revokeAllForDevice(stored.userDeviceId, now);
       throw new InvalidAppRefreshTokenError();
     }
-    if (status === 'expired') throw new InvalidAppRefreshTokenError();
+    if (status === 'revoked' || status === 'expired') {
+      throw new InvalidAppRefreshTokenError();
+    }
 
     // Released devices have their tokens revoked, so this only guards against races.
     const device = await this.devices.findById(stored.userDeviceId);

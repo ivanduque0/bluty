@@ -586,11 +586,6 @@
         "super_admin": "Además gestiona los usuarios del CMS y los dispositivos."
       },
       "password": "Contraseña inicial",
-      "passwordHint": "Al menos 12 caracteres.",
-      "generate": "Generar una",
-      "showPassword": "Mostrar contraseña",
-      "hidePassword": "Ocultar contraseña",
-      "copyPassword": "Copiar contraseña",
       "cancel": "Cancelar",
       "create": "Crear usuario",
       "creating": "Creando…",
@@ -599,9 +594,62 @@
         "fullName": "El nombre debe tener entre 2 y 120 caracteres.",
         "email": "Escribe un correo válido.",
         "emailTaken": "Ese correo ya pertenece a una cuenta del CMS (también cuentan las eliminadas).",
-        "password": "La contraseña debe tener entre 12 y 128 caracteres.",
         "forbidden": "Solo un superadministrador puede crear usuarios.",
         "unavailable": "No se pudo crear la cuenta. Intenta de nuevo."
+      }
+    },
+    "setPassword": {
+      "menu": "Cambiar contraseña",
+      "title": "Cambiar la contraseña de {name}",
+      "description": "Escribe la nueva contraseña dos veces y entrégasela por un canal seguro. Sus sesiones abiertas terminan al instante.",
+      "newPassword": "Nueva contraseña",
+      "cancel": "Cancelar",
+      "save": "Cambiar contraseña",
+      "saving": "Guardando…",
+      "saved": "Se cambió la contraseña de {name}.",
+      "errors": {
+        "forbidden": "Solo un superadministrador puede hacerlo.",
+        "not_found": "Esta cuenta ya no existe.",
+        "unavailable": "No se pudo cambiar la contraseña. Intenta de nuevo."
+      }
+    }
+  },
+  "passwordFields": {
+    "hint": "Al menos 12 caracteres.",
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña",
+    "copy": "Copiar contraseña",
+    "generate": "Generar una",
+    "confirm": "Repite la contraseña",
+    "errors": {
+      "length": "La contraseña debe tener entre 12 y 128 caracteres.",
+      "mismatch": "Las contraseñas no coinciden."
+    }
+  },
+  "account": {
+    "menu": "Mi cuenta",
+    "title": "Mi cuenta",
+    "description": "Tus datos y tu contraseña del CMS.",
+    "profile": "Datos",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "role": "Rol",
+    "password": {
+      "title": "Cambiar contraseña",
+      "description": "Escribe tu contraseña actual para confirmar que eres tú, y la nueva dos veces.",
+      "current": "Contraseña actual",
+      "showCurrent": "Mostrar contraseña actual",
+      "hideCurrent": "Ocultar contraseña actual",
+      "new": "Nueva contraseña",
+      "sessionsNote": "Al cambiarla se cierran tus sesiones en otros navegadores y dispositivos. Aquí sigues conectado.",
+      "save": "Cambiar contraseña",
+      "saving": "Guardando…",
+      "saved": "Contraseña cambiada. Se cerraron tus otras sesiones.",
+      "errors": {
+        "wrongCurrent": "La contraseña actual no es correcta.",
+        "unchanged": "La nueva contraseña debe ser distinta de la actual.",
+        "too_many_attempts": "Demasiados intentos. Espera un minuto e intenta de nuevo.",
+        "unavailable": "No se pudo cambiar la contraseña. Intenta de nuevo."
       }
     }
   },
