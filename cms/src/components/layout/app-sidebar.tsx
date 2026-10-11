@@ -1,6 +1,6 @@
 'use client';
 
-import { Building2Icon, DoorClosedIcon } from 'lucide-react';
+import { Building2Icon, CpuIcon, DoorClosedIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Suspense, type ReactNode } from 'react';
 import {
@@ -19,13 +19,33 @@ import {
 import { Link, usePathname } from '@/i18n/navigation';
 import { BrandMark } from './brand-mark';
 
-const NAV = [
+type NavItem = {
+  href: string;
+  key: string;
+  icon: typeof Building2Icon;
+};
+
+const NAV: NavItem[] = [
   { href: '/contracts', key: 'contracts', icon: Building2Icon },
   { href: '/units', key: 'units', icon: DoorClosedIcon },
-] as const;
+];
 
-/** Navigation. The footer (the logged-in user) is rendered on the server and passed in. */
-export function AppSidebar({ footer }: { footer: ReactNode }) {
+/** Technical sections, for super admins only (see SuperAdminNav). */
+const TECHNICAL_NAV: NavItem[] = [
+  { href: '/devices', key: 'devices', icon: CpuIcon },
+];
+
+/**
+ * Navigation. The footer (the logged-in user) and the super-admin group are rendered on
+ * the server, which knows the user's role, and passed in.
+ */
+export function AppSidebar({
+  footer,
+  technical,
+}: {
+  footer: ReactNode;
+  technical?: ReactNode;
+}) {
   const t = useTranslations();
 
   return (
@@ -51,13 +71,10 @@ export function AppSidebar({ footer }: { footer: ReactNode }) {
         <SidebarGroup>
           <SidebarGroupLabel>{t('nav.section')}</SidebarGroupLabel>
           <SidebarGroupContent>
-            {/* The active item depends on the URL, which isn't known while Next.js
-                prerenders routes with params: the shell shows the menu without it. */}
-            <Suspense fallback={<NavMenu pathname="" />}>
-              <RoutedNavMenu />
-            </Suspense>
+            <RoutedNavMenu items={NAV} />
           </SidebarGroupContent>
         </SidebarGroup>
+        {technical}
       </SidebarContent>
       <SidebarFooter>{footer}</SidebarFooter>
       <SidebarRail />
@@ -65,16 +82,42 @@ export function AppSidebar({ footer }: { footer: ReactNode }) {
   );
 }
 
-function RoutedNavMenu() {
-  return <NavMenu pathname={usePathname()} />;
+/** The technical group: rendered only for super admins, by SuperAdminNav. */
+export function TechnicalNavGroup() {
+  const t = useTranslations();
+
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>{t('nav.technical')}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <RoutedNavMenu items={TECHNICAL_NAV} />
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
 }
 
-function NavMenu({ pathname }: { pathname: string }) {
+/**
+ * The active item depends on the URL, which isn't known while Next.js prerenders routes
+ * with params: the shell shows the menu without it.
+ */
+function RoutedNavMenu({ items }: { items: NavItem[] }) {
+  return (
+    <Suspense fallback={<NavMenu items={items} pathname="" />}>
+      <ActiveNavMenu items={items} />
+    </Suspense>
+  );
+}
+
+function ActiveNavMenu({ items }: { items: NavItem[] }) {
+  return <NavMenu items={items} pathname={usePathname()} />;
+}
+
+function NavMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
   const t = useTranslations();
 
   return (
     <SidebarMenu>
-      {NAV.map(({ href, key, icon: Icon }) => (
+      {items.map(({ href, key, icon: Icon }) => (
         <SidebarMenuItem key={href}>
           <SidebarMenuButton
             asChild

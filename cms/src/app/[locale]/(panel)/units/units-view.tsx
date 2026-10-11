@@ -1,10 +1,10 @@
 import { Building2Icon, MousePointerClickIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { ContractPicker } from '@/components/page/contract-picker';
 import { EmptyState } from '@/components/page/empty-state';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { serverApi, unwrap } from '@/lib/api/server-api';
-import { ContractPicker } from './contract-picker';
 import { UnitsList } from './units-list';
 
 /** The contract picker and, once one is chosen, its units. Reads the session: render inside <Suspense>. */
@@ -44,7 +44,11 @@ export async function UnitsView({ contractId }: { contractId?: string }) {
 
   return (
     <div className="space-y-6">
-      <ContractPicker contracts={contracts} selectedId={contract?.id} />
+      <ContractPicker
+        pathname="/units"
+        contracts={contracts}
+        selectedId={contract?.id}
+      />
       {contract ? (
         // Keyed: switching contracts starts with an empty search.
         <UnitsList key={contract.id} contract={contract} units={units} />

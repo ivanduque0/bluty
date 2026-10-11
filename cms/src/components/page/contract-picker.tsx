@@ -10,28 +10,30 @@ import type { components } from '@/lib/api/schema';
 type Contract = components['schemas']['ContractResponseDto'];
 
 /**
- * Chooses whose units to show. The choice lives in the URL (?contract=…), so a reload
- * or a shared link opens the same contract.
+ * Chooses the contract a section works on (its units, its devices). The choice lives in
+ * the URL (?contract=…), so a reload or a shared link opens the same contract.
  */
 export function ContractPicker({
+  pathname,
   contracts,
   selectedId,
 }: {
+  pathname: '/units' | '/devices';
   contracts: Contract[];
   selectedId: string | undefined;
 }) {
-  const t = useTranslations('units.picker');
+  const t = useTranslations('contractPicker');
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   return (
     <div className="flex w-full max-w-md items-center gap-2">
       <SearchableSelect
-        id="units-contract"
+        id="section-contract"
         value={selectedId}
         onChange={(contract) =>
           startTransition(() =>
-            router.replace({ pathname: '/units', query: { contract } }),
+            router.replace({ pathname, query: { contract } }),
           )
         }
         options={contracts.map((contract) => ({

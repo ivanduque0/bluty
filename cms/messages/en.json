@@ -36,9 +36,16 @@
   },
   "nav": {
     "section": "Administration",
+    "technical": "Technical",
     "contracts": "Contracts",
     "units": "Units",
+    "devices": "Devices",
     "toggleSidebar": "Show or hide the menu"
+  },
+  "contractPicker": {
+    "placeholder": "Choose a contract…",
+    "search": "Search contract…",
+    "noResults": "No contract matches."
   },
   "contracts": {
     "title": "Contracts",
@@ -121,11 +128,6 @@
   "units": {
     "title": "Units",
     "description": "The apartments, houses or premises of each contract. Choose a contract to see and manage its units.",
-    "picker": {
-      "placeholder": "Choose a contract…",
-      "search": "Search contract…",
-      "noResults": "No contract matches."
-    },
     "pickContract": "Choose a contract",
     "pickContractDescription": "Its units will show up here.",
     "noContracts": "There are no contracts yet",
@@ -357,6 +359,183 @@
     "save": "Save schedule",
     "saving": "Saving…",
     "saved": "Schedule saved."
+  },
+  "devices": {
+    "title": "Devices",
+    "description": "The controllers and actuators installed in each contract. Choose a contract to manage them.",
+    "forbidden": "Super admins only",
+    "forbiddenDescription": "Devices are managed by super admins only, to avoid mistaken changes that leave gates unable to open.",
+    "pickContract": "Choose a contract",
+    "pickContractDescription": "Its devices will show up here.",
+    "noContracts": "There are no contracts yet",
+    "noContractsDescription": "Devices belong to a contract. Create one first.",
+    "goToContracts": "Go to contracts",
+    "secret": {
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "I've saved it",
+      "onlyOnce": "It's shown only this once. If it's lost, a new one has to be generated."
+    },
+    "controllers": {
+      "title": "Controllers",
+      "description": "The boards people open with: they take the command over Bluetooth or the internet and drive the actuators.",
+      "new": "New controller",
+      "empty": "There are no controllers",
+      "emptyDescription": "Register the building's controller to get the secret to install on it.",
+      "name": "Controller",
+      "ipAddress": "IP",
+      "status": "Status",
+      "firmware": "Firmware",
+      "actuators": "Actuators",
+      "actions": "Actions",
+      "rowActions": "Actions for “{name}”",
+      "edit": "Edit",
+      "links": "Linked actuators",
+      "rotateSecret": "Rotate secret",
+      "delete": "Delete",
+      "online": "Online",
+      "offline": "Offline",
+      "bleOnly": "Bluetooth only",
+      "lastSeen": "Seen {when}",
+      "neverSeen": "Has never connected",
+      "secretTitle": "Secret for {name}",
+      "secretDescription": "Load it into the controller's firmware: it uses it to answer the app when opening over Bluetooth.",
+      "rotateConfirm": {
+        "title": "Rotate the secret of {name}?",
+        "description": "A new one is generated. The current one stops working once the controller is set up with the new one.",
+        "confirm": "Rotate secret",
+        "pending": "Rotating…"
+      },
+      "deleteConfirm": {
+        "title": "Delete {name}?",
+        "description": "Its links to actuators are deleted too. Nobody will be able to open through it. This is recorded in the audit log.",
+        "confirm": "Delete controller",
+        "pending": "Deleting…"
+      },
+      "deleted": "“{name}” was deleted.",
+      "cancel": "Cancel",
+      "errors": {
+        "not_found": "This controller no longer exists.",
+        "unavailable": "Couldn't complete it. Please try again."
+      }
+    },
+    "controllerForm": {
+      "createTitle": "New controller",
+      "createDescription": "Creating it generates its secret, which you'll see only once.",
+      "editTitle": "Edit controller",
+      "editDescription": "Changes are recorded in the audit log.",
+      "name": "Name",
+      "namePlaceholder": "Lobby",
+      "ipAddress": "IP address",
+      "ipHint": "Static IPv4 on the building's network, the same one set in the firmware.",
+      "connectivity": "Connectivity",
+      "connectivities": {
+        "online": "Online",
+        "ble_only": "Bluetooth only"
+      },
+      "connectivityDescriptions": {
+        "online": "Opens over Bluetooth and also remotely over the internet.",
+        "ble_only": "Opens over Bluetooth only, without internet."
+      },
+      "description": "Notes",
+      "optional": "(optional)",
+      "descriptionPlaceholder": "Behind the concierge desk panel",
+      "cancel": "Cancel",
+      "create": "Create controller",
+      "creating": "Creating…",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Controller updated.",
+      "errors": {
+        "name": "The name must be 2 to 60 characters long.",
+        "nameTaken": "There is already a controller with that name in this contract.",
+        "ipAddress": "Enter a valid IPv4, e.g. 192.168.1.10.",
+        "ipAddressTaken": "Another device in the contract already uses that IP.",
+        "description": "Notes can be up to 500 characters long.",
+        "not_found": "The controller or the contract no longer exists.",
+        "unavailable": "Couldn't save. Please try again."
+      }
+    },
+    "links": {
+      "title": "Actuators of {name}",
+      "description": "Which gates this controller can drive. Each link has its own key, which you'll see only once.",
+      "noActuators": "This contract has no actuators. Install one first.",
+      "linked": "Linked",
+      "link": "Link",
+      "rotate": "Rotate key",
+      "unlink": "Unlink",
+      "unlinking": "Unlinking…",
+      "cancel": "Cancel",
+      "linkedTitle": "Link key",
+      "rotatedTitle": "New link key",
+      "keyDescription": "Load it into the controller and into the actuator of “{gate}”: they use it to recognise each other.",
+      "unlinked": "“{gate}” was unlinked.",
+      "unlinkConfirm": {
+        "title": "Unlink “{gate}”?",
+        "description": "This controller will no longer be able to open that gate. Linking it again generates a new key."
+      },
+      "errors": {
+        "already_linked": "It was already linked. Use “Rotate key” to get a new key.",
+        "not_found": "The controller or the actuator no longer exists.",
+        "unavailable": "Couldn't complete it. Please try again."
+      }
+    },
+    "actuators": {
+      "title": "Actuators",
+      "description": "The relays that open each gate. A gate has at most one.",
+      "new": "New actuator",
+      "empty": "There are no actuators",
+      "emptyDescription": "Install an actuator on a gate to be able to open it.",
+      "noGates": "Create the contract's gates first.",
+      "gate": "Gate",
+      "ipAddress": "IP",
+      "firmware": "Firmware",
+      "controllers": "Controllers",
+      "actions": "Actions",
+      "rowActions": "Actions for the actuator of “{gate}”",
+      "editIp": "Change IP",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "deleteConfirm": {
+        "title": "Delete the actuator of “{gate}”?",
+        "description": "Its links to controllers are deleted and the gate stops opening. You can then delete the gate if you want.",
+        "confirm": "Delete actuator",
+        "pending": "Deleting…"
+      },
+      "deleted": "The actuator of “{gate}” was deleted.",
+      "errors": {
+        "not_found": "This actuator no longer exists.",
+        "unavailable": "Couldn't complete it. Please try again."
+      },
+      "form": {
+        "createTitle": "New actuator",
+        "createDescription": "It's installed on a gate that doesn't have one yet.",
+        "editTitle": "IP of the actuator of “{gate}”",
+        "editDescription": "To move it to another gate, delete it and install it again.",
+        "gate": "Gate",
+        "gatePlaceholder": "Choose a gate…",
+        "gateSearch": "Search gate…",
+        "gateNoResults": "No gate matches.",
+        "gateHint": "Only gates without an actuator are listed.",
+        "ipAddress": "IP address",
+        "ipHint": "Static IPv4 on the building's network, the same one set in the firmware.",
+        "cancel": "Cancel",
+        "create": "Install actuator",
+        "creating": "Installing…",
+        "save": "Save",
+        "saving": "Saving…",
+        "created": "Actuator installed.",
+        "saved": "IP updated.",
+        "errors": {
+          "gateId": "Choose a gate.",
+          "gateIdTaken": "That gate already has an actuator.",
+          "ipAddress": "Enter a valid IPv4, e.g. 192.168.1.20.",
+          "ipAddressTaken": "Another device in the contract already uses that IP.",
+          "not_found": "The gate, the actuator or the contract no longer exists.",
+          "unavailable": "Couldn't save. Please try again."
+        }
+      }
+    }
   },
   "gates": {
     "title": "Gates",

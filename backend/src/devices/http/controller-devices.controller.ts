@@ -18,11 +18,15 @@ import {
   ApiConflictResponse,
   ApiNotFoundResponse,
   ApiTags,
+  ApiForbiddenResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token-issuer.js';
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
-import { CmsRolesGuard } from '../../cms-auth/http/cms-roles.guard.js';
+import {
+  CmsRoles,
+  CmsRolesGuard,
+} from '../../cms-auth/http/cms-roles.guard.js';
 import { CurrentCmsPrincipal } from '../../cms-auth/http/current-cms-principal.decorator.js';
 import { DomainErrorResponseDto } from '../../shared/http/dto/error-response.dto.js';
 import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
@@ -56,11 +60,13 @@ const uuid = () => new ParseUUIDPipe();
 /**
  * ESP32 controllers of a contract and the actuators each one may drive. Secrets and keys
  * are returned only when generated; responses that carry them are marked
- * `Cache-Control: no-store` so no proxy or browser cache keeps them.
+ * `Cache-Control: no-store` so no proxy or browser cache keeps them. Super admins only:
+ * a wrong change here stops gates from opening.
  */
 @ApiTags('Controllers')
 @ApiBearerAuth(CMS_BEARER_AUTH)
 @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+@ApiForbiddenResponse({ description: 'Only super admins manage devices' })
 @ApiNotFoundResponse({
   type: DomainErrorResponseDto,
   description:
@@ -68,6 +74,7 @@ const uuid = () => new ParseUUIDPipe();
 })
 @Controller('cms/contracts/:contractId/controllers')
 @UseGuards(CmsJwtGuard, CmsRolesGuard)
+@CmsRoles('super_admin')
 @UseFilters(DevicesErrorFilter)
 export class ControllerDevicesController {
   constructor(

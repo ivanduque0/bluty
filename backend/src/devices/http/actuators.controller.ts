@@ -17,11 +17,15 @@ import {
   ApiConflictResponse,
   ApiNotFoundResponse,
   ApiTags,
+  ApiForbiddenResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token-issuer.js';
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
-import { CmsRolesGuard } from '../../cms-auth/http/cms-roles.guard.js';
+import {
+  CmsRoles,
+  CmsRolesGuard,
+} from '../../cms-auth/http/cms-roles.guard.js';
 import { CurrentCmsPrincipal } from '../../cms-auth/http/current-cms-principal.decorator.js';
 import { DomainErrorResponseDto } from '../../shared/http/dto/error-response.dto.js';
 import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
@@ -40,16 +44,21 @@ import {
 
 const uuid = () => new ParseUUIDPipe();
 
-/** ESP-01 actuators of a contract: one per gate, each driving the gate's relay. */
+/**
+ * ESP-01 actuators of a contract: one per gate, each driving the gate's relay. Super
+ * admins only: a wrong change here stops gates from opening.
+ */
 @ApiTags('Actuators')
 @ApiBearerAuth(CMS_BEARER_AUTH)
 @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+@ApiForbiddenResponse({ description: 'Only super admins manage devices' })
 @ApiNotFoundResponse({
   type: DomainErrorResponseDto,
   description: 'CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND',
 })
 @Controller('cms/contracts/:contractId/actuators')
 @UseGuards(CmsJwtGuard, CmsRolesGuard)
+@CmsRoles('super_admin')
 @UseFilters(DevicesErrorFilter)
 export class ActuatorsController {
   constructor(

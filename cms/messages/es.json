@@ -36,9 +36,16 @@
   },
   "nav": {
     "section": "Administración",
+    "technical": "Técnico",
     "contracts": "Contratos",
     "units": "Unidades",
+    "devices": "Dispositivos",
     "toggleSidebar": "Mostrar u ocultar el menú"
+  },
+  "contractPicker": {
+    "placeholder": "Elige un contrato…",
+    "search": "Buscar contrato…",
+    "noResults": "Ningún contrato coincide."
   },
   "contracts": {
     "title": "Contratos",
@@ -121,11 +128,6 @@
   "units": {
     "title": "Unidades",
     "description": "Los apartamentos, casas o locales de cada contrato. Elige un contrato para ver y gestionar sus unidades.",
-    "picker": {
-      "placeholder": "Elige un contrato…",
-      "search": "Buscar contrato…",
-      "noResults": "Ningún contrato coincide."
-    },
     "pickContract": "Elige un contrato",
     "pickContractDescription": "Sus unidades aparecerán aquí.",
     "noContracts": "Todavía no hay contratos",
@@ -357,6 +359,183 @@
     "save": "Guardar horario",
     "saving": "Guardando…",
     "saved": "Horario guardado."
+  },
+  "devices": {
+    "title": "Dispositivos",
+    "description": "Los controladores y actuadores instalados en cada contrato. Elige un contrato para gestionarlos.",
+    "forbidden": "Solo para superadministradores",
+    "forbiddenDescription": "Los dispositivos solo los gestionan los superadministradores, para evitar cambios por error que dejen puertas sin abrir.",
+    "pickContract": "Elige un contrato",
+    "pickContractDescription": "Sus dispositivos aparecerán aquí.",
+    "noContracts": "Todavía no hay contratos",
+    "noContractsDescription": "Los dispositivos pertenecen a un contrato. Crea uno primero.",
+    "goToContracts": "Ir a contratos",
+    "secret": {
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "done": "Ya lo guardé",
+      "onlyOnce": "Solo se muestra esta vez. Si se pierde, habrá que generar uno nuevo."
+    },
+    "controllers": {
+      "title": "Controladores",
+      "description": "Las placas con las que se abre: reciben la orden por Bluetooth o por internet y accionan los actuadores.",
+      "new": "Nuevo controlador",
+      "empty": "No hay controladores",
+      "emptyDescription": "Registra el controlador del edificio para entregarle su secreto al instalarlo.",
+      "name": "Controlador",
+      "ipAddress": "IP",
+      "status": "Estado",
+      "firmware": "Firmware",
+      "actuators": "Actuadores",
+      "actions": "Acciones",
+      "rowActions": "Acciones de «{name}»",
+      "edit": "Editar",
+      "links": "Actuadores vinculados",
+      "rotateSecret": "Rotar secreto",
+      "delete": "Eliminar",
+      "online": "En línea",
+      "offline": "Desconectado",
+      "bleOnly": "Solo Bluetooth",
+      "lastSeen": "Visto {when}",
+      "neverSeen": "Nunca se ha conectado",
+      "secretTitle": "Secreto de {name}",
+      "secretDescription": "Cárgalo en el firmware del controlador: con él responde a la app al abrir por Bluetooth.",
+      "rotateConfirm": {
+        "title": "¿Rotar el secreto de {name}?",
+        "description": "Se genera uno nuevo. El actual deja de funcionar en cuanto el controlador se configure con el nuevo.",
+        "confirm": "Rotar secreto",
+        "pending": "Rotando…"
+      },
+      "deleteConfirm": {
+        "title": "¿Eliminar {name}?",
+        "description": "Se borran también sus vínculos con los actuadores. Nadie podrá abrir a través de él. Queda registrado en la auditoría.",
+        "confirm": "Eliminar controlador",
+        "pending": "Eliminando…"
+      },
+      "deleted": "«{name}» fue eliminado.",
+      "cancel": "Cancelar",
+      "errors": {
+        "not_found": "Este controlador ya no existe.",
+        "unavailable": "No se pudo completar. Intenta de nuevo."
+      }
+    },
+    "controllerForm": {
+      "createTitle": "Nuevo controlador",
+      "createDescription": "Al crearlo se genera su secreto, que verás una sola vez.",
+      "editTitle": "Editar controlador",
+      "editDescription": "Los cambios quedan registrados en la auditoría.",
+      "name": "Nombre",
+      "namePlaceholder": "Lobby",
+      "ipAddress": "Dirección IP",
+      "ipHint": "IPv4 fija en la red del edificio, la misma que se configura en el firmware.",
+      "connectivity": "Conectividad",
+      "connectivities": {
+        "online": "En línea",
+        "ble_only": "Solo Bluetooth"
+      },
+      "connectivityDescriptions": {
+        "online": "Abre por Bluetooth y también a distancia por internet.",
+        "ble_only": "Solo abre por Bluetooth, sin conexión a internet."
+      },
+      "description": "Notas",
+      "optional": "(opcional)",
+      "descriptionPlaceholder": "Detrás del panel de la conserjería",
+      "cancel": "Cancelar",
+      "create": "Crear controlador",
+      "creating": "Creando…",
+      "save": "Guardar cambios",
+      "saving": "Guardando…",
+      "saved": "Controlador actualizado.",
+      "errors": {
+        "name": "El nombre debe tener entre 2 y 60 caracteres.",
+        "nameTaken": "Ya hay un controlador con ese nombre en este contrato.",
+        "ipAddress": "Escribe una IPv4 válida, por ejemplo 192.168.1.10.",
+        "ipAddressTaken": "Esa IP ya la usa otro dispositivo del contrato.",
+        "description": "Las notas admiten hasta 500 caracteres.",
+        "not_found": "El controlador o el contrato ya no existen.",
+        "unavailable": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "links": {
+      "title": "Actuadores de {name}",
+      "description": "Qué puertas puede accionar este controlador. Cada vínculo tiene su propia clave, que verás una sola vez.",
+      "noActuators": "Este contrato no tiene actuadores. Instala uno primero.",
+      "linked": "Vinculado",
+      "link": "Vincular",
+      "rotate": "Rotar clave",
+      "unlink": "Desvincular",
+      "unlinking": "Desvinculando…",
+      "cancel": "Cancelar",
+      "linkedTitle": "Clave del vínculo",
+      "rotatedTitle": "Nueva clave del vínculo",
+      "keyDescription": "Cárgala en el controlador y en el actuador de «{gate}»: la usan para reconocerse entre sí.",
+      "unlinked": "Se desvinculó «{gate}».",
+      "unlinkConfirm": {
+        "title": "¿Desvincular «{gate}»?",
+        "description": "Este controlador dejará de poder abrir esa puerta. Para volver a vincularlo se generará una clave nueva."
+      },
+      "errors": {
+        "already_linked": "Ya estaba vinculado. Usa «Rotar clave» para obtener una clave nueva.",
+        "not_found": "El controlador o el actuador ya no existen.",
+        "unavailable": "No se pudo completar. Intenta de nuevo."
+      }
+    },
+    "actuators": {
+      "title": "Actuadores",
+      "description": "Los relés que abren cada puerta. Una puerta tiene como máximo uno.",
+      "new": "Nuevo actuador",
+      "empty": "No hay actuadores",
+      "emptyDescription": "Instala un actuador en una puerta para poder abrirla.",
+      "noGates": "Primero crea las puertas del contrato.",
+      "gate": "Puerta",
+      "ipAddress": "IP",
+      "firmware": "Firmware",
+      "controllers": "Controladores",
+      "actions": "Acciones",
+      "rowActions": "Acciones del actuador de «{gate}»",
+      "editIp": "Cambiar IP",
+      "delete": "Eliminar",
+      "cancel": "Cancelar",
+      "deleteConfirm": {
+        "title": "¿Eliminar el actuador de «{gate}»?",
+        "description": "Se borran sus vínculos con los controladores y la puerta dejará de abrirse. Después podrás eliminar la puerta si quieres.",
+        "confirm": "Eliminar actuador",
+        "pending": "Eliminando…"
+      },
+      "deleted": "Se eliminó el actuador de «{gate}».",
+      "errors": {
+        "not_found": "Este actuador ya no existe.",
+        "unavailable": "No se pudo completar. Intenta de nuevo."
+      },
+      "form": {
+        "createTitle": "Nuevo actuador",
+        "createDescription": "Se instala en una puerta que todavía no tenga uno.",
+        "editTitle": "IP del actuador de «{gate}»",
+        "editDescription": "Para moverlo a otra puerta, elimínalo e instálalo de nuevo.",
+        "gate": "Puerta",
+        "gatePlaceholder": "Elige una puerta…",
+        "gateSearch": "Buscar puerta…",
+        "gateNoResults": "Ninguna puerta coincide.",
+        "gateHint": "Solo aparecen las puertas sin actuador.",
+        "ipAddress": "Dirección IP",
+        "ipHint": "IPv4 fija en la red del edificio, la misma que se configura en el firmware.",
+        "cancel": "Cancelar",
+        "create": "Instalar actuador",
+        "creating": "Instalando…",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "created": "Actuador instalado.",
+        "saved": "IP actualizada.",
+        "errors": {
+          "gateId": "Elige una puerta.",
+          "gateIdTaken": "Esa puerta ya tiene un actuador.",
+          "ipAddress": "Escribe una IPv4 válida, por ejemplo 192.168.1.20.",
+          "ipAddressTaken": "Esa IP ya la usa otro dispositivo del contrato.",
+          "not_found": "La puerta, el actuador o el contrato ya no existen.",
+          "unavailable": "No se pudo guardar. Intenta de nuevo."
+        }
+      }
+    }
   },
   "gates": {
     "title": "Puertas",

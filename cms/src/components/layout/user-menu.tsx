@@ -14,18 +14,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { serverApi, unwrap } from '@/lib/api/server-api';
+import { currentUser } from '@/lib/auth/current-user';
 import { logout } from '@/lib/auth/auth-actions';
 
 /** The logged-in CMS user and the logout button. Reads the session: render inside <Suspense>. */
 export async function UserMenu() {
   // Session first: next-intl reads the current time, which is only allowed at request time.
-  const api = await serverApi();
-  const [t, locale, me] = await Promise.all([
-    getTranslations(),
-    getLocale(),
-    api.GET('/cms/auth/me').then(unwrap),
-  ]);
+  const me = await currentUser();
+  const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
 
   return (
     <SidebarMenu>

@@ -447,7 +447,11 @@ Notes:
 - `ip_address` uses PostgreSQL's `inet` type, so invalid addresses are rejected. Uniqueness across both tables within a site is validated in the API.
 - Controller secrets and local keys are **encrypted** (not hashed) in the database: the backend must send controller secrets to authorised apps, and each controller its actuators' IPs and keys (and each actuator its controllers' IPs and keys, at installation).
 - **CMS users** (`cms_user`) are a separate entity from app users (`app_user`): different login, different permissions. App and CMS tokens use different JWT audiences and signing keys, so an app token can't call CMS endpoints.
-- CMS roles: **`super_admin`** (owner of the platform) and **`staff`** (people who operate the CMS day to day). Both have full access to every contract and feature, **except managing CMS accounts**: only `super_admin` can create or delete CMS accounts. Permissions are checked through a single guard so they can diverge further later.
+- CMS roles: **`super_admin`** (owner of the platform) and **`staff`** (people who operate the CMS day to day). Both have full access to every contract and feature, **except**:
+  - **managing CMS accounts**: only `super_admin` can create or delete CMS accounts;
+  - **devices** (controllers, actuators, their links, secrets and keys): only `super_admin`, reads included. A mistaken change there stops gates from opening, and staff work on operations, not installations.
+
+  Permissions are checked through a single guard.
 
 ## 6. MQTT topics (draft)
 
@@ -468,7 +472,7 @@ Each controller may only publish/subscribe under its own `{deviceId}` (enforced 
 | CMS authentication | Email + password (Argon2id); 15-min JWT with its own audience and secret; rotating refresh tokens with reuse detection; rate-limited login (see 4.6) |
 | Authorisation | Membership, role, schedule and restrictions checked by the backend (remote opens) and by the app (BLE opens) |
 | Member self-management | Primary members can only act on secondary/employee memberships of their own unit; ownership checked in the API on every request (protects against IDOR) |
-| CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts; enforced by a single permission guard |
+| CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts and manage devices; enforced by a single permission guard |
 | Device identity | Unique X.509 certificate per `online` device, mutual TLS to the broker |
 | BLE opening | Challenge–response (HMAC-SHA256 over a single-use device nonce) with a per-device secret that never travels over BLE; secret kept in platform secure storage (Keychain / Keystore); app refuses to open after 7 days without sync. Accepted risks in [ADR-0004](adr/0004-ble-challenge-response.md) |
 | Local network | Controller → actuator HMAC challenge–response (local key never sent) + source IP filter; devices on a dedicated Wi-Fi network separate from residents |

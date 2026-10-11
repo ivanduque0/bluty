@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { SuperAdminNav } from '@/components/layout/super-admin-nav';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { UserMenu } from '@/components/layout/user-menu';
 import { Separator } from '@/components/ui/separator';
@@ -22,6 +23,12 @@ export default function PanelLayout({ children }: LayoutProps<'/[locale]'>) {
         footer={
           <Suspense fallback={<Skeleton className="h-12 w-full" />}>
             <UserMenu />
+          </Suspense>
+        }
+        // Only super admins see it; nothing shows while the role loads.
+        technical={
+          <Suspense fallback={null}>
+            <SuperAdminNav />
           </Suspense>
         }
       />

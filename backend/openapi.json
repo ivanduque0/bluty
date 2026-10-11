@@ -3840,6 +3840,9 @@
           "401": {
             "description": "Missing or invalid access token"
           },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
             "content": {
@@ -3899,6 +3902,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
@@ -3967,6 +3973,9 @@
           "401": {
             "description": "Missing or invalid access token"
           },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
             "content": {
@@ -4025,6 +4034,9 @@
           "401": {
             "description": "Missing or invalid access token"
           },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
             "content": {
@@ -4081,6 +4093,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
@@ -4141,6 +4156,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
@@ -4206,6 +4224,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
@@ -4273,6 +4294,9 @@
           "401": {
             "description": "Missing or invalid access token"
           },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
             "content": {
@@ -4338,6 +4362,9 @@
           "401": {
             "description": "Missing or invalid access token"
           },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
             "content": {
@@ -4396,6 +4423,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
@@ -4456,6 +4486,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
@@ -4524,6 +4557,9 @@
           "401": {
             "description": "Missing or invalid access token"
           },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
             "content": {
@@ -4581,6 +4617,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",

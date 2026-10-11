@@ -4546,6 +4546,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
       404: {
         headers: {
@@ -4582,6 +4589,13 @@ export interface operations {
       };
       /** @description Missing or invalid access token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4632,6 +4646,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
       404: {
         headers: {
@@ -4669,6 +4690,13 @@ export interface operations {
       };
       /** @description Missing or invalid access token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4721,6 +4749,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
       404: {
         headers: {
@@ -4754,6 +4789,13 @@ export interface operations {
       };
       /** @description Missing or invalid access token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4793,6 +4835,13 @@ export interface operations {
       };
       /** @description Missing or invalid access token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4844,6 +4893,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
       404: {
         headers: {
@@ -4878,6 +4934,13 @@ export interface operations {
       };
       /** @description Missing or invalid access token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4920,6 +4983,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND */
       404: {
         headers: {
@@ -4956,6 +5026,13 @@ export interface operations {
       };
       /** @description Missing or invalid access token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5006,6 +5083,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND */
       404: {
         headers: {
@@ -5043,6 +5127,13 @@ export interface operations {
       };
       /** @description Missing or invalid access token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
         headers: {
           [name: string]: unknown;
         };

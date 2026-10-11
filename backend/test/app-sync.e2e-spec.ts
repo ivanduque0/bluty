@@ -37,8 +37,9 @@ describe('App sync (e2e)', () => {
   beforeEach(async () => {
     ctx = await createTestApp();
     await resetDatabase(ctx.prisma);
-    const staff = await seedCmsUser(ctx, 'staff');
-    cmsToken = (await loginAs(ctx, staff)).accessToken;
+    // A super admin: the setup installs devices, which only super admins manage.
+    const admin = await seedCmsUser(ctx, 'super_admin');
+    cmsToken = (await loginAs(ctx, admin)).accessToken;
 
     contract = `/cms/contracts/${
       (

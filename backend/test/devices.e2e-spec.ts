@@ -29,8 +29,9 @@ describe('Devices (e2e)', () => {
   beforeEach(async () => {
     ctx = await createTestApp();
     await resetDatabase(ctx.prisma);
-    const staff = await seedCmsUser(ctx, 'staff');
-    token = (await loginAs(ctx, staff)).accessToken;
+    // Devices are managed by super admins only.
+    const admin = await seedCmsUser(ctx, 'super_admin');
+    token = (await loginAs(ctx, admin)).accessToken;
 
     contract = `/cms/contracts/${await created(http().post('/cms/contracts'), {
       name: 'Torres del Parque',
@@ -46,6 +47,63 @@ describe('Devices (e2e)', () => {
 
   afterEach(async () => {
     await ctx.app.close();
+  });
+
+  describe('permissions', () => {
+    it('forbids staff from every device route, reads included', async () => {
+      const staff = await seedCmsUser(ctx, 'staff', 'ops@bluty.test');
+      const staffToken = (await loginAs(ctx, staff)).accessToken;
+      const asStaff = (req: request.Test) =>
+        req.set('Authorization', `Bearer ${staffToken}`);
+      const controller = await created(
+        http().post(`${contract}/controllers`),
+        lobby,
+      );
+      const actuator = await created(http().post(`${contract}/actuators`), {
+        gateId: mainGate,
+        ipAddress: '192.168.1.20',
+      });
+
+      // Built one at a time: supertest starts the server for each request and closes
+      // it when that request ends, so requests made up front lose it.
+      const forbidden = [
+        () => http().get(`${contract}/controllers`),
+        () => http().post(`${contract}/controllers`).send(lobby),
+        () =>
+          http()
+            .patch(`${contract}/controllers/${controller}`)
+            .send({ name: 'Hall' }),
+        () =>
+          http().post(`${contract}/controllers/${controller}/rotate-secret`),
+        () => http().delete(`${contract}/controllers/${controller}`),
+        () => http().get(`${contract}/controllers/${controller}/actuators`),
+        () =>
+          http().post(
+            `${contract}/controllers/${controller}/actuators/${actuator}`,
+          ),
+        () => http().get(`${contract}/actuators`),
+        () =>
+          http()
+            .post(`${contract}/actuators`)
+            .send({ gateId: sideDoor, ipAddress: '192.168.1.21' }),
+        () =>
+          http()
+            .patch(`${contract}/actuators/${actuator}`)
+            .send({ ipAddress: '192.168.1.22' }),
+        () => http().delete(`${contract}/actuators/${actuator}`),
+      ];
+      for (const req of forbidden) await asStaff(req()).expect(403);
+
+      // Nothing changed.
+      const controllers = await auth(
+        http().get(`${contract}/controllers`),
+      ).expect(200);
+      expect(controllers.body).toMatchObject([{ name: 'Lobby' }]);
+      const actuators = await auth(http().get(`${contract}/actuators`)).expect(
+        200,
+      );
+      expect(actuators.body).toHaveLength(1);
+    });
   });
 
   describe('controllers', () => {
