@@ -6,6 +6,7 @@ import { CmsUsersModule } from './cms-users/cms-users.module.js';
 import { ContractsModule } from './contracts/contracts.module.js';
 import { GatesModule } from './gates/gates.module.js';
 import { MembershipsModule } from './memberships/memberships.module.js';
+import { RestrictionsModule } from './restrictions/restrictions.module.js';
 import { validateEnv } from './shared/config/env.validation.js';
 import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module.js';
@@ -25,6 +26,7 @@ import { UnitsModule } from './units/units.module.js';
     UnitsModule,
     GatesModule,
     MembershipsModule,
+    RestrictionsModule,
   ],
   controllers: [HealthController],
 })

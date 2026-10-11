@@ -1520,6 +1520,941 @@
           "Members"
         ]
       }
+    },
+    "/cms/contracts/{contractId}/restrictions": {
+      "get": {
+        "operationId": "RestrictionsController_listForContract",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestrictionsAtLevelDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/restrictions/gates/{gateId}": {
+      "put": {
+        "operationId": "RestrictionsController_restrictGateForContract",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Nobody in the contract can use this gate.",
+        "tags": [
+          "Restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "RestrictionsController_liftGateForContract",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/restrictions/services/{service}": {
+      "put": {
+        "operationId": "RestrictionsController_restrictServiceForContract",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Nobody in the contract can use this service (e.g. remote opening).",
+        "tags": [
+          "Restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "RestrictionsController_liftServiceForContract",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/restrictions": {
+      "get": {
+        "operationId": "RestrictionsController_listForUnit",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestrictionsAtLevelDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/restrictions/gates/{gateId}": {
+      "put": {
+        "operationId": "RestrictionsController_restrictGateForUnit",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Nobody in the unit can use this gate.",
+        "tags": [
+          "Restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "RestrictionsController_liftGateForUnit",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/restrictions/services/{service}": {
+      "put": {
+        "operationId": "RestrictionsController_restrictServiceForUnit",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Nobody in the unit can use this service.",
+        "tags": [
+          "Restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "RestrictionsController_liftServiceForUnit",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions": {
+      "get": {
+        "operationId": "RestrictionsController_listForMember",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestrictionsAtLevelDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/gates/{gateId}": {
+      "put": {
+        "operationId": "RestrictionsController_restrictGateForMember",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "This member can't use this gate.",
+        "tags": [
+          "Restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "RestrictionsController_liftGateForMember",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/services/{service}": {
+      "put": {
+        "operationId": "RestrictionsController_restrictServiceForMember",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "This member can't use this service.",
+        "tags": [
+          "Restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "RestrictionsController_liftServiceForMember",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "tags": [
+          "Restrictions"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/access": {
+      "get": {
+        "operationId": "RestrictionsController_memberAccess",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectiveAccessDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "What the member can actually use after combining contract, unit and member\nrestrictions, and which level blocks each item. Schedules and suspension are not\npart of this view.",
+        "tags": [
+          "Restrictions"
+        ]
+      }
     }
   },
   "info": {
@@ -2190,6 +3125,185 @@
             }
           }
         }
+      },
+      "GateRestrictionDto": {
+        "type": "object",
+        "properties": {
+          "createdByType": {
+            "description": "Who created it. Restrictions set from the CMS can't be lifted by members.",
+            "enum": [
+              "cms_user",
+              "member"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "gateId": {
+            "type": "string"
+          },
+          "gateName": {
+            "type": "string",
+            "example": "Main gate"
+          },
+          "createdById": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdByType",
+          "id",
+          "gateId",
+          "gateName",
+          "createdById",
+          "createdAt"
+        ]
+      },
+      "ServiceRestrictionDto": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "enum": [
+              "remote_open",
+              "ble_open"
+            ],
+            "type": "string",
+            "example": "remote_open"
+          },
+          "createdByType": {
+            "enum": [
+              "cms_user",
+              "member"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "createdById": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "createdByType",
+          "id",
+          "createdById",
+          "createdAt"
+        ]
+      },
+      "RestrictionsAtLevelDto": {
+        "type": "object",
+        "properties": {
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateRestrictionDto"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceRestrictionDto"
+            }
+          }
+        },
+        "required": [
+          "gates",
+          "services"
+        ]
+      },
+      "GateAccessDto": {
+        "type": "object",
+        "properties": {
+          "restrictedAt": {
+            "nullable": true,
+            "description": "Widest level that restricts it; null when allowed.",
+            "enum": [
+              "contract",
+              "unit",
+              "membership"
+            ],
+            "type": "string",
+            "example": "unit"
+          },
+          "gateId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Main gate"
+          },
+          "allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "restrictedAt",
+          "gateId",
+          "name",
+          "allowed"
+        ]
+      },
+      "ServiceAccessDto": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "enum": [
+              "remote_open",
+              "ble_open"
+            ],
+            "type": "string"
+          },
+          "restrictedAt": {
+            "nullable": true,
+            "enum": [
+              "contract",
+              "unit",
+              "membership"
+            ],
+            "type": "string",
+            "example": null
+          },
+          "allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "service",
+          "restrictedAt",
+          "allowed"
+        ]
+      },
+      "EffectiveAccessDto": {
+        "type": "object",
+        "properties": {
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateAccessDto"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceAccessDto"
+            }
+          }
+        },
+        "required": [
+          "gates",
+          "services"
+        ]
       }
     }
   }

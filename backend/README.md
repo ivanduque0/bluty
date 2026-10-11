@@ -134,6 +134,21 @@ Managed by any CMS user (`super_admin` or `staff`). Every write is audited; dele
 - Phones are the app login, stored in E.164; numbers without a country code are read as Venezuelan (`0412-123-4567` → `+584121234567`). An existing app user with the same phone is reused as is.
 - Adding a member, or changing their role, fails with `409 MEMBER_LIMIT_EXCEEDED` if the unit is at the contract's limit for the role. Suspended members count; removed ones don't. The unit row is locked during the check, so concurrent requests can't exceed the limit.
 
+### Restrictions
+
+Gates and services (`remote_open`, `ble_open`) are allowed by default. A restriction denies them at one of three levels: the whole contract, a unit, or a single member. The same routes exist under each level's path:
+
+| Method | Path (under `/cms/contracts/:contractId`, `…/units/:unitId` or `…/members/:membershipId`) | Description |
+|---|---|---|
+| `GET` | `…/restrictions` | Restrictions set at that level |
+| `PUT` / `DELETE` | `…/restrictions/gates/:gateId` | Restrict / lift a gate |
+| `PUT` / `DELETE` | `…/restrictions/services/:service` | Restrict / lift a service |
+| `GET` | `/cms/contracts/:contractId/units/:unitId/members/:membershipId/access` | Effective access: each gate and service, allowed or not, and the level that blocks it |
+
+- The most restrictive level wins; a lower level can't re-enable what a higher one restricted. When several levels restrict the same item, `restrictedAt` reports the widest one.
+- `PUT` is idempotent (`204` either way, audited once). `DELETE` only lifts a restriction set at that exact level; otherwise `404 RESTRICTION_NOT_FOUND`.
+- A gate from another contract, or a deleted one, is `404 GATE_NOT_FOUND`.
+
 Deleting a contract doesn't touch its units and gates: every unit and gate operation checks that the contract is active, so they become inaccessible with it. The full reference is at `/docs`.
 
 ## Structure
@@ -157,6 +172,7 @@ src/
 ├── units/                   # units of a contract; depends on contracts
 ├── gates/                   # gates of a contract; depends on contracts
 ├── memberships/             # app users, members of units, roles, schedules, limits
+├── restrictions/            # gate and service restrictions at three levels, effective access
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health

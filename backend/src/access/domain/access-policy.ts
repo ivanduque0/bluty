@@ -3,7 +3,8 @@ import { matchesSchedule, toLocalTime, type ScheduleRule } from './schedule.js';
 export type MembershipRole = 'primary' | 'secondary' | 'employee';
 export type ScheduleMode = 'always' | 'scheduled';
 export type AccessChannel = 'remote' | 'ble';
-export type Service = 'remote_open' | 'ble_open';
+export const SERVICES = ['remote_open', 'ble_open'] as const;
+export type Service = (typeof SERVICES)[number];
 
 /** Level at which a restriction was defined. Checked from the widest to the narrowest. */
 export const RESTRICTION_SCOPES = ['contract', 'unit', 'membership'] as const;
@@ -78,8 +79,11 @@ const GRANTED: AccessDecision = { granted: true };
 const deny = (reason: DenyReason, scope?: RestrictionScope): AccessDecision =>
   scope ? { granted: false, reason, scope } : { granted: false, reason };
 
-/** Returns the widest scope whose deny list contains the value, if any. */
-function restrictedAt<T>(
+/**
+ * Returns the widest scope whose deny list contains the value, if any. The most
+ * restrictive level wins: lower levels can't re-enable what a higher one restricts.
+ */
+export function restrictedAt<T>(
   restrictions: ScopedSet<T>,
   value: T,
 ): RestrictionScope | undefined {
