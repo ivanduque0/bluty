@@ -133,7 +133,8 @@ Rules:
   - message: *"Unit 4B already has 2 of 2 secondary members allowed by this contract."*
 - **Lowering a limit never removes existing members.** If a unit ends up above the new limit, current members keep their access, but no new members of that role can be added until the count drops below the limit.
 - What counts towards the limit: active and suspended memberships of that role. Soft-deleted memberships don't count.
-- **Concurrency:** the count and the insert run in the same transaction with a lock on the unit row (`SELECT ... FOR UPDATE`), so two simultaneous requests can't both pass the check and exceed the limit.
+- **Concurrency:** the count and the insert run in the same transaction with a lock on the unit row (`SELECT ... FOR UPDATE`), so two simultaneous requests can't both pass the check and exceed the limit. An e2e test fires five concurrent requests at a unit with room for one and asserts exactly one succeeds.
+- **Phones** (the app login) are stored in E.164. Numbers entered without a country code are read as Venezuelan (+58).
 
 ## 4. Key flows
 

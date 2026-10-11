@@ -122,6 +122,18 @@ Managed by any CMS user (`super_admin` or `staff`). Every write is audited; dele
 | `POST` / `GET` | `/cms/contracts/:contractId/gates` | Add / list gates (names unique among active gates) |
 | `PATCH` / `DELETE` | `/cms/contracts/:contractId/gates/:gateId` | Rename / soft-delete a gate |
 
+### Members
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` / `GET` | `/cms/contracts/:contractId/units/:unitId/members` | Add / list members (suspended ones included) |
+| `PATCH` / `DELETE` | `…/members/:membershipId` | Change role and/or schedule / remove (soft delete) |
+| `POST` | `…/members/:membershipId/suspend` and `/reactivate` | Suspend (no access, keeps the slot) / reactivate |
+
+- Members have access at any time unless a `schedule` is sent: `[{ "dayOfWeek": "monday", "start": "08:00", "end": "17:00" }]`, in the contract's time zone. A window ending earlier than it starts crosses midnight and is stored as two rules. Primary members can't have a schedule.
+- Phones are the app login, stored in E.164; numbers without a country code are read as Venezuelan (`0412-123-4567` → `+584121234567`). An existing app user with the same phone is reused as is.
+- Adding a member, or changing their role, fails with `409 MEMBER_LIMIT_EXCEEDED` if the unit is at the contract's limit for the role. Suspended members count; removed ones don't. The unit row is locked during the check, so concurrent requests can't exceed the limit.
+
 Deleting a contract doesn't touch its units and gates: every unit and gate operation checks that the contract is active, so they become inaccessible with it. The full reference is at `/docs`.
 
 ## Structure
@@ -144,6 +156,7 @@ src/
 ├── contracts/               # contracts and member limits
 ├── units/                   # units of a contract; depends on contracts
 ├── gates/                   # gates of a contract; depends on contracts
+├── memberships/             # app users, members of units, roles, schedules, limits
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health

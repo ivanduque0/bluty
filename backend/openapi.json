@@ -1074,6 +1074,452 @@
           "Gates"
         ]
       }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members": {
+      "post": {
+        "operationId": "MembersController_add",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, INVALID_PHONE or INVALID_SCHEDULE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBER_LIMIT_EXCEEDED, MEMBER_ALREADY_IN_UNIT or EMAIL_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Add a person to the unit. Access at any time unless a schedule is sent. Reuses the\napp user if the phone already exists. Fails if the unit is at the contract's limit\nfor the role (suspended members count). Audited.",
+        "tags": [
+          "Members"
+        ]
+      },
+      "get": {
+        "operationId": "MembersController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List the unit's members (including suspended ones), ordered by name.",
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}": {
+      "patch": {
+        "operationId": "MembersController_update",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or INVALID_SCHEDULE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBER_LIMIT_EXCEEDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Change a member's role and/or schedule. A new role must fit within its limit. Audited.",
+        "tags": [
+          "Members"
+        ]
+      },
+      "delete": {
+        "operationId": "MembersController_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Remove a member from the unit (soft delete): access ends, the slot is freed. Audited.",
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/suspend": {
+      "post": {
+        "operationId": "MembersController_suspend",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_ALREADY_SUSPENDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Suspend a member: no access, but they keep their slot. Audited.",
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/reactivate": {
+      "post": {
+        "operationId": "MembersController_reactivate",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_NOT_SUSPENDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Reactivate a suspended member. Audited.",
+        "tags": [
+          "Members"
+        ]
+      }
     }
   },
   "info": {
@@ -1553,6 +1999,197 @@
           "createdAt",
           "updatedAt"
         ]
+      },
+      "ScheduleWindowDto": {
+        "type": "object",
+        "properties": {
+          "dayOfWeek": {
+            "enum": [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday"
+            ],
+            "type": "string",
+            "example": "monday"
+          },
+          "start": {
+            "type": "string",
+            "example": "08:00",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "end": {
+            "type": "string",
+            "description": "\"24:00\" means end of day. An end earlier than the start crosses midnight\n(e.g. 22:00–06:00) and is stored as two rules.",
+            "example": "17:00",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$|^24:00$"
+          }
+        },
+        "required": [
+          "dayOfWeek",
+          "start",
+          "end"
+        ]
+      },
+      "AddMemberDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "primary",
+              "secondary",
+              "employee"
+            ],
+            "type": "string",
+            "example": "employee"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "María Gómez",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": "string",
+            "description": "App login. Numbers without a country code are read as Venezuelan. If an app user\nalready has this phone, that account is reused as is.",
+            "example": "0412-123-4567",
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": "maria@example.com",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "schedule": {
+            "nullable": true,
+            "description": "Omit for access at any time (the default). Not allowed for primary members.",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleWindowDto"
+            }
+          }
+        },
+        "required": [
+          "role",
+          "fullName",
+          "phone"
+        ]
+      },
+      "MemberUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "María Gómez"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+584121234567"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": "maria@example.com"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "phone",
+          "email"
+        ]
+      },
+      "MemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "primary",
+              "secondary",
+              "employee"
+            ],
+            "type": "string"
+          },
+          "scheduleMode": {
+            "enum": [
+              "always",
+              "scheduled"
+            ],
+            "type": "string"
+          },
+          "schedule": {
+            "description": "Empty when scheduleMode is \"always\".",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleWindowDto"
+            }
+          },
+          "id": {
+            "type": "string",
+            "description": "Membership id."
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "suspendedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/MemberUserDto"
+          }
+        },
+        "required": [
+          "role",
+          "scheduleMode",
+          "schedule",
+          "id",
+          "unitId",
+          "suspended",
+          "suspendedAt",
+          "createdAt",
+          "user"
+        ]
+      },
+      "UpdateMemberDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "primary",
+              "secondary",
+              "employee"
+            ],
+            "type": "string"
+          },
+          "schedule": {
+            "nullable": true,
+            "description": "Omit to keep the current schedule; null or [] for access at any time.\nChanging to primary always removes the schedule.",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleWindowDto"
+            }
+          }
+        }
       }
     }
   }
