@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  BanIcon,
   PauseCircleIcon,
   PlayCircleIcon,
   ShieldIcon,
@@ -33,6 +34,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { components } from '@/lib/api/schema';
+import {
+  loadMemberRestrictions,
+  type MemberRestrictions,
+} from '@/lib/restrictions/actions';
 import { changeMember } from './member-actions';
 import {
   AddMemberDialog,
@@ -41,6 +46,7 @@ import {
   type RoleUsage,
   type UnitIds,
 } from './member-dialogs';
+import { MemberRestrictionsDialog } from './member-restrictions-dialog';
 
 type Contract = components['schemas']['ContractResponseDto'];
 type Member = components['schemas']['MemberResponseDto'];
@@ -163,6 +169,8 @@ function MemberRow({
     null,
   );
   const [reactivating, startReactivate] = useTransition();
+  const [restrictions, setRestrictions] =
+    useState<Promise<MemberRestrictions> | null>(null);
   const onOpenChange = (open: boolean) => !open && setDialog(null);
   const name = member.user.fullName;
   const memberIds = { ...ids, membershipId: member.id };
@@ -234,6 +242,13 @@ function MemberRow({
               icon: ShieldIcon,
               onSelect: () => setDialog('role'),
             },
+            {
+              label: t('restrictions'),
+              icon: BanIcon,
+              // Starts loading as the dialog opens.
+              onSelect: () =>
+                setRestrictions(loadMemberRestrictions(memberIds, locale)),
+            },
             member.suspended
               ? {
                   label: reactivating ? t('reactivating') : t('reactivate'),
@@ -263,6 +278,12 @@ function MemberRow({
           usage={usage}
           open={dialog === 'role'}
           onOpenChange={onOpenChange}
+        />
+        <MemberRestrictionsDialog
+          ids={memberIds}
+          name={name}
+          data={restrictions}
+          onOpenChange={(open) => !open && setRestrictions(null)}
         />
         <ConfirmDialog
           title={t('suspendConfirm.title', { name })}

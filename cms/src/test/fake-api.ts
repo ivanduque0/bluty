@@ -20,6 +20,7 @@ export function fakeApi(result: Call | Error) {
   const api = {
     GET: method(),
     POST: method(),
+    PUT: method(),
     PATCH: method(),
     DELETE: method(),
   };

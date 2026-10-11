@@ -215,6 +215,7 @@
     "emptyDescription": "Add the people who live or work here so they can open the gates from the app.",
     "rowActions": "Actions for “{name}”",
     "changeRole": "Change role",
+    "restrictions": "Restrictions and access",
     "suspend": "Suspend",
     "reactivate": "Reactivate",
     "reactivating": "Reactivating…",
@@ -277,6 +278,38 @@
         "not_found": "The unit no longer exists.",
         "unavailable": "Couldn't complete it. Please try again."
       }
+    }
+  },
+  "restrictions": {
+    "title": "Restrictions",
+    "description": {
+      "contract": "Everything is allowed by default. What you block here applies to every unit and member of the contract.",
+      "unit": "Applies to every member of the unit. What the contract blocks can't be allowed here.",
+      "membership": "Applies to this member only."
+    },
+    "services": "Services",
+    "gates": "Gates",
+    "serviceNames": {
+      "remote_open": "Remote opening (over the internet)",
+      "ble_open": "Bluetooth opening"
+    },
+    "noGates": "This contract has no gates.",
+    "allowed": "Allowed",
+    "blocked": "Blocked",
+    "blockedByMember": "Blocked by a primary member",
+    "blockedAt": {
+      "contract": "Blocked by the contract",
+      "unit": "Blocked by the unit"
+    },
+    "switchHint": "On: allowed. Off: blocked.",
+    "member": {
+      "title": "Restrictions for {name}",
+      "description": "What the contract or the unit already blocks shows as off; change it at its own level.",
+      "note": "Doesn't include the member's schedule or suspension."
+    },
+    "errors": {
+      "not_found": "It no longer exists. Reload the page.",
+      "unavailable": "Couldn't save the change. Please try again."
     }
   },
   "gates": {

@@ -11,6 +11,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { PageHeader } from '@/components/page/page-header';
+import { RestrictionsCard } from '@/components/restrictions/restrictions-card';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -21,11 +22,12 @@ import {
 } from '@/components/ui/card';
 import { ApiError } from '@/lib/api/errors';
 import { serverApi, unwrap } from '@/lib/api/server-api';
+import { restrictionRows } from '@/lib/restrictions/rows';
 import { ContractFormDialog } from '../contract-form-dialog';
 import { DeleteContractDialog } from '../delete-contract-dialog';
 import { GatesSection } from './gates-section';
 
-/** Header, details, member limits and gates of one contract. Reads the session: render inside <Suspense>. */
+/** Header, details, member limits, gates and restrictions of one contract. Reads the session: render inside <Suspense>. */
 export async function ContractDetail({ contractId }: { contractId: string }) {
   const api = await serverApi();
   // Anything that isn't a UUID can't be a contract (and the API would answer 400).
@@ -36,9 +38,10 @@ export async function ContractDetail({ contractId }: { contractId: string }) {
     throw error;
   };
   const params = { params: { path: { contractId } } };
-  const [contract, gates] = await Promise.all([
+  const [contract, gates, restrictions] = await Promise.all([
     api.GET('/cms/contracts/{contractId}', params).then(unwrap),
     api.GET('/cms/contracts/{contractId}/gates', params).then(unwrap),
+    api.GET('/cms/contracts/{contractId}/restrictions', params).then(unwrap),
   ]).catch(notFoundOn404);
 
   const [t, format] = await Promise.all([
@@ -134,8 +137,12 @@ export async function ContractDetail({ contractId }: { contractId: string }) {
         </Card>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <GatesSection contract={contract} gates={gates} />
+        <RestrictionsCard
+          level={{ scope: 'contract', contractId: contract.id }}
+          rows={restrictionRows(gates, restrictions)}
+        />
       </div>
     </>
   );

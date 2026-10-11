@@ -215,6 +215,7 @@
     "emptyDescription": "Agrega a las personas que viven o trabajan aquí para que puedan abrir las puertas desde la app.",
     "rowActions": "Acciones de «{name}»",
     "changeRole": "Cambiar rol",
+    "restrictions": "Restricciones y acceso",
     "suspend": "Suspender",
     "reactivate": "Reactivar",
     "reactivating": "Reactivando…",
@@ -277,6 +278,38 @@
         "not_found": "La unidad ya no existe.",
         "unavailable": "No se pudo completar. Intenta de nuevo."
       }
+    }
+  },
+  "restrictions": {
+    "title": "Restricciones",
+    "description": {
+      "contract": "Todo está permitido por defecto. Lo que bloquees aquí aplica a todas las unidades y miembros del contrato.",
+      "unit": "Aplica a todos los miembros de la unidad. Lo bloqueado en el contrato no se puede habilitar aquí.",
+      "membership": "Aplica solo a este miembro."
+    },
+    "services": "Servicios",
+    "gates": "Puertas",
+    "serviceNames": {
+      "remote_open": "Apertura remota (por internet)",
+      "ble_open": "Apertura por Bluetooth"
+    },
+    "noGates": "Este contrato no tiene puertas.",
+    "allowed": "Permitido",
+    "blocked": "Bloqueado",
+    "blockedByMember": "Bloqueado por un miembro principal",
+    "blockedAt": {
+      "contract": "Bloqueado en el contrato",
+      "unit": "Bloqueado en la unidad"
+    },
+    "switchHint": "Activado: permitido. Desactivado: bloqueado.",
+    "member": {
+      "title": "Restricciones de {name}",
+      "description": "Lo que el contrato o la unidad ya bloquean aparece desactivado; se cambia en su nivel.",
+      "note": "No incluye el horario ni la suspensión del miembro."
+    },
+    "errors": {
+      "not_found": "El elemento ya no existe. Recarga la página.",
+      "unavailable": "No se pudo guardar el cambio. Intenta de nuevo."
     }
   },
   "gates": {
