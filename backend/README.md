@@ -94,6 +94,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `CMS_JWT_SECRET` | Secret for CMS access tokens (32+ chars) | — |
 | `CMS_ACCESS_TOKEN_TTL_SECONDS` | CMS access token lifetime | `900` |
 | `CMS_REFRESH_TOKEN_TTL_DAYS` | CMS refresh token lifetime | `30` |
+| `DEVICE_SECRETS_KEY` | AES-256 key that encrypts device secrets at rest: 32 random bytes as base64url (see `.env.example`). Changing it makes stored secrets unreadable | — |
 
 ## API
 
@@ -149,6 +150,26 @@ Gates and services (`remote_open`, `ble_open`) are allowed by default. A restric
 - `PUT` is idempotent (`204` either way, audited once). `DELETE` only lifts a restriction set at that exact level; otherwise `404 RESTRICTION_NOT_FOUND`.
 - A gate from another contract, or a deleted one, is `404 GATE_NOT_FOUND`.
 
+### Devices
+
+ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md)).
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` / `GET` | `/cms/contracts/:contractId/controllers` | Register (returns its secret, once) / list controllers |
+| `PATCH` / `DELETE` | `…/controllers/:controllerId` | Change name, description, IP or connectivity / delete with its links |
+| `POST` | `…/controllers/:controllerId/rotate-secret` | New secret for the BLE challenge–response (returned once) |
+| `GET` | `…/controllers/:controllerId/actuators` | Actuators the controller may drive |
+| `POST` / `DELETE` | `…/controllers/:controllerId/actuators/:actuatorId` | Link (returns the pair's key, once) / unlink |
+| `POST` | `…/controllers/:controllerId/actuators/:actuatorId/rotate-key` | New key for the pair (returned once) |
+| `POST` / `GET` | `/cms/contracts/:contractId/actuators` | Install an actuator on a gate / list actuators |
+| `PATCH` / `DELETE` | `…/actuators/:actuatorId` | Change its IP / delete with its links |
+
+- The backend generates each controller's BLE name, MQTT thing name (`online` only) and secret, and a key per controller–actuator pair. Secrets and keys are stored encrypted (AES-256-GCM with `DEVICE_SECRETS_KEY`), returned only when generated with `Cache-Control: no-store`, and never written to the audit log.
+- IP addresses are unique across a contract's controllers **and** actuators, since they share the site's network (`409 IP_ADDRESS_TAKEN`). Device changes lock the contract's row, so concurrent requests can't take the same IP.
+- One actuator per gate (`409 GATE_ALREADY_HAS_ACTUATOR`), and a gate can't be deleted while it has one (`409 GATE_HAS_ACTUATOR`).
+- Devices are deleted for real: no history points to them, and the audit log keeps a snapshot.
+
 Deleting a contract doesn't touch its units and gates: every unit and gate operation checks that the contract is active, so they become inaccessible with it. The full reference is at `/docs`.
 
 ## Structure
@@ -173,13 +194,14 @@ src/
 ├── gates/                   # gates of a contract; depends on contracts
 ├── memberships/             # app users, members of units, roles, schedules, limits
 ├── restrictions/            # gate and service restrictions at three levels, effective access
+├── devices/                 # ESP32 controllers, ESP-01 actuators, links and their keys
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health
 ├── shared/                  # cross-feature kernel
 │   ├── domain/                  # DomainError, email normalisation
-│   ├── application/ports/       # Clock, AuditTrail
-│   ├── infrastructure/          # PrismaService, SystemClock, PrismaAuditTrail
+│   ├── application/ports/       # Clock, AuditTrail, SecretCipher
+│   ├── infrastructure/          # PrismaService, SystemClock, PrismaAuditTrail, AesGcmSecretCipher
 │   ├── config/                  # environment validation
 │   └── http/                    # base error filter (domain error → HTTP status)
 └── generated/prisma/        # generated Prisma client (git-ignored)

@@ -3,6 +3,7 @@ import { validateEnv } from './env.validation.js';
 const valid = {
   DATABASE_URL: 'postgresql://bluty:bluty@localhost:5432/bluty',
   CMS_JWT_SECRET: 'x'.repeat(32),
+  DEVICE_SECRETS_KEY: 'k'.repeat(43),
 };
 
 describe('validateEnv', () => {

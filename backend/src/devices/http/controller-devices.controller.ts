@@ -1,0 +1,234 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiNotFoundResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token-issuer.js';
+import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
+import { CmsRolesGuard } from '../../cms-auth/http/cms-roles.guard.js';
+import { CurrentCmsPrincipal } from '../../cms-auth/http/current-cms-principal.decorator.js';
+import { DomainErrorResponseDto } from '../../shared/http/dto/error-response.dto.js';
+import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
+import {
+  CreateControllerUseCase,
+  DeleteControllerUseCase,
+  ListControllersUseCase,
+  RotateControllerSecretUseCase,
+  UpdateControllerUseCase,
+} from '../application/use-cases/controller-device.use-cases.js';
+import {
+  LinkActuatorUseCase,
+  ListDeviceLinksUseCase,
+  RotateDeviceLinkKeyUseCase,
+  UnlinkActuatorUseCase,
+} from '../application/use-cases/device-link.use-cases.js';
+import { DevicesErrorFilter } from './devices-error.filter.js';
+import {
+  ControllerResponseDto,
+  ControllerWithSecretDto,
+  CreateControllerDto,
+  DeviceLinkDto,
+  DeviceLinkWithKeyDto,
+  LocalKeyDto,
+  SecretDto,
+  UpdateControllerDto,
+} from './dto/controller-device.dto.js';
+
+const uuid = () => new ParseUUIDPipe();
+
+/**
+ * ESP32 controllers of a contract and the actuators each one may drive. Secrets and keys
+ * are returned only when generated; responses that carry them are marked
+ * `Cache-Control: no-store` so no proxy or browser cache keeps them.
+ */
+@ApiTags('Controllers')
+@ApiBearerAuth(CMS_BEARER_AUTH)
+@ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+@ApiNotFoundResponse({
+  type: DomainErrorResponseDto,
+  description:
+    'CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND',
+})
+@Controller('cms/contracts/:contractId/controllers')
+@UseGuards(CmsJwtGuard, CmsRolesGuard)
+@UseFilters(DevicesErrorFilter)
+export class ControllerDevicesController {
+  constructor(
+    private readonly createController: CreateControllerUseCase,
+    private readonly listControllers: ListControllersUseCase,
+    private readonly updateController: UpdateControllerUseCase,
+    private readonly rotateSecret: RotateControllerSecretUseCase,
+    private readonly deleteController: DeleteControllerUseCase,
+    private readonly linkActuator: LinkActuatorUseCase,
+    private readonly listLinks: ListDeviceLinksUseCase,
+    private readonly rotateLinkKey: RotateDeviceLinkKeyUseCase,
+    private readonly unlinkActuator: UnlinkActuatorUseCase,
+  ) {}
+
+  /** Register a controller. Returns its generated secret, only this once. Audited. */
+  @Post()
+  @Header('Cache-Control', 'no-store')
+  @ApiConflictResponse({
+    type: DomainErrorResponseDto,
+    description: 'CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN',
+  })
+  async create(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Body() body: CreateControllerDto,
+  ): Promise<ControllerWithSecretDto> {
+    const { controller, secret } = await this.createController.execute(
+      actor,
+      contractId,
+      { ...body, description: body.description ?? null },
+    );
+    return { ...ControllerResponseDto.from(controller), secret };
+  }
+
+  /** List a contract's controllers, ordered by name. */
+  @Get()
+  async list(
+    @Param('contractId', uuid()) contractId: string,
+  ): Promise<ControllerResponseDto[]> {
+    return (await this.listControllers.execute(contractId)).map(
+      ControllerResponseDto.from,
+    );
+  }
+
+  /** Change name, description, IP address or connectivity. Audited with before/after. */
+  @Patch(':controllerId')
+  @ApiConflictResponse({
+    type: DomainErrorResponseDto,
+    description: 'CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN',
+  })
+  async update(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+    @Body() body: UpdateControllerDto,
+  ): Promise<ControllerResponseDto> {
+    return ControllerResponseDto.from(
+      await this.updateController.execute(actor, contractId, controllerId, {
+        ...body,
+      }),
+    );
+  }
+
+  /**
+   * Generate a new secret, e.g. after removing a member who had it on their phone. The old
+   * one stops working once the device is provisioned with the new one. Audited.
+   */
+  @Post(':controllerId/rotate-secret')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async rotate(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+  ): Promise<SecretDto> {
+    return {
+      secret: await this.rotateSecret.execute(actor, contractId, controllerId),
+    };
+  }
+
+  /** Delete a controller and its links to actuators. Audited. */
+  @Delete(':controllerId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+  ): Promise<void> {
+    return this.deleteController.execute(actor, contractId, controllerId);
+  }
+
+  /** Actuators this controller may drive. */
+  @Get(':controllerId/actuators')
+  async links(
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+  ): Promise<DeviceLinkDto[]> {
+    return (await this.listLinks.execute(contractId, controllerId)).map(
+      DeviceLinkDto.from,
+    );
+  }
+
+  /**
+   * Allow this controller to drive an actuator. Returns the pair's generated key, only
+   * this once. Audited.
+   */
+  @Post(':controllerId/actuators/:actuatorId')
+  @Header('Cache-Control', 'no-store')
+  @ApiConflictResponse({
+    type: DomainErrorResponseDto,
+    description: 'DEVICE_LINK_EXISTS',
+  })
+  async link(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+    @Param('actuatorId', uuid()) actuatorId: string,
+  ): Promise<DeviceLinkWithKeyDto> {
+    const { link, localKey } = await this.linkActuator.execute(
+      actor,
+      contractId,
+      controllerId,
+      actuatorId,
+    );
+    return { ...DeviceLinkDto.from(link), localKey };
+  }
+
+  /** Generate a new key for the pair, e.g. after replacing one of the devices. Audited. */
+  @Post(':controllerId/actuators/:actuatorId/rotate-key')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async rotateKey(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+    @Param('actuatorId', uuid()) actuatorId: string,
+  ): Promise<LocalKeyDto> {
+    return {
+      localKey: await this.rotateLinkKey.execute(
+        actor,
+        contractId,
+        controllerId,
+        actuatorId,
+      ),
+    };
+  }
+
+  /** Stop this controller from driving the actuator. Audited. */
+  @Delete(':controllerId/actuators/:actuatorId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  unlink(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+    @Param('actuatorId', uuid()) actuatorId: string,
+  ): Promise<void> {
+    return this.unlinkActuator.execute(
+      actor,
+      contractId,
+      controllerId,
+      actuatorId,
+    );
+  }
+}

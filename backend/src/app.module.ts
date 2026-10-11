@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { CmsAuthModule } from './cms-auth/cms-auth.module.js';
 import { CmsUsersModule } from './cms-users/cms-users.module.js';
 import { ContractsModule } from './contracts/contracts.module.js';
+import { DevicesModule } from './devices/devices.module.js';
 import { GatesModule } from './gates/gates.module.js';
 import { MembershipsModule } from './memberships/memberships.module.js';
 import { RestrictionsModule } from './restrictions/restrictions.module.js';
@@ -27,6 +28,7 @@ import { UnitsModule } from './units/units.module.js';
     GatesModule,
     MembershipsModule,
     RestrictionsModule,
+    DevicesModule,
   ],
   controllers: [HealthController],
 })

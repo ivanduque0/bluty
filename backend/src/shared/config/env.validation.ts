@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   Min,
   MinLength,
   validateSync,
@@ -49,6 +50,16 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   CMS_REFRESH_TOKEN_TTL_DAYS = 30;
+
+  /**
+   * AES-256 key that encrypts device secrets and controller–actuator keys at rest: 32 random
+   * bytes as base64url. Changing it makes the stored secrets unreadable.
+   */
+  @Matches(/^[A-Za-z0-9_-]{43}$/, {
+    message:
+      'DEVICE_SECRETS_KEY must be 32 random bytes encoded as base64url (43 characters)',
+  })
+  DEVICE_SECRETS_KEY: string;
 }
 
 export function validateEnv(

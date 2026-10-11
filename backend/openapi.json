@@ -2465,6 +2465,807 @@
           "Restrictions"
         ]
       }
+    },
+    "/cms/contracts/{contractId}/controllers": {
+      "post": {
+        "operationId": "ControllerDevicesController_create",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateControllerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControllerWithSecretDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Register a controller. Returns its generated secret, only this once. Audited.",
+        "tags": [
+          "Controllers"
+        ]
+      },
+      "get": {
+        "operationId": "ControllerDevicesController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ControllerResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List a contract's controllers, ordered by name.",
+        "tags": [
+          "Controllers"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/controllers/{controllerId}": {
+      "patch": {
+        "operationId": "ControllerDevicesController_update",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateControllerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControllerResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Change name, description, IP address or connectivity. Audited with before/after.",
+        "tags": [
+          "Controllers"
+        ]
+      },
+      "delete": {
+        "operationId": "ControllerDevicesController_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Delete a controller and its links to actuators. Audited.",
+        "tags": [
+          "Controllers"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/controllers/{controllerId}/rotate-secret": {
+      "post": {
+        "operationId": "ControllerDevicesController_rotate",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Generate a new secret, e.g. after removing a member who had it on their phone. The old\none stops working once the device is provisioned with the new one. Audited.",
+        "tags": [
+          "Controllers"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/controllers/{controllerId}/actuators": {
+      "get": {
+        "operationId": "ControllerDevicesController_links",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceLinkDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Actuators this controller may drive.",
+        "tags": [
+          "Controllers"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/controllers/{controllerId}/actuators/{actuatorId}": {
+      "post": {
+        "operationId": "ControllerDevicesController_link",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actuatorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkWithKeyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DEVICE_LINK_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Allow this controller to drive an actuator. Returns the pair's generated key, only\nthis once. Audited.",
+        "tags": [
+          "Controllers"
+        ]
+      },
+      "delete": {
+        "operationId": "ControllerDevicesController_unlink",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actuatorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Stop this controller from driving the actuator. Audited.",
+        "tags": [
+          "Controllers"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/controllers/{controllerId}/actuators/{actuatorId}/rotate-key": {
+      "post": {
+        "operationId": "ControllerDevicesController_rotateKey",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actuatorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalKeyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Generate a new key for the pair, e.g. after replacing one of the devices. Audited.",
+        "tags": [
+          "Controllers"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/actuators": {
+      "post": {
+        "operationId": "ActuatorsController_create",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateActuatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActuatorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GATE_ALREADY_HAS_ACTUATOR or IP_ADDRESS_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Install an actuator on a gate. Audited.",
+        "tags": [
+          "Actuators"
+        ]
+      },
+      "get": {
+        "operationId": "ActuatorsController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActuatorResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List a contract's actuators, ordered by IP address.",
+        "tags": [
+          "Actuators"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/actuators/{actuatorId}": {
+      "patch": {
+        "operationId": "ActuatorsController_update",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actuatorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateActuatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActuatorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IP_ADDRESS_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Change the IP address. To move an actuator to another gate, delete it and add a new\none. Audited with before/after.",
+        "tags": [
+          "Actuators"
+        ]
+      },
+      "delete": {
+        "operationId": "ActuatorsController_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actuatorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Delete an actuator and its links; its gate can then be deleted. Audited.",
+        "tags": [
+          "Actuators"
+        ]
+      }
     }
   },
   "info": {
@@ -3313,6 +4114,374 @@
         "required": [
           "gates",
           "services"
+        ]
+      },
+      "CreateControllerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Shown in the CMS. Unique within the contract.",
+            "example": "Lobby",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Notes for technicians, e.g. where it is installed.",
+            "example": "Behind the concierge desk panel",
+            "maxLength": 500
+          },
+          "ipAddress": {
+            "type": "string",
+            "description": "Static IPv4 address on the site's network, set in the firmware. Unique among the\ncontract's controllers and actuators.",
+            "example": "192.168.1.10"
+          },
+          "connectivity": {
+            "type": "string",
+            "description": "`online`: BLE and remote opening over the internet. `ble_only`: BLE only.",
+            "enum": [
+              "online",
+              "ble_only"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "ipAddress",
+          "connectivity"
+        ]
+      },
+      "ControllerWithSecretDto": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "Secret for the BLE challenge–response, to provision on the ESP32. Shown only now: it\ncan't be read again, only rotated.",
+            "example": "q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8"
+          },
+          "id": {
+            "type": "string",
+            "example": "3f2a9c1d-4e5b-4c6d-8e7f-9a0b1c2d3e4f"
+          },
+          "contractId": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "name": {
+            "type": "string",
+            "example": "Lobby"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Behind the concierge desk panel"
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.10"
+          },
+          "bleName": {
+            "type": "string",
+            "description": "Name the controller advertises over BLE. Generated.",
+            "example": "BLUTY-3F2A9C1D4E5B"
+          },
+          "connectivity": {
+            "type": "string",
+            "enum": [
+              "online",
+              "ble_only"
+            ]
+          },
+          "thingName": {
+            "type": "string",
+            "nullable": true,
+            "description": "MQTT thing name, only for `online` controllers. Generated.",
+            "example": "bluty-3f2a9c1d-4e5b-4c6d-8e7f-9a0b1c2d3e4f"
+          },
+          "firmwareVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Reported by the device."
+          },
+          "status": {
+            "type": "string",
+            "description": "Last known MQTT connection state.",
+            "enum": [
+              "online",
+              "offline"
+            ]
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "id",
+          "contractId",
+          "name",
+          "description",
+          "ipAddress",
+          "bleName",
+          "connectivity",
+          "thingName",
+          "firmwareVersion",
+          "status",
+          "lastSeenAt",
+          "createdAt"
+        ]
+      },
+      "ControllerResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "3f2a9c1d-4e5b-4c6d-8e7f-9a0b1c2d3e4f"
+          },
+          "contractId": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "name": {
+            "type": "string",
+            "example": "Lobby"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Behind the concierge desk panel"
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.10"
+          },
+          "bleName": {
+            "type": "string",
+            "description": "Name the controller advertises over BLE. Generated.",
+            "example": "BLUTY-3F2A9C1D4E5B"
+          },
+          "connectivity": {
+            "enum": [
+              "online",
+              "ble_only"
+            ],
+            "type": "string"
+          },
+          "thingName": {
+            "type": "string",
+            "nullable": true,
+            "description": "MQTT thing name, only for `online` controllers. Generated.",
+            "example": "bluty-3f2a9c1d-4e5b-4c6d-8e7f-9a0b1c2d3e4f"
+          },
+          "firmwareVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Reported by the device."
+          },
+          "status": {
+            "description": "Last known MQTT connection state.",
+            "enum": [
+              "online",
+              "offline"
+            ],
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contractId",
+          "name",
+          "description",
+          "ipAddress",
+          "bleName",
+          "connectivity",
+          "thingName",
+          "firmwareVersion",
+          "status",
+          "lastSeenAt",
+          "createdAt"
+        ]
+      },
+      "UpdateControllerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Lobby",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Behind the concierge desk panel",
+            "maxLength": 500
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.10"
+          },
+          "connectivity": {
+            "type": "string",
+            "description": "Changing it to `online` assigns an MQTT thing name; to `ble_only` removes it.",
+            "enum": [
+              "online",
+              "ble_only"
+            ]
+          }
+        }
+      },
+      "SecretDto": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "The new secret. Shown only now.",
+            "example": "q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8"
+          }
+        },
+        "required": [
+          "secret"
+        ]
+      },
+      "DeviceLinkDto": {
+        "type": "object",
+        "properties": {
+          "actuatorId": {
+            "type": "string",
+            "example": "7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actuatorId",
+          "createdAt"
+        ]
+      },
+      "DeviceLinkWithKeyDto": {
+        "type": "object",
+        "properties": {
+          "actuatorId": {
+            "type": "string",
+            "example": "7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "localKey": {
+            "type": "string",
+            "description": "Key for the challenge–response between this controller and this actuator, to provision\non both. Shown only now: it can't be read again, only rotated.",
+            "example": "Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y"
+          }
+        },
+        "required": [
+          "actuatorId",
+          "createdAt",
+          "localKey"
+        ]
+      },
+      "LocalKeyDto": {
+        "type": "object",
+        "properties": {
+          "localKey": {
+            "type": "string",
+            "description": "The new key for the pair. Shown only now.",
+            "example": "Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y"
+          }
+        },
+        "required": [
+          "localKey"
+        ]
+      },
+      "CreateActuatorDto": {
+        "type": "object",
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "description": "Gate the actuator opens. A gate can have only one.",
+            "example": "5e7a9c1d-3f2b-4a6c-8d0e-2f4a6c8e0b1d",
+            "format": "uuid"
+          },
+          "ipAddress": {
+            "type": "string",
+            "description": "Static IPv4 address on the site's network, set in the firmware. Unique among the\ncontract's controllers and actuators.",
+            "example": "192.168.1.20"
+          }
+        },
+        "required": [
+          "gateId",
+          "ipAddress"
+        ]
+      },
+      "ActuatorResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a"
+          },
+          "contractId": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "gateId": {
+            "type": "string",
+            "example": "5e7a9c1d-3f2b-4a6c-8d0e-2f4a6c8e0b1d"
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.20"
+          },
+          "firmwareVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Reported by the device."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contractId",
+          "gateId",
+          "ipAddress",
+          "firmwareVersion",
+          "createdAt"
+        ]
+      },
+      "UpdateActuatorDto": {
+        "type": "object",
+        "properties": {
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.21"
+          }
+        },
+        "required": [
+          "ipAddress"
         ]
       }
     }
