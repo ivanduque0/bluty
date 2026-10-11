@@ -6,6 +6,7 @@ import {
   DoorClosedIcon,
   HistoryIcon,
   UserCogIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Suspense, type ReactNode } from 'react';
@@ -35,7 +36,8 @@ const NAV: NavItem[] = [
   { href: '/contracts', key: 'contracts', icon: Building2Icon },
   { href: '/units', key: 'units', icon: DoorClosedIcon },
   { href: '/events', key: 'events', icon: HistoryIcon },
-  { href: '/users', key: 'users', icon: UserCogIcon },
+  { href: '/app-users', key: 'appUsers', icon: UsersIcon },
+  { href: '/cms-users', key: 'cmsUsers', icon: UserCogIcon },
 ];
 
 /** Technical sections, for super admins only (see SuperAdminNav). */

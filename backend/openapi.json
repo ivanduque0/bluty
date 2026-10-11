@@ -2314,6 +2314,90 @@
         ]
       }
     },
+    "/cms/app-users": {
+      "get": {
+        "operationId": "AppUsersController_list",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name or phone of the person, or part of it. Names match ignoring accents and case\n(\"maria\" finds \"María\"); phones by their digits, in any format (\"0412-123-4567\").\nWithout a search or a contract, nothing is listed.",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 60,
+              "example": "María",
+              "type": "string"
+            }
+          },
+          {
+            "name": "contractId",
+            "required": false,
+            "in": "query",
+            "description": "Only memberships in this contract.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "From the previous page's `nextCursor`.",
+            "schema": {
+              "maxLength": 400,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppUserMembershipPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query, or INVALID_CURSOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Active memberships matching a name or phone and/or a contract, alphabetically by\nperson (someone in two units is two rows). Without either filter the list is empty.",
+        "tags": [
+          "App users"
+        ]
+      }
+    },
     "/app/auth/login": {
       "post": {
         "operationId": "AppAuthController_login",
@@ -5841,6 +5925,89 @@
             }
           }
         }
+      },
+      "AppUserMembershipDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "primary",
+              "secondary",
+              "employee"
+            ],
+            "type": "string"
+          },
+          "membershipId": {
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "unitLabel": {
+            "type": "string",
+            "example": "Apt 4B"
+          },
+          "contractId": {
+            "type": "string"
+          },
+          "contractName": {
+            "type": "string",
+            "example": "Torres del Parque"
+          },
+          "userId": {
+            "type": "string",
+            "description": "App user id, as used by /cms/app-users/{userId}/devices."
+          },
+          "fullName": {
+            "type": "string",
+            "example": "María Gómez"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+584121234567"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "role",
+          "membershipId",
+          "suspended",
+          "unitId",
+          "unitLabel",
+          "contractId",
+          "contractName",
+          "userId",
+          "fullName",
+          "phone",
+          "email"
+        ]
+      },
+      "AppUserMembershipPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Alphabetical by person; a person's memberships come together.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppUserMembershipDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page; null on the last one."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
       },
       "AppLoginDto": {
         "type": "object",

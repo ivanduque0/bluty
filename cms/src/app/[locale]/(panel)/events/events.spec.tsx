@@ -2,7 +2,8 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import { loadMoreEvents, type EventPage } from './actions';
-import { EventsFilters, SEARCH_DEBOUNCE_MS } from './events-filters';
+import { SEARCH_DEBOUNCE_MS } from '@/hooks/use-debounced-search';
+import { EventsFilters } from './events-filters';
 import { EventsTable } from './events-table';
 
 const replace = vi.fn();

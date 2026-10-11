@@ -40,7 +40,8 @@
     "contracts": "Contratos",
     "units": "Unidades",
     "events": "Accesos",
-    "users": "Usuarios",
+    "appUsers": "Usuarios de la app",
+    "cmsUsers": "Usuarios del CMS",
     "devices": "Dispositivos",
     "toggleSidebar": "Mostrar u ocultar el menú"
   },
@@ -540,9 +541,36 @@
       }
     }
   },
-  "users": {
+  "appUsers": {
+    "title": "Usuarios de la app",
+    "description": "Las personas que abren con la app y dónde tienen acceso: una fila por cada unidad en la que están.",
+    "search": "Buscar por nombre o teléfono…",
+    "allContracts": "Todos los contratos",
+    "searchContract": "Buscar contrato…",
+    "noContractMatches": "Ningún contrato coincide.",
+    "name": "Persona",
+    "phone": "Teléfono",
+    "contract": "Contrato",
+    "unit": "Unidad",
+    "role": "Rol",
+    "actions": "Acciones",
+    "suspended": "Suspendido",
+    "rowActions": "Acciones de «{name}»",
+    "appPhone": "Teléfono de la app",
+    "noResults": "Nadie coincide con «{query}».",
+    "shown": "{count, plural, one {# resultado} other {# resultados}}",
+    "loadMore": "Cargar más",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudieron cargar más personas. Intenta de nuevo.",
+    "noneInContract": "Nadie tiene acceso en este contrato.",
+    "start": "Busca a alguien o elige un contrato",
+    "startDescription": "Escribe un nombre o un teléfono, o elige un contrato para ver quiénes tienen acceso ahí."
+  },
+  "cmsUsers": {
     "title": "Usuarios del CMS",
     "description": "Las personas que administran Bluty desde este panel.",
+    "search": "Buscar por nombre o correo…",
+    "noResults": "Nadie coincide con «{query}».",
     "count": "{count, plural, one {# usuario} other {# usuarios}}",
     "new": "Nuevo usuario",
     "readOnly": "Solo los superadministradores pueden crear o eliminar usuarios.",

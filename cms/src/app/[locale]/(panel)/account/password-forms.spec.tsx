@@ -1,14 +1,14 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
-import { setCmsUserPassword } from '../users/actions';
-import { SetPasswordDialog } from '../users/set-password-dialog';
+import { setCmsUserPassword } from '../cms-users/actions';
+import { SetPasswordDialog } from '../cms-users/set-password-dialog';
 import { changeOwnPassword } from './actions';
 import { ChangePasswordForm } from './change-password-form';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('./actions', () => ({ changeOwnPassword: vi.fn() }));
-vi.mock('../users/actions', () => ({ setCmsUserPassword: vi.fn() }));
+vi.mock('../cms-users/actions', () => ({ setCmsUserPassword: vi.fn() }));
 
 beforeEach(() => vi.clearAllMocks());
 

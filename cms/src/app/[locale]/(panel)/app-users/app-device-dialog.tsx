@@ -20,7 +20,7 @@ import {
   loadUserDevices,
   releaseUserDevice,
   type UserDevice,
-} from './member-actions';
+} from './device-actions';
 
 type Devices = Awaited<ReturnType<typeof loadUserDevices>>;
 

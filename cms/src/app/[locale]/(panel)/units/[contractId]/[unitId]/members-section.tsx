@@ -41,8 +41,9 @@ import {
   loadMemberRestrictions,
   type MemberRestrictions,
 } from '@/lib/restrictions/actions';
-import { AppDeviceDialog } from './app-device-dialog';
-import { changeMember, loadUserDevices } from './member-actions';
+import { AppDeviceDialog } from '../../../app-users/app-device-dialog';
+import { loadUserDevices } from '../../../app-users/device-actions';
+import { changeMember } from './member-actions';
 import {
   AddMemberDialog,
   ChangeRoleDialog,

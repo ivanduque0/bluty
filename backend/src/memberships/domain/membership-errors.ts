@@ -114,3 +114,11 @@ export class SetByAdministrationError extends DomainError {
     super('Only the administration can undo this');
   }
 }
+
+export class InvalidAppUserCursorError extends DomainError {
+  readonly code = 'INVALID_CURSOR';
+
+  constructor() {
+    super('The cursor is not valid');
+  }
+}

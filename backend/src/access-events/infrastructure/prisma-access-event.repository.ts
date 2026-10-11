@@ -9,7 +9,7 @@ import {
   type PageRequest,
 } from '../application/ports/access-event.repository.js';
 import type { AccessEvent } from '../domain/access-event.js';
-import { eventSearch } from '../domain/event-search.js';
+import { personSearch } from '../../shared/domain/person-search.js';
 import { normalizeText } from '../../shared/domain/normalize-text.js';
 
 type AccessEventRow = Prisma.AccessEventGetPayload<object>;
@@ -145,7 +145,7 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
  * their digits; both columns have trigram indexes (ADR-0009).
  */
 function searchWhere(search: string): Prisma.AccessEventWhereInput {
-  const { name, phoneDigits } = eventSearch(search);
+  const { name, phoneDigits } = personSearch(search);
   return {
     OR: [
       { userFullNameNormalized: { contains: normalizeText(name) } },

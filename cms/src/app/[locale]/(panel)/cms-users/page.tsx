@@ -8,12 +8,12 @@ import { currentUser } from '@/lib/auth/current-user';
 import { UsersList } from './users-list';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('users');
+  const t = await getTranslations('cmsUsers');
   return { title: t('title') };
 }
 
 export default async function UsersPage() {
-  const t = await getTranslations('users');
+  const t = await getTranslations('cmsUsers');
 
   return (
     <>

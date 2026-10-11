@@ -22,6 +22,10 @@ import { MembersController } from './http/members.controller.js';
 import { PrismaAppUserRepository } from './infrastructure/prisma-app-user.repository.js';
 import { PrismaMembershipRepository } from './infrastructure/prisma-membership.repository.js';
 import { PrismaMembershipsUnitOfWork } from './infrastructure/prisma-memberships-unit-of-work.js';
+import { AppUserDirectory } from './application/ports/app-user-directory.js';
+import { ListAppUsersUseCase } from './application/use-cases/list-app-users.use-case.js';
+import { AppUsersController } from './http/app-users.controller.js';
+import { PrismaAppUserDirectory } from './infrastructure/prisma-app-user-directory.js';
 
 /**
  * App users and their memberships in units (role + schedule), managed from the CMS and,
@@ -29,7 +33,7 @@ import { PrismaMembershipsUnitOfWork } from './infrastructure/prisma-memberships
  */
 @Module({
   imports: [CmsAuthModule, AppAuthModule, ContractsModule, UnitsModule],
-  controllers: [MembersController, AppMembersController],
+  controllers: [MembersController, AppMembersController, AppUsersController],
   providers: [
     // Ports → adapters
     { provide: MembershipsUnitOfWork, useClass: PrismaMembershipsUnitOfWork },
@@ -37,6 +41,11 @@ import { PrismaMembershipsUnitOfWork } from './infrastructure/prisma-memberships
       provide: MembershipRepository,
       useFactory: (prisma: PrismaService) =>
         new PrismaMembershipRepository(prisma),
+      inject: [PrismaService],
+    },
+    {
+      provide: AppUserDirectory,
+      useFactory: (prisma: PrismaService) => new PrismaAppUserDirectory(prisma),
       inject: [PrismaService],
     },
     {
@@ -54,6 +63,7 @@ import { PrismaMembershipsUnitOfWork } from './infrastructure/prisma-memberships
     RemoveMemberUseCase,
     LookupMemberPhoneUseCase,
     ResolveActingPrimaryUseCase,
+    ListAppUsersUseCase,
   ],
   exports: [MembershipRepository, ResolveActingPrimaryUseCase],
 })

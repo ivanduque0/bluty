@@ -2,10 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import { AppDeviceDialog } from './app-device-dialog';
-import { loadUserDevices, releaseUserDevice } from './member-actions';
+import { loadUserDevices, releaseUserDevice } from './device-actions';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('./member-actions', () => ({
+vi.mock('./device-actions', () => ({
   loadUserDevices: vi.fn(),
   releaseUserDevice: vi.fn(),
 }));

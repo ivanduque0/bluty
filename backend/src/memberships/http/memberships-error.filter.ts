@@ -8,6 +8,7 @@ import {
 import { UnitNotFoundError } from '../../units/domain/unit-errors.js';
 import {
   AppUserEmailTakenError,
+  InvalidAppUserCursorError,
   FullNameRequiredError,
   InvalidPhoneError,
   InvalidScheduleError,
@@ -28,6 +29,7 @@ export class MembershipsErrorFilter extends DomainErrorFilter {
     [UnitNotFoundError, HttpStatus.NOT_FOUND],
     [MembershipNotFoundError, HttpStatus.NOT_FOUND],
     [InvalidPhoneError, HttpStatus.BAD_REQUEST],
+    [InvalidAppUserCursorError, HttpStatus.BAD_REQUEST],
     [InvalidScheduleError, HttpStatus.BAD_REQUEST],
     [FullNameRequiredError, HttpStatus.BAD_REQUEST],
     [NotPrimaryOfUnitError, HttpStatus.FORBIDDEN],

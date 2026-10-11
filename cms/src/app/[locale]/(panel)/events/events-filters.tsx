@@ -2,11 +2,12 @@
 
 import { Loader2Icon, SearchIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { SearchableSelect } from '@/components/page/searchable-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
@@ -19,9 +20,6 @@ import {
 } from './filters';
 
 const ALL = '';
-
-/** Wait this long after the last keystroke before searching. */
-export const SEARCH_DEBOUNCE_MS = 400;
 
 /**
  * Narrows the access log. Every change goes to the URL (replacing, not adding to the
@@ -53,23 +51,13 @@ export function EventsFilters({
   const set = <K extends keyof Filters>(key: K, value: Filters[K] | '') =>
     apply({ ...filters, [key]: value || undefined });
 
-  // The box updates as you type; the search runs once you stop.
-  const [search, setSearch] = useState(filters.search ?? '');
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const onSearch = (value: string) => {
-    setSearch(value);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const term = value.trim();
-      // One letter would match half the log; below the minimum, the search is off.
-      const next = term.length >= SEARCH_MIN ? term : undefined;
-      if (next !== filters.search) set('search', next ?? '');
-    }, SEARCH_DEBOUNCE_MS);
-  };
+  const search = useDebouncedSearch({
+    current: filters.search,
+    minLength: SEARCH_MIN,
+    onSearch: (term) => set('search', term ?? ''),
+  });
   const clear = () => {
-    clearTimeout(timer.current);
-    setSearch('');
+    search.clear();
     apply({});
   };
 
@@ -83,8 +71,8 @@ export function EventsFilters({
             <Input
               id="events-search"
               type="search"
-              value={search}
-              onChange={(event) => onSearch(event.target.value)}
+              value={search.value}
+              onChange={(event) => search.change(event.target.value)}
               placeholder={t('searchPlaceholder')}
               maxLength={SEARCH_MAX}
               autoComplete="off"

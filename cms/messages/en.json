@@ -40,7 +40,8 @@
     "contracts": "Contracts",
     "units": "Units",
     "events": "Access log",
-    "users": "Users",
+    "appUsers": "App users",
+    "cmsUsers": "CMS users",
     "devices": "Devices",
     "toggleSidebar": "Show or hide the menu"
   },
@@ -540,9 +541,36 @@
       }
     }
   },
-  "users": {
+  "appUsers": {
+    "title": "App users",
+    "description": "The people who open with the app and where they have access: one row for each unit they belong to.",
+    "search": "Search by name or phone…",
+    "allContracts": "All contracts",
+    "searchContract": "Search contract…",
+    "noContractMatches": "No contract matches.",
+    "name": "Person",
+    "phone": "Phone",
+    "contract": "Contract",
+    "unit": "Unit",
+    "role": "Role",
+    "actions": "Actions",
+    "suspended": "Suspended",
+    "rowActions": "Actions for “{name}”",
+    "appPhone": "App phone",
+    "noResults": "Nobody matches “{query}”.",
+    "shown": "{count, plural, one {# result} other {# results}}",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load more people. Please try again.",
+    "noneInContract": "Nobody has access in this contract.",
+    "start": "Search for someone or choose a contract",
+    "startDescription": "Type a name or a phone, or choose a contract to see who has access there."
+  },
+  "cmsUsers": {
     "title": "CMS users",
     "description": "The people who run Bluty from this panel.",
+    "search": "Search by name or email…",
+    "noResults": "Nobody matches “{query}”.",
     "count": "{count, plural, one {# user} other {# users}}",
     "new": "New user",
     "readOnly": "Only super admins can create or delete users.",

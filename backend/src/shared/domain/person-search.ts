@@ -1,7 +1,10 @@
-import { normalizePhone } from '../../shared/domain/phone.js';
+import { normalizePhone } from './phone.js';
 
-/** What a CMS search of the access log looks for, from what the admin typed. */
-export interface EventSearch {
+/**
+ * What a CMS search for a person looks for, from what the admin typed: their name or
+ * their phone (the access log and the people search use it alike; ADR-0009).
+ */
+export interface PersonSearch {
   /** Matched within the person's name, ignoring accents and case. */
   name: string;
   /**
@@ -19,7 +22,7 @@ const MIN_PHONE_DIGITS = 3;
  * A full number is matched in E.164; a partial one by its digits, without the national
  * "0" prefix that stored numbers don't have.
  */
-export function eventSearch(input: string): EventSearch {
+export function personSearch(input: string): PersonSearch {
   const name = input.trim();
   if (!PHONE_LIKE.test(name)) return { name, phoneDigits: null };
 

@@ -30,7 +30,7 @@ import { createCmsUser, type CreateUserState } from './actions';
 
 /** Creates a CMS account with an initial password the super admin hands over. */
 export function CreateUserDialog({ trigger }: { trigger: ReactNode }) {
-  const t = useTranslations('users.form');
+  const t = useTranslations('cmsUsers.form');
   const [open, setOpen] = useState(false);
 
   return (
@@ -49,7 +49,7 @@ export function CreateUserDialog({ trigger }: { trigger: ReactNode }) {
 }
 
 function CreateUserForm({ onSaved }: { onSaved: () => void }) {
-  const t = useTranslations('users.form');
+  const t = useTranslations('cmsUsers.form');
   const locale = useLocale();
   // Controlled: React resets the form after a failed submit.
   const [values, setValues] = useState({

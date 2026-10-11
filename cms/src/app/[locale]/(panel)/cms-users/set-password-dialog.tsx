@@ -29,7 +29,7 @@ export function SetPasswordDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const t = useTranslations('users.setPassword');
+  const t = useTranslations('cmsUsers.setPassword');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -58,7 +58,7 @@ function SetPasswordForm({
   user: { id: string };
   onSaved: () => void;
 }) {
-  const t = useTranslations('users.setPassword');
+  const t = useTranslations('cmsUsers.setPassword');
   const locale = useLocale();
   // Controlled: React resets the form after a failed submit.
   const [password, setPassword] = useState('');

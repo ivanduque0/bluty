@@ -46,6 +46,18 @@ describe('UsersList', () => {
     ).toBeInTheDocument();
   });
 
+  it('filters by name or email, ignoring accents and case', () => {
+    renderWithIntl(<UsersList users={users} currentUserId="me" canManage />);
+
+    fireEvent.change(screen.getByLabelText('Buscar por nombre o correo…'), {
+      target: { value: 'PEREZ' },
+    });
+
+    expect(screen.getByText('Luis Pérez')).toBeInTheDocument();
+    expect(screen.queryByText('Ana Ruiz')).toBeNull();
+    expect(screen.getByText('1 usuario')).toBeInTheDocument();
+  });
+
   it('shows staff the list read-only', () => {
     renderWithIntl(
       <UsersList users={users} currentUserId="u2" canManage={false} />,

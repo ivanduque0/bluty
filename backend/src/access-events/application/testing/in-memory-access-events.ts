@@ -10,7 +10,7 @@ import {
   type PageRequest,
 } from '../ports/access-event.repository.js';
 import { ReportAppEventsUseCase } from '../use-cases/report-app-events.use-case.js';
-import { eventSearch } from '../../domain/event-search.js';
+import { personSearch } from '../../../shared/domain/person-search.js';
 import { normalizeText } from '../../../shared/domain/normalize-text.js';
 
 /** In-memory adapters for unit-testing access event use cases without a database. */
@@ -150,7 +150,7 @@ export function createAccessEventsTestKit() {
 
 /** Same matching as the Prisma repository: name without accents contains, or phone digits contain. */
 function matchesSearch(event: AccessEvent, search: string): boolean {
-  const { name, phoneDigits } = eventSearch(search);
+  const { name, phoneDigits } = personSearch(search);
   return (
     normalizeText(event.snapshot.userFullName).includes(normalizeText(name)) ||
     (!!phoneDigits && event.snapshot.userPhone.includes(phoneDigits))

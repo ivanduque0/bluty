@@ -5,9 +5,7 @@ import {
   addMember,
   changeMember,
   changeRole,
-  loadUserDevices,
   lookupPhone,
-  releaseUserDevice,
   saveSchedule,
 } from './member-actions';
 
@@ -270,36 +268,5 @@ describe('saveSchedule', () => {
     apiAnswering(reply(status, { code: 'INVALID_SCHEDULE' }));
 
     await expect(saveSchedule(ids, windows, 'es')).resolves.toBe(error);
-  });
-});
-
-describe('app user devices', () => {
-  it('lists the phones of the member’s app account', async () => {
-    const api = apiAnswering(reply(200, [{ id: 'd1' }]));
-
-    await expect(loadUserDevices('user-1', 'es')).resolves.toEqual({
-      devices: [{ id: 'd1' }],
-    });
-    expect(api.GET).toHaveBeenCalledWith('/cms/app-users/{userId}/devices', {
-      params: { path: { userId: 'user-1' } },
-    });
-  });
-
-  it('releases the current phone, also when someone already did', async () => {
-    const api = apiAnswering(reply(204));
-    await expect(releaseUserDevice('user-1', 'es')).resolves.toBeUndefined();
-    expect(api.POST).toHaveBeenCalledWith(
-      '/cms/app-users/{userId}/devices/release',
-      { params: { path: { userId: 'user-1' } } },
-    );
-
-    apiAnswering(reply(404, { code: 'NO_ACTIVE_DEVICE' }));
-    await expect(releaseUserDevice('user-1', 'es')).resolves.toBeUndefined();
-  });
-
-  it('reports an app account that no longer exists', async () => {
-    apiAnswering(reply(404, { code: 'APP_USER_NOT_FOUND' }));
-
-    await expect(releaseUserDevice('user-1', 'es')).resolves.toBe('not_found');
   });
 });

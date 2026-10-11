@@ -30,7 +30,7 @@ export interface EventFilters {
   from?: Date;
   /** Exclusive. */
   to?: Date;
-  /** Name or phone of the person, as typed in the CMS (see eventSearch). */
+  /** Name or phone of the person, as typed in the CMS (see personSearch). */
   search?: string;
 }
 

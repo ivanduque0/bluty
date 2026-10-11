@@ -1,14 +1,20 @@
 'use client';
 
-import { KeyRoundIcon, Trash2Icon, UserPlusIcon } from 'lucide-react';
+import {
+  KeyRoundIcon,
+  SearchIcon,
+  Trash2Icon,
+  UserPlusIcon,
+} from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/page/confirm-dialog';
 import { RowActions } from '@/components/page/row-actions';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -18,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { components } from '@/lib/api/schema';
+import { normalize } from '@/lib/utils';
 import { deleteCmsUser } from './actions';
 import { CreateUserDialog } from './create-user-dialog';
 import { SetPasswordDialog } from './set-password-dialog';
@@ -37,14 +44,36 @@ export function UsersList({
   currentUserId: string;
   canManage: boolean;
 }) {
-  const t = useTranslations('users');
+  const t = useTranslations('cmsUsers');
+  // A handful of accounts, all loaded: filtered here, ignoring accents and case.
+  const [query, setQuery] = useState('');
+  const deferred = useDeferredValue(query);
+  const needle = normalize(deferred.trim());
+  const visible = needle
+    ? users.filter((user) =>
+        normalize(`${user.fullName} ${user.email}`).includes(needle),
+      )
+    : users;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">
-          {t('count', { count: users.length })}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-xs">
+            <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('search')}
+              aria-label={t('search')}
+              className="pl-9"
+            />
+          </div>
+          <p className="text-muted-foreground text-sm">
+            {t('count', { count: visible.length })}
+          </p>
+        </div>
         {canManage ? (
           <CreateUserDialog
             trigger={
@@ -71,7 +100,17 @@ export function UsersList({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users.map((user) => (
+            {visible.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="text-muted-foreground h-24 text-center"
+                >
+                  {t('noResults', { query: deferred.trim() })}
+                </TableCell>
+              </TableRow>
+            )}
+            {visible.map((user) => (
               <UserRow
                 key={user.id}
                 user={user}
@@ -103,7 +142,7 @@ function UserRow({
   isYou: boolean;
   canManage: boolean;
 }) {
-  const t = useTranslations('users');
+  const t = useTranslations('cmsUsers');
   const format = useFormatter();
   const locale = useLocale();
   const [dialog, setDialog] = useState<'password' | 'delete' | null>(null);

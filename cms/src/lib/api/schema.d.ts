@@ -470,6 +470,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/cms/app-users': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Active memberships matching a name or phone and/or a contract, alphabetically by
+     *     person (someone in two units is two rows). Without either filter the list is empty.
+     */
+    get: operations['AppUsersController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/app/auth/login': {
     parameters: {
       query?: never;
@@ -1373,6 +1393,31 @@ export interface components {
        *     Changing to primary always removes the schedule.
        */
       schedule?: components['schemas']['ScheduleWindowDto'][] | null;
+    };
+    AppUserMembershipDto: {
+      /** @enum {string} */
+      role: 'primary' | 'secondary' | 'employee';
+      membershipId: string;
+      suspended: boolean;
+      unitId: string;
+      /** @example Apt 4B */
+      unitLabel: string;
+      contractId: string;
+      /** @example Torres del Parque */
+      contractName: string;
+      /** @description App user id, as used by /cms/app-users/{userId}/devices. */
+      userId: string;
+      /** @example María Gómez */
+      fullName: string;
+      /** @example +584121234567 */
+      phone: string;
+      email: string | null;
+    };
+    AppUserMembershipPageDto: {
+      /** @description Alphabetical by person; a person's memberships come together. */
+      items: components['schemas']['AppUserMembershipDto'][];
+      /** @description Pass as `cursor` for the next page; null on the last one. */
+      nextCursor: string | null;
     };
     AppLoginDto: {
       /**
@@ -3601,6 +3646,53 @@ export interface operations {
         content: {
           'application/json': components['schemas']['DomainErrorResponseDto'];
         };
+      };
+    };
+  };
+  AppUsersController_list: {
+    parameters: {
+      query?: {
+        /**
+         * @description Name or phone of the person, or part of it. Names match ignoring accents and case
+         *     ("maria" finds "María"); phones by their digits, in any format ("0412-123-4567").
+         *     Without a search or a contract, nothing is listed.
+         */
+        search?: string;
+        /** @description Only memberships in this contract. */
+        contractId?: string;
+        /** @description From the previous page's `nextCursor`. */
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppUserMembershipPageDto'];
+        };
+      };
+      /** @description Invalid query, or INVALID_CURSOR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
