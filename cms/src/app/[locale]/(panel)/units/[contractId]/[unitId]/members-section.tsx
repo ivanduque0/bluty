@@ -5,6 +5,7 @@ import {
   CalendarClockIcon,
   PauseCircleIcon,
   PlayCircleIcon,
+  SmartphoneIcon,
   ShieldIcon,
   UserMinusIcon,
   UserPlusIcon,
@@ -40,7 +41,8 @@ import {
   loadMemberRestrictions,
   type MemberRestrictions,
 } from '@/lib/restrictions/actions';
-import { changeMember } from './member-actions';
+import { AppDeviceDialog } from './app-device-dialog';
+import { changeMember, loadUserDevices } from './member-actions';
 import {
   AddMemberDialog,
   ChangeRoleDialog,
@@ -177,6 +179,9 @@ function MemberRow({
   const [reactivating, startReactivate] = useTransition();
   const [restrictions, setRestrictions] =
     useState<Promise<MemberRestrictions> | null>(null);
+  const [devices, setDevices] = useState<ReturnType<
+    typeof loadUserDevices
+  > | null>(null);
   const onOpenChange = (open: boolean) => !open && setDialog(null);
   const name = member.user.fullName;
   const memberIds = { ...ids, membershipId: member.id };
@@ -265,6 +270,13 @@ function MemberRow({
               onSelect: () =>
                 setRestrictions(loadMemberRestrictions(memberIds, locale)),
             },
+            {
+              label: t('appDevice'),
+              icon: SmartphoneIcon,
+              // Starts loading as the dialog opens.
+              onSelect: () =>
+                setDevices(loadUserDevices(member.user.id, locale)),
+            },
             member.suspended
               ? {
                   label: reactivating ? t('reactivating') : t('reactivate'),
@@ -302,6 +314,12 @@ function MemberRow({
           schedule={member.schedule}
           open={dialog === 'schedule'}
           onOpenChange={onOpenChange}
+        />
+        <AppDeviceDialog
+          userId={member.user.id}
+          name={name}
+          data={devices}
+          onOpenChange={(open) => !open && setDevices(null)}
         />
         <MemberRestrictionsDialog
           ids={memberIds}

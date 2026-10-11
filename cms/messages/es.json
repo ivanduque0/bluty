@@ -39,6 +39,7 @@
     "technical": "Técnico",
     "contracts": "Contratos",
     "units": "Unidades",
+    "users": "Usuarios",
     "devices": "Dispositivos",
     "toggleSidebar": "Mostrar u ocultar el menú"
   },
@@ -219,6 +220,7 @@
     "changeRole": "Cambiar rol",
     "schedule": "Horario",
     "restrictions": "Restricciones y acceso",
+    "appDevice": "Teléfono de la app",
     "suspend": "Suspender",
     "reactivate": "Reactivar",
     "reactivating": "Reactivando…",
@@ -535,6 +537,99 @@
           "unavailable": "No se pudo guardar. Intenta de nuevo."
         }
       }
+    }
+  },
+  "users": {
+    "title": "Usuarios del CMS",
+    "description": "Las personas que administran Bluty desde este panel.",
+    "count": "{count, plural, one {# usuario} other {# usuarios}}",
+    "new": "Nuevo usuario",
+    "readOnly": "Solo los superadministradores pueden crear o eliminar usuarios.",
+    "name": "Usuario",
+    "role": "Rol",
+    "createdAt": "Creado",
+    "actions": "Acciones",
+    "you": "Tú",
+    "roles": {
+      "super_admin": "Superadministrador",
+      "staff": "Personal"
+    },
+    "rowActions": "Acciones de «{name}»",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "deleteConfirm": {
+      "title": "¿Eliminar a {name}?",
+      "description": "Ya no podrá entrar al CMS y sus sesiones abiertas terminan al instante. Queda registrado en la auditoría.",
+      "confirm": "Eliminar usuario",
+      "pending": "Eliminando…"
+    },
+    "deleted": "{name} ya no tiene acceso al CMS.",
+    "errors": {
+      "forbidden": "Solo un superadministrador puede hacerlo.",
+      "self": "No puedes eliminar tu propia cuenta.",
+      "not_found": "Esta cuenta ya no existe.",
+      "unavailable": "No se pudo completar. Intenta de nuevo."
+    },
+    "form": {
+      "title": "Nuevo usuario",
+      "description": "Crea su cuenta con una contraseña inicial y entrégasela por un canal seguro.",
+      "fullName": "Nombre completo",
+      "email": "Correo electrónico",
+      "role": "Rol",
+      "roles": {
+        "staff": "Personal",
+        "super_admin": "Superadministrador"
+      },
+      "roleDescriptions": {
+        "staff": "Opera el día a día: contratos, unidades, miembros, horarios y restricciones.",
+        "super_admin": "Además gestiona los usuarios del CMS y los dispositivos."
+      },
+      "password": "Contraseña inicial",
+      "passwordHint": "Al menos 12 caracteres.",
+      "generate": "Generar una",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña",
+      "copyPassword": "Copiar contraseña",
+      "cancel": "Cancelar",
+      "create": "Crear usuario",
+      "creating": "Creando…",
+      "created": "Se creó la cuenta de {name}.",
+      "errors": {
+        "fullName": "El nombre debe tener entre 2 y 120 caracteres.",
+        "email": "Escribe un correo válido.",
+        "emailTaken": "Ese correo ya pertenece a una cuenta del CMS (también cuentan las eliminadas).",
+        "password": "La contraseña debe tener entre 12 y 128 caracteres.",
+        "forbidden": "Solo un superadministrador puede crear usuarios.",
+        "unavailable": "No se pudo crear la cuenta. Intenta de nuevo."
+      }
+    }
+  },
+  "appDevices": {
+    "title": "Teléfono de {name}",
+    "description": "Su cuenta de la app solo funciona en un teléfono a la vez, en todas sus unidades.",
+    "current": "Actual",
+    "previous": "Anteriores",
+    "platforms": {
+      "ios": "iPhone",
+      "android": "Android"
+    },
+    "boundAt": "vinculado el {date}",
+    "releasedAt": "liberado el {date}",
+    "lastSync": "Última sincronización {when}",
+    "neverSynced": "Todavía no ha sincronizado",
+    "noCurrent": "No tiene ningún teléfono vinculado. El próximo con el que inicie sesión quedará vinculado.",
+    "release": "Liberar este teléfono",
+    "cancel": "Cancelar",
+    "releaseConfirm": {
+      "title": "¿Liberar el teléfono de {name}?",
+      "description": "Se cierra su sesión en ese teléfono al instante, y el próximo teléfono con el que inicie sesión quedará vinculado. Úsalo cuando cambie o pierda su teléfono.",
+      "confirm": "Liberar teléfono",
+      "pending": "Liberando…"
+    },
+    "released": "Teléfono liberado.",
+    "errors": {
+      "not_found": "Esta cuenta de la app ya no existe.",
+      "unavailable": "No se pudo completar. Intenta de nuevo."
     }
   },
   "gates": {

@@ -39,6 +39,7 @@
     "technical": "Technical",
     "contracts": "Contracts",
     "units": "Units",
+    "users": "Users",
     "devices": "Devices",
     "toggleSidebar": "Show or hide the menu"
   },
@@ -219,6 +220,7 @@
     "changeRole": "Change role",
     "schedule": "Schedule",
     "restrictions": "Restrictions and access",
+    "appDevice": "App phone",
     "suspend": "Suspend",
     "reactivate": "Reactivate",
     "reactivating": "Reactivating…",
@@ -535,6 +537,99 @@
           "unavailable": "Couldn't save. Please try again."
         }
       }
+    }
+  },
+  "users": {
+    "title": "CMS users",
+    "description": "The people who run Bluty from this panel.",
+    "count": "{count, plural, one {# user} other {# users}}",
+    "new": "New user",
+    "readOnly": "Only super admins can create or delete users.",
+    "name": "User",
+    "role": "Role",
+    "createdAt": "Created",
+    "actions": "Actions",
+    "you": "You",
+    "roles": {
+      "super_admin": "Super admin",
+      "staff": "Staff"
+    },
+    "rowActions": "Actions for “{name}”",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "deleteConfirm": {
+      "title": "Delete {name}?",
+      "description": "They won't be able to log in to the CMS and their open sessions end at once. This is recorded in the audit log.",
+      "confirm": "Delete user",
+      "pending": "Deleting…"
+    },
+    "deleted": "{name} no longer has access to the CMS.",
+    "errors": {
+      "forbidden": "Only a super admin can do that.",
+      "self": "You can't delete your own account.",
+      "not_found": "This account no longer exists.",
+      "unavailable": "Couldn't complete it. Please try again."
+    },
+    "form": {
+      "title": "New user",
+      "description": "Create their account with an initial password and hand it over through a secure channel.",
+      "fullName": "Full name",
+      "email": "Email",
+      "role": "Role",
+      "roles": {
+        "staff": "Staff",
+        "super_admin": "Super admin"
+      },
+      "roleDescriptions": {
+        "staff": "Runs day-to-day operations: contracts, units, members, schedules and restrictions.",
+        "super_admin": "Also manages CMS users and devices."
+      },
+      "password": "Initial password",
+      "passwordHint": "At least 12 characters.",
+      "generate": "Generate one",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "copyPassword": "Copy password",
+      "cancel": "Cancel",
+      "create": "Create user",
+      "creating": "Creating…",
+      "created": "{name}'s account was created.",
+      "errors": {
+        "fullName": "The name must be 2 to 120 characters long.",
+        "email": "Enter a valid email.",
+        "emailTaken": "That email belongs to a CMS account (deleted ones count too).",
+        "password": "The password must be 12 to 128 characters long.",
+        "forbidden": "Only a super admin can create users.",
+        "unavailable": "Couldn't create the account. Please try again."
+      }
+    }
+  },
+  "appDevices": {
+    "title": "Phone of {name}",
+    "description": "Their app account works on one phone at a time, in all their units.",
+    "current": "Current",
+    "previous": "Previous",
+    "platforms": {
+      "ios": "iPhone",
+      "android": "Android"
+    },
+    "boundAt": "bound on {date}",
+    "releasedAt": "released on {date}",
+    "lastSync": "Last synced {when}",
+    "neverSynced": "Has not synced yet",
+    "noCurrent": "No phone is bound. The next one they log in with will be.",
+    "release": "Release this phone",
+    "cancel": "Cancel",
+    "releaseConfirm": {
+      "title": "Release the phone of {name}?",
+      "description": "Their session on that phone ends at once, and the next phone they log in with gets bound. Use it when they change or lose their phone.",
+      "confirm": "Release phone",
+      "pending": "Releasing…"
+    },
+    "released": "Phone released.",
+    "errors": {
+      "not_found": "This app account no longer exists.",
+      "unavailable": "Couldn't complete it. Please try again."
     }
   },
   "gates": {

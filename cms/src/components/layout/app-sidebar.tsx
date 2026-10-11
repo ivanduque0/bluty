@@ -1,6 +1,11 @@
 'use client';
 
-import { Building2Icon, CpuIcon, DoorClosedIcon } from 'lucide-react';
+import {
+  Building2Icon,
+  CpuIcon,
+  DoorClosedIcon,
+  UserCogIcon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Suspense, type ReactNode } from 'react';
 import {
@@ -28,6 +33,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { href: '/contracts', key: 'contracts', icon: Building2Icon },
   { href: '/units', key: 'units', icon: DoorClosedIcon },
+  { href: '/users', key: 'users', icon: UserCogIcon },
 ];
 
 /** Technical sections, for super admins only (see SuperAdminNav). */
