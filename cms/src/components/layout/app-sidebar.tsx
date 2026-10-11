@@ -4,6 +4,7 @@ import {
   Building2Icon,
   CpuIcon,
   DoorClosedIcon,
+  HistoryIcon,
   UserCogIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -33,6 +34,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { href: '/contracts', key: 'contracts', icon: Building2Icon },
   { href: '/units', key: 'units', icon: DoorClosedIcon },
+  { href: '/events', key: 'events', icon: HistoryIcon },
   { href: '/users', key: 'users', icon: UserCogIcon },
 ];
 

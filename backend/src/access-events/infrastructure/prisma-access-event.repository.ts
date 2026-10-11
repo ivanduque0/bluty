@@ -9,6 +9,8 @@ import {
   type PageRequest,
 } from '../application/ports/access-event.repository.js';
 import type { AccessEvent } from '../domain/access-event.js';
+import { eventSearch } from '../domain/event-search.js';
+import { normalizeText } from '../../shared/domain/normalize-text.js';
 
 type AccessEventRow = Prisma.AccessEventGetPayload<object>;
 
@@ -51,18 +53,21 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
       INSERT INTO "access_event" (
         "id", "gate_id", "membership_id", "channel", "result", "reason", "occurred_at",
         "reported_by_app", "snapshot_from_app", "device_identifier",
-        "user_full_name", "user_phone", "unit_label", "contract_name", "gate_name"
+        "user_full_name", "user_full_name_normalized", "user_phone", "unit_label",
+        "contract_name", "gate_name"
       ) VALUES (
         ${event.id}::uuid, ${event.gateId}::uuid, ${event.membershipId}::uuid,
         'ble'::"AccessChannel", ${event.result}::"AccessResult", ${event.reason},
         ${event.occurredAt}, true, true, ${event.deviceIdentifier},
-        ${snapshot.userFullName}, ${snapshot.userPhone}, ${snapshot.unitLabel},
-        ${snapshot.contractName}, ${snapshot.gateName}
+        ${snapshot.userFullName}, ${normalizeText(snapshot.userFullName)},
+        ${snapshot.userPhone}, ${snapshot.unitLabel}, ${snapshot.contractName},
+        ${snapshot.gateName}
       )
       ON CONFLICT ("id") DO UPDATE SET
         "reported_by_app" = true,
         "snapshot_from_app" = true,
         "user_full_name" = EXCLUDED."user_full_name",
+        "user_full_name_normalized" = EXCLUDED."user_full_name_normalized",
         "user_phone" = EXCLUDED."user_phone",
         "unit_label" = EXCLUDED."unit_label",
         "contract_name" = EXCLUDED."contract_name",
@@ -91,6 +96,7 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
         result: filters.result,
         ...(filters.unitId && { membership: { unitId: filters.unitId } }),
         occurredAt: { gte: filters.from, lt: filters.to },
+        ...(filters.search && searchWhere(filters.search)),
       },
       page,
     );
@@ -131,6 +137,21 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
           : null,
     };
   }
+}
+
+/**
+ * Name or phone, from the snapshot kept with each event (the names as they were then).
+ * Names are compared without accents or case through their normalized column, phones by
+ * their digits; both columns have trigram indexes (ADR-0009).
+ */
+function searchWhere(search: string): Prisma.AccessEventWhereInput {
+  const { name, phoneDigits } = eventSearch(search);
+  return {
+    OR: [
+      { userFullNameNormalized: { contains: normalizeText(name) } },
+      ...(phoneDigits ? [{ userPhone: { contains: phoneDigits } }] : []),
+    ],
+  };
 }
 
 function toDomain(row: AccessEventRow): AccessEvent {

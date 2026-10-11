@@ -5303,6 +5303,11 @@ export interface operations {
         from?: string;
         /** @description Exclusive. */
         to?: string;
+        /**
+         * @description Name or phone of the person, or part of it. Names match ignoring accents and case
+         *     ("maria" finds "María"); phones by their digits, in any format ("0412-123-4567").
+         */
+        search?: string;
         /** @description From the previous page's `nextCursor`. */
         cursor?: string;
         limit?: number;

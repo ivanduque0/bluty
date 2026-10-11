@@ -18,7 +18,7 @@ export function ContractPicker({
   contracts,
   selectedId,
 }: {
-  pathname: '/units' | '/devices';
+  pathname: '/units' | '/devices' | '/events';
   contracts: Contract[];
   selectedId: string | undefined;
 }) {

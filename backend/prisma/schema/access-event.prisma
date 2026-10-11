@@ -28,19 +28,26 @@ model AccessEvent {
   // Snapshot of what the user saw at the time of the event, sent by the app. If the controller
   // reports first (IDs only), the backend fills these provisionally from its data and the app's
   // values replace them when the app reports. See ADR-0003.
-  snapshotFromApp  Boolean @default(false) @map("snapshot_from_app")
-  userFullName     String  @map("user_full_name")
-  userPhone        String  @map("user_phone")
+  snapshotFromApp        Boolean @default(false) @map("snapshot_from_app")
+  userFullName           String  @map("user_full_name")
+  /// user_full_name without accents, in lower case, for the CMS search (filled by the
+  /// backend on every write; see shared/domain/normalize-text.ts and ADR-0009).
+  userFullNameNormalized String  @map("user_full_name_normalized")
+  userPhone              String  @map("user_phone")
   /// Identifier of the phone that opened (ANDROID_ID / Keychain UUID), matched against user_device.
-  deviceIdentifier String  @map("device_identifier")
-  unitLabel        String  @map("unit_label")
-  contractName     String  @map("contract_name")
-  gateName         String  @map("gate_name")
+  deviceIdentifier       String  @map("device_identifier")
+  unitLabel              String  @map("unit_label")
+  contractName           String  @map("contract_name")
+  gateName               String  @map("gate_name")
 
   gate       Gate       @relation(fields: [gateId], references: [id])
   membership Membership @relation(fields: [membershipId], references: [id])
 
   @@index([gateId, occurredAt])
   @@index([membershipId, occurredAt])
+  /// Trigram index: makes "name contains …" searches fast on a large log.
+  @@index([userFullNameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "access_event_user_full_name_normalized_trgm_idx")
+  /// Same for "phone contains …": the phone is already stored in E.164, so it needs no extra column.
+  @@index([userPhone(ops: raw("gin_trgm_ops"))], type: Gin, map: "access_event_user_phone_trgm_idx")
   @@map("access_event")
 }

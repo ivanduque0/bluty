@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import type { AccessChannel } from '../../../access/domain/access-policy.js';
@@ -224,4 +225,18 @@ export class ContractEventsQueryDto extends PageQueryDto {
   @Type(() => Date)
   @IsDate()
   to?: Date;
+
+  /**
+   * Name or phone of the person, or part of it. Names match ignoring accents and case
+   * ("maria" finds "María"); phones by their digits, in any format ("0412-123-4567").
+   * @example "María"
+   */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(2)
+  @MaxLength(60)
+  search?: string;
 }

@@ -39,6 +39,7 @@
     "technical": "Technical",
     "contracts": "Contracts",
     "units": "Units",
+    "events": "Access log",
     "users": "Users",
     "devices": "Devices",
     "toggleSidebar": "Show or hide the menu"
@@ -630,6 +631,73 @@
     "errors": {
       "not_found": "This app account no longer exists.",
       "unavailable": "Couldn't complete it. Please try again."
+    }
+  },
+  "events": {
+    "title": "Access log",
+    "description": "Every attempt to open a gate: who, when, how and with what result. Times are in the contract's time zone.",
+    "pickContract": "Choose a contract",
+    "pickContractDescription": "Its access log will show up here.",
+    "noContracts": "There are no contracts yet",
+    "noContractsDescription": "Access is logged per contract. Create one first.",
+    "goToContracts": "Go to contracts",
+    "when": "Date and time",
+    "person": "Person",
+    "gate": "Gate",
+    "channel": "Channel",
+    "result": "Result",
+    "channels": {
+      "ble": "Bluetooth",
+      "remote": "Remote"
+    },
+    "results": {
+      "granted": "Granted",
+      "denied": "Denied",
+      "failed": "Failed"
+    },
+    "reasons": {
+      "membership_suspended": "Member suspended",
+      "membership_deleted": "No longer a member",
+      "membership_not_yet_valid": "Their access had not started yet",
+      "membership_expired": "Their access had expired",
+      "service_restricted": "Opening channel restricted",
+      "gate_restricted": "Gate restricted",
+      "outside_schedule": "Outside their schedule",
+      "sync_expired": "The app had not synced for too long",
+      "gate_not_in_contract": "The gate is not in this contract",
+      "invalid_channel": "Invalid channel",
+      "invalid_role": "Invalid role",
+      "invalid_schedule_mode": "Invalid schedule",
+      "ble_connection_failed": "Couldn't connect over Bluetooth",
+      "controller_rejected": "The controller rejected the command",
+      "timeout": "No answer in time"
+    },
+    "empty": "No access yet",
+    "emptyDescription": "Nothing was logged with these filters.",
+    "shown": "{count, plural, one {# entry} other {# entries}}",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load more entries. Please try again.",
+    "filters": {
+      "search": "Person",
+      "searchPlaceholder": "Name or phone…",
+      "result": "Result",
+      "results": {
+        "all": "All",
+        "granted": "Granted",
+        "denied": "Denied",
+        "failed": "Failed"
+      },
+      "gate": "Gate",
+      "allGates": "All gates",
+      "searchGate": "Search gate…",
+      "unit": "Unit",
+      "allUnits": "All units",
+      "searchUnit": "Search unit…",
+      "noMatches": "Nothing matches.",
+      "from": "From",
+      "to": "To",
+      "clear": "Clear filters"
     }
   },
   "gates": {

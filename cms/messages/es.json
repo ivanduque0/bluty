@@ -39,6 +39,7 @@
     "technical": "Técnico",
     "contracts": "Contratos",
     "units": "Unidades",
+    "events": "Accesos",
     "users": "Usuarios",
     "devices": "Dispositivos",
     "toggleSidebar": "Mostrar u ocultar el menú"
@@ -630,6 +631,73 @@
     "errors": {
       "not_found": "Esta cuenta de la app ya no existe.",
       "unavailable": "No se pudo completar. Intenta de nuevo."
+    }
+  },
+  "events": {
+    "title": "Registro de accesos",
+    "description": "Cada intento de abrir una puerta: quién, cuándo, por dónde y con qué resultado. Las horas están en la zona horaria del contrato.",
+    "pickContract": "Elige un contrato",
+    "pickContractDescription": "Su registro de accesos aparecerá aquí.",
+    "noContracts": "Todavía no hay contratos",
+    "noContractsDescription": "Los accesos se registran por contrato. Crea uno primero.",
+    "goToContracts": "Ir a contratos",
+    "when": "Fecha y hora",
+    "person": "Persona",
+    "gate": "Puerta",
+    "channel": "Vía",
+    "result": "Resultado",
+    "channels": {
+      "ble": "Bluetooth",
+      "remote": "Remota"
+    },
+    "results": {
+      "granted": "Permitido",
+      "denied": "Negado",
+      "failed": "Falló"
+    },
+    "reasons": {
+      "membership_suspended": "Miembro suspendido",
+      "membership_deleted": "Ya no era miembro",
+      "membership_not_yet_valid": "Su acceso aún no había empezado",
+      "membership_expired": "Su acceso había vencido",
+      "service_restricted": "Vía de apertura restringida",
+      "gate_restricted": "Puerta restringida",
+      "outside_schedule": "Fuera de su horario",
+      "sync_expired": "La app llevaba demasiado tiempo sin sincronizar",
+      "gate_not_in_contract": "La puerta no es de este contrato",
+      "invalid_channel": "Vía no válida",
+      "invalid_role": "Rol no válido",
+      "invalid_schedule_mode": "Horario no válido",
+      "ble_connection_failed": "No se pudo conectar por Bluetooth",
+      "controller_rejected": "El controlador rechazó la orden",
+      "timeout": "No hubo respuesta a tiempo"
+    },
+    "empty": "No hay accesos",
+    "emptyDescription": "No se registró ningún acceso con estos filtros.",
+    "shown": "{count, plural, one {# acceso} other {# accesos}}",
+    "loadMore": "Cargar más",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudieron cargar más accesos. Intenta de nuevo.",
+    "filters": {
+      "search": "Persona",
+      "searchPlaceholder": "Nombre o teléfono…",
+      "result": "Resultado",
+      "results": {
+        "all": "Todos",
+        "granted": "Permitidos",
+        "denied": "Negados",
+        "failed": "Fallidos"
+      },
+      "gate": "Puerta",
+      "allGates": "Todas las puertas",
+      "searchGate": "Buscar puerta…",
+      "unit": "Unidad",
+      "allUnits": "Todas las unidades",
+      "searchUnit": "Buscar unidad…",
+      "noMatches": "Nada coincide.",
+      "from": "Desde",
+      "to": "Hasta",
+      "clear": "Quitar filtros"
     }
   },
   "gates": {

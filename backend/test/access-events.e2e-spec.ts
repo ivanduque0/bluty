@@ -239,6 +239,45 @@ describe('Access events (e2e)', () => {
       expect(bad.body.code).toBe('INVALID_CURSOR');
     });
 
+    it('finds a person by name or by phone, however the phone is written', async () => {
+      await upload([event()]).expect(200);
+      const pedroToken = await appLogin('04129876543', 'pedro-android-id');
+      await upload(
+        [
+          event({
+            membershipId: pedroMembership,
+            snapshot: {
+              ...event().snapshot,
+              userFullName: 'Pedro Pérez',
+              userPhone: '+584129876543',
+            },
+          }),
+        ],
+        pedroToken,
+        'pedro-android-id',
+      ).expect(200);
+      const names = async (search: string) =>
+        (
+          await cms(http().get(`${contract}/events`).query({ search })).expect(
+            200,
+          )
+        ).body.items.map(
+          (e: { snapshot: { userFullName: string } }) =>
+            e.snapshot.userFullName,
+        );
+
+      // Accents and case don't matter.
+      expect(await names('gómez')).toEqual(['María Gómez']);
+      expect(await names('MARIA')).toEqual(['María Gómez']);
+      expect(await names('perez')).toEqual(['Pedro Pérez']);
+      expect(await names('0412-987')).toEqual(['Pedro Pérez']);
+      expect(await names('+58 412 1234567')).toEqual(['María Gómez']);
+      expect(await names('nobody')).toEqual([]);
+      await cms(http().get(`${contract}/events`).query({ search: 'x' })).expect(
+        400,
+      );
+    });
+
     it('shows each app user only their own history', async () => {
       await upload([event(), event()]).expect(200);
       const pedroToken = await appLogin('04129876543', 'pedro-android-id');

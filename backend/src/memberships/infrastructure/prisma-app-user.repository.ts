@@ -7,6 +7,7 @@ import {
 } from '../application/ports/app-user.repository.js';
 import { AppUserEmailTakenError } from '../domain/membership-errors.js';
 import type { AppUser } from '../domain/membership.js';
+import { normalizeText } from '../../shared/domain/normalize-text.js';
 
 export class PrismaAppUserRepository extends AppUserRepository {
   constructor(private readonly db: PrismaExecutor) {
@@ -26,7 +27,11 @@ export class PrismaAppUserRepository extends AppUserRepository {
     // Phone and email are unique. The unit is locked by the caller, so a phone race can
     // only come from another unit; the email check above covers the common case.
     try {
-      return toAppUser(await this.db.user.create({ data: user }));
+      return toAppUser(
+        await this.db.user.create({
+          data: { ...user, fullNameNormalized: normalizeText(user.fullName) },
+        }),
+      );
     } catch (error) {
       if (isUniqueViolation(error)) throw new AppUserEmailTakenError();
       throw error;

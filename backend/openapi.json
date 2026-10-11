@@ -4896,6 +4896,18 @@
             }
           },
           {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name or phone of the person, or part of it. Names match ignoring accents and case\n(\"maria\" finds \"María\"); phones by their digits, in any format (\"0412-123-4567\").",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 60,
+              "example": "María",
+              "type": "string"
+            }
+          },
+          {
             "name": "cursor",
             "required": false,
             "in": "query",

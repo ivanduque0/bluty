@@ -10,6 +10,8 @@ import {
   type PageRequest,
 } from '../ports/access-event.repository.js';
 import { ReportAppEventsUseCase } from '../use-cases/report-app-events.use-case.js';
+import { eventSearch } from '../../domain/event-search.js';
+import { normalizeText } from '../../../shared/domain/normalize-text.js';
 
 /** In-memory adapters for unit-testing access event use cases without a database. */
 
@@ -97,7 +99,8 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
       (e) =>
         this.gates.get(e.gateId) === contractId &&
         (!filters.gateId || e.gateId === filters.gateId) &&
-        (!filters.result || e.result === filters.result),
+        (!filters.result || e.result === filters.result) &&
+        (!filters.search || matchesSearch(e, filters.search)),
       page,
     );
   }
@@ -143,4 +146,13 @@ export function createAccessEventsTestKit() {
   const devices = new InMemoryUserDeviceRepository(clock);
   const report = new ReportAppEventsUseCase(events, devices, clock);
   return { clock, events, devices, report };
+}
+
+/** Same matching as the Prisma repository: name without accents contains, or phone digits contain. */
+function matchesSearch(event: AccessEvent, search: string): boolean {
+  const { name, phoneDigits } = eventSearch(search);
+  return (
+    normalizeText(event.snapshot.userFullName).includes(normalizeText(name)) ||
+    (!!phoneDigits && event.snapshot.userPhone.includes(phoneDigits))
+  );
 }
