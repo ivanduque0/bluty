@@ -42,6 +42,13 @@ export class PrismaUserDeviceRepository extends UserDeviceRepository {
       data: { releasedAt: at, releasedById },
     });
   }
+
+  async recordSync(id: string, at: Date): Promise<void> {
+    await this.db.userDevice.update({
+      where: { id },
+      data: { lastSyncAt: at },
+    });
+  }
 }
 
 function toDomain(row: UserDeviceRow): UserDevice {

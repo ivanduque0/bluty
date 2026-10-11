@@ -176,8 +176,8 @@ sequenceDiagram
     participant Act as ESP-01
 
     Note over App,API: While the phone has internet (login / background sync)
-    App->>API: GET /me/access
-    API-->>App: memberships, schedules, restrictions, contract time zone,<br/>controllers {deviceId, bleName, secret, gateIds}
+    App->>API: GET /app/sync
+    API-->>App: memberships (schedule, combined restrictions, contract time zone),<br/>controllers {id, bleName, secret, gateIds}
     App->>App: store in secure local storage, record lastSyncAt
 
     Note over App,ESP: At the gate (no internet needed)
@@ -196,6 +196,7 @@ sequenceDiagram
     API->>API: INSERT ... ON CONFLICT (id) → stored once
 ```
 
+- **Restrictions arrive already combined** (contract, unit and member levels): the rule lives only in the backend, so remote and BLE opens can't disagree. The app only evaluates the **schedule**, which depends on the time of the open. Controller secrets are only sent for buildings where the user has a membership that isn't suspended.
 - **The app makes the decision and says which gate to open**; the ESP32 only checks that the app knows its secret, through a challenge–response that never sends the secret over BLE. The `gateId` is part of the HMAC, so a captured answer can't be altered to open a different gate. Details and accepted risks: [ADR-0004](adr/0004-ble-challenge-response.md).
 - **Sync window:** if the app hasn't synced for more than **7 days**, it refuses BLE opens until it syncs again. This is how removals and suspensions reach users who stop connecting.
 - **Access log:** BLE opens are reported by the app. `online` devices also report them via MQTT; the shared `eventId` avoids duplicates ([ADR-0003](adr/0003-client-generated-event-ids.md)).

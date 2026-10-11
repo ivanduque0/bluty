@@ -123,6 +123,11 @@ export class InMemoryUserDeviceRepository extends UserDeviceRepository {
     this.rows.set(id, { ...this.rows.get(id)!, releasedAt: at, releasedById });
     return Promise.resolve();
   }
+
+  recordSync(id: string, at: Date): Promise<void> {
+    this.rows.set(id, { ...this.rows.get(id)!, lastSyncAt: at });
+    return Promise.resolve();
+  }
 }
 
 export class InMemoryAppRefreshTokenRepository extends AppRefreshTokenRepository {
