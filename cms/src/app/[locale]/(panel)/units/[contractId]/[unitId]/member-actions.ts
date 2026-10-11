@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { actionApi, endSession } from '@/lib/api/action-api';
 import type { Api } from '@/lib/api/server-api';
 import type { components } from '@/lib/api/schema';
+import type { ScheduleWindow } from '@/lib/schedule';
 
 export type MemberRole = components['schemas']['AddMemberDto']['role'];
 export type PhoneLookup = components['schemas']['PhoneLookupResponseDto'];
@@ -195,5 +196,33 @@ export async function changeMember(
     refresh();
     return undefined;
   }
+  return status === 404 ? 'not_found' : 'unavailable';
+}
+
+/**
+ * Replaces a member's schedule; null gives access at any time again. Returns an error
+ * code, or nothing when it worked.
+ */
+export async function saveSchedule(
+  ids: { contractId: string; unitId: string; membershipId: string },
+  schedule: ScheduleWindow[] | null,
+  locale: string,
+): Promise<'invalid' | 'not_found' | 'unavailable' | undefined> {
+  const api = await withApi(locale);
+  const result = await api
+    .PATCH(
+      '/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}',
+      { params: { path: ids }, body: { schedule } },
+    )
+    .catch(() => null);
+  if (!result) return 'unavailable';
+  const { status } = result.response;
+  if (status === 401) return endSession(locale);
+  if (result.response.ok) {
+    refresh();
+    return undefined;
+  }
+  // INVALID_SCHEDULE, e.g. the member became primary meanwhile.
+  if (status === 400) return 'invalid';
   return status === 404 ? 'not_found' : 'unavailable';
 }

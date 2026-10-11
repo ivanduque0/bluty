@@ -2,6 +2,7 @@
 
 import {
   BanIcon,
+  CalendarClockIcon,
   PauseCircleIcon,
   PlayCircleIcon,
   ShieldIcon,
@@ -34,6 +35,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { components } from '@/lib/api/schema';
+import { scheduledDays } from '@/lib/schedule';
 import {
   loadMemberRestrictions,
   type MemberRestrictions,
@@ -47,6 +49,7 @@ import {
   type UnitIds,
 } from './member-dialogs';
 import { MemberRestrictionsDialog } from './member-restrictions-dialog';
+import { ScheduleDialog } from './schedule-dialog';
 
 type Contract = components['schemas']['ContractResponseDto'];
 type Member = components['schemas']['MemberResponseDto'];
@@ -135,6 +138,7 @@ export function MembersSection({
                     member={member}
                     ids={ids}
                     usage={usage}
+                    timezone={contract.timezone}
                   />
                 ))}
               </TableBody>
@@ -158,16 +162,18 @@ function MemberRow({
   member,
   ids,
   usage,
+  timezone,
 }: {
   member: Member;
   ids: UnitIds;
   usage: RoleUsage;
+  timezone: string;
 }) {
   const t = useTranslations('members');
   const locale = useLocale();
-  const [dialog, setDialog] = useState<'role' | 'suspend' | 'remove' | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    'role' | 'schedule' | 'suspend' | 'remove' | null
+  >(null);
   const [reactivating, startReactivate] = useTransition();
   const [restrictions, setRestrictions] =
     useState<Promise<MemberRestrictions> | null>(null);
@@ -212,7 +218,7 @@ function MemberRow({
       <TableCell>
         {member.scheduleMode === 'always'
           ? t('accessAlways')
-          : t('accessScheduled')}
+          : t('accessScheduled', { days: scheduledDays(member.schedule) })}
       </TableCell>
       <TableCell>
         {member.suspended ? (
@@ -242,6 +248,16 @@ function MemberRow({
               icon: ShieldIcon,
               onSelect: () => setDialog('role'),
             },
+            // Primary members always have access: the API rejects a schedule for them.
+            ...(member.role === 'primary'
+              ? []
+              : [
+                  {
+                    label: t('schedule'),
+                    icon: CalendarClockIcon,
+                    onSelect: () => setDialog('schedule'),
+                  },
+                ]),
             {
               label: t('restrictions'),
               icon: BanIcon,
@@ -277,6 +293,14 @@ function MemberRow({
           current={member.role}
           usage={usage}
           open={dialog === 'role'}
+          onOpenChange={onOpenChange}
+        />
+        <ScheduleDialog
+          ids={memberIds}
+          name={name}
+          timezone={timezone}
+          schedule={member.schedule}
+          open={dialog === 'schedule'}
           onOpenChange={onOpenChange}
         />
         <MemberRestrictionsDialog

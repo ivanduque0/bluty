@@ -204,7 +204,7 @@
       "employee": "Personal de servicio de la unidad."
     },
     "accessAlways": "A toda hora",
-    "accessScheduled": "Con horario",
+    "accessScheduled": "Con horario · {days, plural, one {# día} other {# días}}",
     "active": "Activo",
     "suspended": "Suspendido",
     "suspendedBy": {
@@ -215,6 +215,7 @@
     "emptyDescription": "Agrega a las personas que viven o trabajan aquí para que puedan abrir las puertas desde la app.",
     "rowActions": "Acciones de «{name}»",
     "changeRole": "Cambiar rol",
+    "schedule": "Horario",
     "restrictions": "Restricciones y acceso",
     "suspend": "Suspender",
     "reactivate": "Reactivar",
@@ -245,7 +246,7 @@
     "form": {
       "addTitle": "Agregar miembro",
       "phoneDescription": "Busca a la persona por su teléfono: es su usuario en la app.",
-      "detailsDescription": "Elige su rol en la unidad. Tendrá acceso a toda hora.",
+      "detailsDescription": "Elige su rol en la unidad. Tendrá acceso a toda hora; luego puedes asignarle un horario.",
       "phone": "Teléfono",
       "phoneHint": "Sin código de país se toma como número venezolano.",
       "continue": "Continuar",
@@ -311,6 +312,51 @@
       "not_found": "El elemento ya no existe. Recarga la página.",
       "unavailable": "No se pudo guardar el cambio. Intenta de nuevo."
     }
+  },
+  "schedule": {
+    "title": "Horario de {name}",
+    "description": "Las horas se aplican en la zona horaria del contrato ({timezone}).",
+    "modes": {
+      "always": "A toda hora",
+      "scheduled": "Solo en estos horarios"
+    },
+    "modeDescriptions": {
+      "always": "Puede abrir cualquier día y a cualquier hora.",
+      "scheduled": "Fuera de estas franjas no puede abrir."
+    },
+    "days": {
+      "monday": "Lunes",
+      "tuesday": "Martes",
+      "wednesday": "Miércoles",
+      "thursday": "Jueves",
+      "friday": "Viernes",
+      "saturday": "Sábado",
+      "sunday": "Domingo"
+    },
+    "noAccess": "Sin acceso",
+    "from": "{day}, franja {n}: desde",
+    "to": "{day}, franja {n}: hasta",
+    "removeRange": "Quitar la franja {n} del {day}",
+    "addRange": "Franja",
+    "copyToAll": "Copiar el horario del {day} a todos los días",
+    "nextDay": "Termina al día siguiente",
+    "untilMidnight": "Hasta la medianoche",
+    "allDay": "Todo el día",
+    "problems": {
+      "empty": "Agrega al menos una franja, o elige «A toda hora».",
+      "too_many": "Hay demasiadas franjas: el máximo es 50.",
+      "incomplete": "Completa la hora de inicio y de fin de cada franja.",
+      "same_time": "Una franja no puede empezar y terminar a la misma hora (usa 00:00–00:00 para todo el día).",
+      "save": "El horario no es válido para este miembro. Si ahora es principal, siempre tiene acceso."
+    },
+    "errors": {
+      "not_found": "Este miembro ya no está en la unidad.",
+      "unavailable": "No se pudo guardar el horario. Intenta de nuevo."
+    },
+    "cancel": "Cancelar",
+    "save": "Guardar horario",
+    "saving": "Guardando…",
+    "saved": "Horario guardado."
   },
   "gates": {
     "title": "Puertas",

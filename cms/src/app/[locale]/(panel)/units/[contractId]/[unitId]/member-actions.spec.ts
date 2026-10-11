@@ -6,6 +6,7 @@ import {
   changeMember,
   changeRole,
   lookupPhone,
+  saveSchedule,
 } from './member-actions';
 
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
@@ -232,5 +233,40 @@ describe('changeMember', () => {
     apiAnswering(reply(404));
 
     await expect(changeMember('remove', ids, 'es')).resolves.toBe('not_found');
+  });
+});
+
+describe('saveSchedule', () => {
+  const windows = [
+    { dayOfWeek: 'monday' as const, start: '08:00', end: '17:00' },
+  ];
+
+  it('replaces the schedule, or clears it with null', async () => {
+    const api = apiAnswering(reply(200, { id: membershipId }));
+
+    await expect(saveSchedule(ids, windows, 'es')).resolves.toBeUndefined();
+    await saveSchedule(ids, null, 'es');
+
+    const path =
+      '/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}';
+    expect(api.PATCH).toHaveBeenNthCalledWith(1, path, {
+      params: { path: ids },
+      body: { schedule: windows },
+    });
+    expect(api.PATCH).toHaveBeenNthCalledWith(2, path, {
+      params: { path: ids },
+      body: { schedule: null },
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    [400, 'invalid'],
+    [404, 'not_found'],
+    [500, 'unavailable'],
+  ])('maps a %i to %s', async (status, error) => {
+    apiAnswering(reply(status, { code: 'INVALID_SCHEDULE' }));
+
+    await expect(saveSchedule(ids, windows, 'es')).resolves.toBe(error);
   });
 });

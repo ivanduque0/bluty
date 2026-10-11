@@ -204,7 +204,7 @@
       "employee": "The unit's household staff."
     },
     "accessAlways": "At any time",
-    "accessScheduled": "Scheduled",
+    "accessScheduled": "Scheduled · {days, plural, one {# day} other {# days}}",
     "active": "Active",
     "suspended": "Suspended",
     "suspendedBy": {
@@ -215,6 +215,7 @@
     "emptyDescription": "Add the people who live or work here so they can open the gates from the app.",
     "rowActions": "Actions for “{name}”",
     "changeRole": "Change role",
+    "schedule": "Schedule",
     "restrictions": "Restrictions and access",
     "suspend": "Suspend",
     "reactivate": "Reactivate",
@@ -245,7 +246,7 @@
     "form": {
       "addTitle": "Add member",
       "phoneDescription": "Look the person up by phone: it is their app login.",
-      "detailsDescription": "Choose their role in the unit. They will have access at any time.",
+      "detailsDescription": "Choose their role in the unit. They will have access at any time; you can give them a schedule afterwards.",
       "phone": "Phone",
       "phoneHint": "Numbers without a country code are read as Venezuelan.",
       "continue": "Continue",
@@ -311,6 +312,51 @@
       "not_found": "It no longer exists. Reload the page.",
       "unavailable": "Couldn't save the change. Please try again."
     }
+  },
+  "schedule": {
+    "title": "Schedule for {name}",
+    "description": "Times apply in the contract's time zone ({timezone}).",
+    "modes": {
+      "always": "At any time",
+      "scheduled": "Only during these hours"
+    },
+    "modeDescriptions": {
+      "always": "Can open on any day, at any time.",
+      "scheduled": "Can't open outside these ranges."
+    },
+    "days": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "noAccess": "No access",
+    "from": "{day}, range {n}: from",
+    "to": "{day}, range {n}: to",
+    "removeRange": "Remove range {n} on {day}",
+    "addRange": "Range",
+    "copyToAll": "Copy {day}'s hours to every day",
+    "nextDay": "Ends the next day",
+    "untilMidnight": "Until midnight",
+    "allDay": "All day",
+    "problems": {
+      "empty": "Add at least one range, or choose “At any time”.",
+      "too_many": "Too many ranges: the maximum is 50.",
+      "incomplete": "Fill in the start and end time of every range.",
+      "same_time": "A range can't start and end at the same time (use 00:00–00:00 for the whole day).",
+      "save": "The schedule isn't valid for this member. If they are primary now, they always have access."
+    },
+    "errors": {
+      "not_found": "This member is no longer in the unit.",
+      "unavailable": "Couldn't save the schedule. Please try again."
+    },
+    "cancel": "Cancel",
+    "save": "Save schedule",
+    "saving": "Saving…",
+    "saved": "Schedule saved."
   },
   "gates": {
     "title": "Gates",
