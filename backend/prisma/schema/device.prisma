@@ -15,7 +15,12 @@ enum DeviceConnectivity {
 model Controller {
   id              String             @id @default(uuid()) @db.Uuid
   contractId      String             @map("contract_id") @db.Uuid
-  /// Static IP on the site's local network, set in the firmware.
+  /// Shown in the CMS, e.g. "Lobby". Unique within the contract.
+  name            String
+  /// Free-form notes for technicians, e.g. where it is installed.
+  description     String?
+  /// Static IP on the site's local network, set in the firmware. Must not clash with any other
+  /// controller or actuator of the contract (the cross-table check is done by the application).
   ipAddress       String             @map("ip_address") @db.Inet
   firmwareVersion String?            @map("firmware_version")
   /// Name the controller advertises over BLE.
@@ -34,23 +39,31 @@ model Controller {
   contract  Contract             @relation(fields: [contractId], references: [id])
   actuators ControllerActuator[]
 
+  @@unique([contractId, name])
   @@unique([contractId, ipAddress])
   @@map("controller")
 }
 
-/// ESP-01 with a relay that opens one gate. Its contract is the gate's contract.
+/// ESP-01 with a relay that opens one gate.
 model Actuator {
   id              String   @id @default(uuid()) @db.Uuid
-  /// Gate this actuator opens. One actuator per gate.
-  gateId          String   @unique @map("gate_id") @db.Uuid
-  /// Static IP on the site's local network, set in the firmware.
+  /// Always the gate's contract: the foreign key is on (gate_id, contract_id), so they can't differ.
+  contractId      String   @map("contract_id") @db.Uuid
+  /// Gate this actuator opens. One actuator per gate: (gate_id, contract_id) is unique, and
+  /// contract_id is fixed by the gate.
+  gateId          String   @map("gate_id") @db.Uuid
+  /// Static IP on the site's local network, set in the firmware. Must not clash with any other
+  /// controller or actuator of the contract (the cross-table check is done by the application).
   ipAddress       String   @map("ip_address") @db.Inet
   firmwareVersion String?  @map("firmware_version")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  gate        Gate                 @relation(fields: [gateId], references: [id])
+  contract    Contract             @relation(fields: [contractId], references: [id])
+  gate        Gate                 @relation(fields: [gateId, contractId], references: [id, contractId])
   controllers ControllerActuator[]
 
+  @@unique([gateId, contractId])
+  @@unique([contractId, ipAddress])
   @@map("actuator")
 }
 

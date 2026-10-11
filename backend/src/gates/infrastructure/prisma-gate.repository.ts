@@ -20,6 +20,19 @@ export class PrismaGateRepository extends GateRepository {
     return row ? toDomain(row) : null;
   }
 
+  async lockActiveById(
+    contractId: string,
+    gateId: string,
+  ): Promise<Gate | null> {
+    await this.db
+      .$queryRaw`SELECT id FROM "gate" WHERE id = ${gateId}::uuid FOR UPDATE`;
+    return this.findActiveById(contractId, gateId);
+  }
+
+  async hasActuator(gateId: string): Promise<boolean> {
+    return (await this.db.actuator.count({ where: { gateId } })) > 0;
+  }
+
   async listActiveByContract(contractId: string): Promise<Gate[]> {
     const rows = await this.db.gate.findMany({
       where: { contractId, deletedAt: null },

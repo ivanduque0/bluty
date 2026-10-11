@@ -93,8 +93,15 @@ export class GatesController {
     );
   }
 
-  /** Soft-delete a gate; its access events are kept. Audited. */
+  /**
+   * Soft-delete a gate; its access events are kept. Audited. Fails with 409
+   * GATE_HAS_ACTUATOR while an actuator is installed on it.
+   */
   @Delete(':gateId')
+  @ApiConflictResponse({
+    type: DomainErrorResponseDto,
+    description: 'GATE_HAS_ACTUATOR',
+  })
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(
     @CurrentCmsPrincipal() actor: CmsPrincipal,

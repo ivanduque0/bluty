@@ -8,6 +8,14 @@ export class GateNotFoundError extends DomainError {
   }
 }
 
+export class GateHasActuatorError extends DomainError {
+  readonly code = 'GATE_HAS_ACTUATOR';
+
+  constructor() {
+    super('Remove the actuator installed on this gate before deleting it');
+  }
+}
+
 export class GateNameTakenError extends DomainError {
   readonly code = 'GATE_NAME_TAKEN';
 

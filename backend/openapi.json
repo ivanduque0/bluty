@@ -1062,6 +1062,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "GATE_HAS_ACTUATOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1069,7 +1079,7 @@
             "cms": []
           }
         ],
-        "summary": "Soft-delete a gate; its access events are kept. Audited.",
+        "summary": "Soft-delete a gate; its access events are kept. Audited. Fails with 409\nGATE_HAS_ACTUATOR while an actuator is installed on it.",
         "tags": [
           "Gates"
         ]

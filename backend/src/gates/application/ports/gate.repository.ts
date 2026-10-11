@@ -6,6 +6,16 @@ export abstract class GateRepository {
     contractId: string,
     gateId: string,
   ): Promise<Gate | null>;
+  /**
+   * Like findActiveById, but also locks the gate's row until the transaction ends, so
+   * deleting a gate and installing an actuator on it can't interleave.
+   */
+  abstract lockActiveById(
+    contractId: string,
+    gateId: string,
+  ): Promise<Gate | null>;
+  /** Whether an actuator (ESP-01) is installed on the gate. */
+  abstract hasActuator(gateId: string): Promise<boolean>;
   /** Ordered by name. */
   abstract listActiveByContract(contractId: string): Promise<Gate[]>;
   abstract existsActiveName(

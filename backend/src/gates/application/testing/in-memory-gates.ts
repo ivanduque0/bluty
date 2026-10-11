@@ -16,6 +16,11 @@ import {
 /** In-memory adapters for unit-testing gates use cases without a database. */
 
 export class InMemoryGateRepository extends GateRepository {
+  /** Gates with an actuator installed; tests add to it directly. */
+  readonly withActuator = new Set<string>();
+  /** Gates whose row was locked; real locking is covered by the e2e tests. */
+  readonly locked: string[] = [];
+
   constructor(
     readonly rows = new Map<string, Gate>(),
     private readonly clock = new FixedClock(),
@@ -28,6 +33,15 @@ export class InMemoryGateRepository extends GateRepository {
     return Promise.resolve(
       row && row.contractId === contractId && !row.deletedAt ? row : null,
     );
+  }
+
+  lockActiveById(contractId: string, id: string): Promise<Gate | null> {
+    this.locked.push(id);
+    return this.findActiveById(contractId, id);
+  }
+
+  hasActuator(gateId: string): Promise<boolean> {
+    return Promise.resolve(this.withActuator.has(gateId));
   }
 
   listActiveByContract(contractId: string): Promise<Gate[]> {

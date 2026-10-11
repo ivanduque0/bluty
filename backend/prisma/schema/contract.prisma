@@ -17,6 +17,7 @@ model Contract {
   units               Unit[]
   gates               Gate[]
   controllers         Controller[]
+  actuators           Actuator[]
   gateRestrictions    GateRestriction[]
   serviceRestrictions ServiceRestriction[]
 
@@ -57,6 +58,7 @@ model Gate {
   restrictions GateRestriction[]
   events       AccessEvent[]
 
+  @@unique([id, contractId])
   @@index([contractId])
   @@map("gate")
 }

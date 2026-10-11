@@ -4,6 +4,7 @@ import { ContractRepository } from '../../../contracts/application/ports/contrac
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import { Clock } from '../../../shared/application/ports/clock.js';
 import {
+  GateHasActuatorError,
   GateNameTakenError,
   GateNotFoundError,
 } from '../../domain/gate-errors.js';
@@ -115,8 +116,9 @@ export class DeleteGateUseCase {
       if (!(await tx.contracts.findActiveById(contractId))) {
         throw new ContractNotFoundError();
       }
-      const gate = await tx.gates.findActiveById(contractId, gateId);
+      const gate = await tx.gates.lockActiveById(contractId, gateId);
       if (!gate) throw new GateNotFoundError();
+      if (await tx.gates.hasActuator(gateId)) throw new GateHasActuatorError();
 
       await tx.gates.softDelete(gateId, this.clock.now());
       await tx.audit.record({

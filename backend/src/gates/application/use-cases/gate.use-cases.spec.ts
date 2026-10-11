@@ -1,6 +1,7 @@
 import type { CmsPrincipal } from '../../../cms-auth/application/ports/access-token-issuer.js';
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import {
+  GateHasActuatorError,
   GateNameTakenError,
   GateNotFoundError,
 } from '../../domain/gate-errors.js';
@@ -107,6 +108,18 @@ describe('gate use cases', () => {
       action: 'gate.delete',
       entityId: created.id,
     });
+  });
+
+  it('refuses to delete a gate with an actuator installed, locking its row first', async () => {
+    const created = await create.execute(actor, kit.contract.id, 'V1');
+    kit.gates.withActuator.add(created.id);
+
+    await expect(
+      remove.execute(actor, kit.contract.id, created.id),
+    ).rejects.toBeInstanceOf(GateHasActuatorError);
+    expect(kit.gates.locked).toEqual([created.id]);
+    expect(kit.gates.rows.get(created.id)?.deletedAt).toBeNull();
+    expect(kit.audit.entries.at(-1)?.action).toBe('gate.create');
   });
 
   it('does not find a gate through another contract', async () => {

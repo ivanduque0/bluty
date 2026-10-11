@@ -220,5 +220,27 @@ describe('Contracts, units and gates (e2e)', () => {
         { action: 'gate.create' },
       ]);
     });
+
+    it('refuses to delete a gate while an actuator is installed on it', async () => {
+      const { id } = await createContract();
+      const gate = (
+        await auth(http().post(`/cms/contracts/${id}/gates`))
+          .send({ name: 'Main gate' })
+          .expect(201)
+      ).body as { id: string };
+      const actuator = await ctx.prisma.actuator.create({
+        data: { contractId: id, gateId: gate.id, ipAddress: '192.168.1.50' },
+      });
+
+      const blocked = await auth(
+        http().delete(`/cms/contracts/${id}/gates/${gate.id}`),
+      ).expect(409);
+      expect(blocked.body.code).toBe('GATE_HAS_ACTUATOR');
+
+      await ctx.prisma.actuator.delete({ where: { id: actuator.id } });
+      await auth(http().delete(`/cms/contracts/${id}/gates/${gate.id}`)).expect(
+        204,
+      );
+    });
   });
 });

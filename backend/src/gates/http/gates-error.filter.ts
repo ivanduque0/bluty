@@ -6,6 +6,7 @@ import {
   type DomainErrorType,
 } from '../../shared/http/domain-error.filter.js';
 import {
+  GateHasActuatorError,
   GateNameTakenError,
   GateNotFoundError,
 } from '../domain/gate-errors.js';
@@ -16,5 +17,6 @@ export class GatesErrorFilter extends DomainErrorFilter {
     [ContractNotFoundError, HttpStatus.NOT_FOUND],
     [GateNotFoundError, HttpStatus.NOT_FOUND],
     [GateNameTakenError, HttpStatus.CONFLICT],
+    [GateHasActuatorError, HttpStatus.CONFLICT],
   ]);
 }
