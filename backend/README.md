@@ -94,6 +94,9 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `CMS_JWT_SECRET` | Secret for CMS access tokens (32+ chars) | — |
 | `CMS_ACCESS_TOKEN_TTL_SECONDS` | CMS access token lifetime | `900` |
 | `CMS_REFRESH_TOKEN_TTL_DAYS` | CMS refresh token lifetime | `30` |
+| `APP_JWT_SECRET` | Secret for app access tokens (32+ chars), different from `CMS_JWT_SECRET` | — |
+| `APP_ACCESS_TOKEN_TTL_SECONDS` | App access token lifetime | `900` |
+| `APP_REFRESH_TOKEN_TTL_DAYS` | Days without opening the app before having to log in again (each refresh restarts the count) | `90` |
 | `DEVICE_SECRETS_KEY` | AES-256 key that encrypts device secrets at rest: 32 random bytes as base64url (see `.env.example`). Changing it makes stored secrets unreadable | — |
 
 ## API
@@ -109,6 +112,24 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `GET` | `/cms/users` | CMS | List CMS users |
 | `POST` | `/cms/users` | `super_admin` | Create a CMS user (audited) |
 | `DELETE` | `/cms/users/:id` | `super_admin` | Soft-delete a CMS user and revoke its sessions (audited) |
+
+### App authentication
+
+Phone number + device, no password ([ADR-0007](../docs/adr/0007-device-bound-app-login.md)).
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `POST` | `/app/auth/login` | — | Phone + device identifier → access token + refresh token. Binds the device on first login. Rate-limited |
+| `POST` | `/app/auth/refresh` | — | Rotates the refresh token and extends the session. Requires the device identifier. Rate-limited |
+| `POST` | `/app/auth/logout` | — | Revokes a refresh token (the device stays bound) |
+| `GET` | `/app/me` | App | User, device and memberships (suspended ones included) |
+| `GET` | `/cms/app-users/:userId/devices` | CMS | Devices the user has been bound to, newest first |
+| `POST` | `/cms/app-users/:userId/devices/release` | CMS | Release the current device: its sessions end at once (audited) |
+
+- Login from another phone fails with `409 DEVICE_MISMATCH` until the CMS releases the current one. Concurrent first logins are serialised with a lock on the user's row, so only one phone gets bound.
+- Members with every membership removed (or unknown numbers) get `401 NOT_REGISTERED`. Suspended members can log in; the app tells them when they try to open.
+- App and CMS tokens use different secrets and audiences: neither works on the other's endpoints. App requests also check the device is still bound, so a release takes effect immediately.
+- The device identifier is compared on the server and never returned, not even to the CMS.
 
 ### Contracts, units and gates
 
@@ -188,6 +209,7 @@ src/
 │   ├── http/                    # controller, DTOs, guards, error filter
 │   └── cms-auth.module.ts
 ├── cms-users/               # CMS user accounts (same layout); depends on cms-auth
+├── app-auth/                # app login bound to one phone, app sessions, device release from the CMS
 │   └── cli/                     # create-super-admin command
 ├── contracts/               # contracts and member limits
 ├── units/                   # units of a contract; depends on contracts
@@ -199,7 +221,7 @@ src/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health
 ├── shared/                  # cross-feature kernel
-│   ├── domain/                  # DomainError, email normalisation
+│   ├── domain/                  # DomainError, email and phone normalisation, refresh token rules
 │   ├── application/ports/       # Clock, AuditTrail, SecretCipher
 │   ├── infrastructure/          # PrismaService, SystemClock, PrismaAuditTrail, AesGcmSecretCipher
 │   ├── config/                  # environment validation

@@ -51,6 +51,22 @@ export class EnvironmentVariables {
   @Min(1)
   CMS_REFRESH_TOKEN_TTL_DAYS = 30;
 
+  /** HMAC secret for app access tokens. Must differ from CMS_JWT_SECRET. */
+  @IsString()
+  @MinLength(32)
+  APP_JWT_SECRET: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(60)
+  APP_ACCESS_TOKEN_TTL_SECONDS = 900;
+
+  /** Each refresh starts a new window, so only users inactive for this long must log in again. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  APP_REFRESH_TOKEN_TTL_DAYS = 90;
+
   /**
    * AES-256 key that encrypts device secrets and controller–actuator keys at rest: 32 random
    * bytes as base64url. Changing it makes the stored secrets unreadable.

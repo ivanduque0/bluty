@@ -10,6 +10,9 @@ import type { Request, Response } from 'express';
 /** Name of the security scheme for CMS access tokens, used by @ApiBearerAuth. */
 export const CMS_BEARER_AUTH = 'cms';
 
+/** Name of the security scheme for app access tokens. */
+export const APP_BEARER_AUTH = 'app';
+
 /** Builds the OpenAPI document from the controllers and DTOs (enriched by the @nestjs/swagger CLI plugin). */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
@@ -27,6 +30,15 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
         description: 'CMS access token from POST /cms/auth/login (15 minutes).',
       },
       CMS_BEARER_AUTH,
+    )
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'App access token from POST /app/auth/login (15 minutes).',
+      },
+      APP_BEARER_AUTH,
     )
     .build();
 

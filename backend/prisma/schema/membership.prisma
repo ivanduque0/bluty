@@ -57,12 +57,34 @@ model UserDevice {
   /// CMS user who released the device.
   releasedById     String?        @map("released_by_id") @db.Uuid
 
-  user       User     @relation(fields: [userId], references: [id])
-  releasedBy CmsUser? @relation(fields: [releasedById], references: [id])
+  user          User              @relation(fields: [userId], references: [id])
+  releasedBy    CmsUser?          @relation(fields: [releasedById], references: [id])
+  refreshTokens AppRefreshToken[]
 
   @@index([userId])
   @@index([deviceIdentifier])
   @@map("user_device")
+}
+
+/// Refresh tokens for app sessions, bound to the device they were issued to: releasing the
+/// device ends its sessions. Same scheme as CmsRefreshToken: the client holds "<id>.<secret>",
+/// only a SHA-256 hash of the secret is stored, and tokens are rotated on every use (each
+/// rotation starts a new expiry window, so active users never have to log in again).
+model AppRefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userDeviceId String    @map("user_device_id") @db.Uuid
+  tokenHash    String    @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  /// Set when the token is rotated, used for logout, or revoked (reuse detection, device release).
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+  /// Token that replaced this one on rotation.
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+
+  userDevice UserDevice @relation(fields: [userDeviceId], references: [id], onDelete: Cascade)
+
+  @@index([userDeviceId])
+  @@map("app_refresh_token")
 }
 
 model Membership {

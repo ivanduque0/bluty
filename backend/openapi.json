@@ -3266,6 +3266,295 @@
           "Actuators"
         ]
       }
+    },
+    "/app/auth/login": {
+      "post": {
+        "operationId": "AppAuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSessionTokensDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or INVALID_PHONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_REGISTERED: the number has no access to any building",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DEVICE_MISMATCH: the number is bound to another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Log in with a phone number from this device (ADR-0007). The first login binds the\ndevice; later logins only work from it until a CMS user releases it.",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/app/auth/refresh": {
+      "post": {
+        "operationId": "AppAuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSessionTokensDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_REFRESH_TOKEN or NOT_REGISTERED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DEVICE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Exchange a refresh token for a new session, extending it. The token is rotated:\nreusing an old one ends every session of the device. A different device identifier\nmeans the app must log out and wipe its data.",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/app/auth/logout": {
+      "post": {
+        "operationId": "AppAuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppLogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a refresh token. Always succeeds. The device stays bound to the account.",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/app/me": {
+      "get": {
+        "operationId": "AppAuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppProfileDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token, or the device was released"
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "The logged-in user, this device and their memberships (suspended ones included).",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/cms/app-users/{userId}/devices": {
+      "get": {
+        "operationId": "AppUserDevicesController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserDeviceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "APP_USER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Current and previous devices of an app user, newest first.",
+        "tags": [
+          "App user devices"
+        ]
+      }
+    },
+    "/cms/app-users/{userId}/devices/release": {
+      "post": {
+        "operationId": "AppUserDevicesController_release",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "APP_USER_NOT_FOUND or NO_ACTIVE_DEVICE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Release the user's current device, e.g. when they change phones. Its sessions end\nimmediately and the next login binds the new phone. Audited.",
+        "tags": [
+          "App user devices"
+        ]
+      }
     }
   },
   "info": {
@@ -3283,6 +3572,12 @@
         "bearerFormat": "JWT",
         "type": "http",
         "description": "CMS access token from POST /cms/auth/login (15 minutes)."
+      },
+      "app": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "App access token from POST /app/auth/login (15 minutes)."
       }
     },
     "schemas": {
@@ -4482,6 +4777,308 @@
         },
         "required": [
           "ipAddress"
+        ]
+      },
+      "AppLoginDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "Numbers without a country code are read as Venezuelan.",
+            "example": "0412-123-4567",
+            "maxLength": 30
+          },
+          "deviceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown in the CMS so staff can recognise the phone.",
+            "example": "iPhone 15 de María",
+            "maxLength": 100
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "description": "`ANDROID_ID` on Android; an app-generated UUID stored in the Keychain on iOS.",
+            "example": "9774d56d682e549c",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "phone",
+          "platform",
+          "deviceIdentifier"
+        ]
+      },
+      "AppSessionTokensDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT to send as `Authorization: Bearer <token>`."
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Seconds until the access token expires.",
+            "example": 900
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque \"<id>.<secret>\" token for POST /app/auth/refresh. Rotated on every use, which\nalso extends the session: reusing an old one ends every session of the device.",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "refreshToken"
+        ]
+      },
+      "AppRefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token from the last login or refresh. Single use.",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM",
+            "maxLength": 100
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "description": "`ANDROID_ID` on Android; an app-generated UUID stored in the Keychain on iOS.",
+            "example": "9774d56d682e549c",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "refreshToken",
+          "deviceIdentifier"
+        ]
+      },
+      "AppLogoutDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "AppProfileUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "8a6c4e2f-1b3d-4f5a-9c7e-0d2b4f6a8c1e"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "María Gómez"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+584121234567"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": "maria@example.com"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "phone",
+          "email"
+        ]
+      },
+      "AppProfileDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9e1b3d"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "iPhone 15 de María"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "boundAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "platform",
+          "boundAt"
+        ]
+      },
+      "AppMembershipUnitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "9b2c4d6e-8f0a-4b1c-9d3e-5f7a9b1c3d5e"
+          },
+          "label": {
+            "type": "string",
+            "example": "Apt 4B"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "AppMembershipContractDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "name": {
+            "type": "string",
+            "example": "Torres del Parque"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "America/Caracas"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "timezone"
+        ]
+      },
+      "AppMembershipDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1d3f5b7a-9c2e-4d6f-8a1b-3c5e7f9a2b4d"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "employee"
+            ]
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "The member can use the app; opening shows that their access is suspended."
+          },
+          "unit": {
+            "$ref": "#/components/schemas/AppMembershipUnitDto"
+          },
+          "contract": {
+            "$ref": "#/components/schemas/AppMembershipContractDto"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "suspended",
+          "unit",
+          "contract"
+        ]
+      },
+      "AppProfileDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AppProfileUserDto"
+          },
+          "device": {
+            "$ref": "#/components/schemas/AppProfileDeviceDto"
+          },
+          "memberships": {
+            "description": "Ordered by building name, then unit label.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppMembershipDto"
+            }
+          }
+        },
+        "required": [
+          "user",
+          "device",
+          "memberships"
+        ]
+      },
+      "UserDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9e1b3d"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "iPhone 15 de María"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "boundAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSyncAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Last time the app synced from this device."
+          },
+          "releasedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null while this is the user's active device."
+          },
+          "releasedById": {
+            "type": "string",
+            "nullable": true,
+            "description": "CMS user who released it."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "platform",
+          "boundAt",
+          "lastSyncAt",
+          "releasedAt",
+          "releasedById"
         ]
       }
     }

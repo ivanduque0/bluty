@@ -36,6 +36,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://bluty:bluty@localhost:5432/bluty_test?schema=public
       CMS_JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      APP_JWT_SECRET: 6YgT2SqzkkH5CpL1A1yVKSuZjcgNA4iAsVdVRr0mpIN5XZkf5Pg50gHFVbqzhhtN
       DEVICE_SECRETS_KEY: 9xEMnyP0d9CjkOcLjAzBlTGeHkOLDLDnJ_sZMrCo-xU
 
     steps:
