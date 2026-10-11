@@ -1,11 +1,13 @@
-# Full stack, production-like: PostgreSQL + migrations + the compiled API in a
-# non-root image.
+# Full stack, production-like: PostgreSQL + migrations + the compiled API and CMS in
+# non-root images.
 #   docker compose up -d --build        → API on http://localhost:3000 (docs at /docs)
+#                                         CMS on http://localhost:3001
 # For development with reload on save and debugging, use docker-compose.local.yaml.
 #
 # Each service reads its own env file (copy the .example next to it first):
 #   postgres       → docker/postgres/.env
 #   migrate, api   → backend/.env
+#   cms            → cms/.env
 name: bluty
 
 services:
@@ -47,6 +49,19 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  cms:
+    image: bluty-cms:latest
+    build:
+      context: ./cms
+      target: runtime
+    env_file: cms/.env
+    ports:
+      - '3001:3001'
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

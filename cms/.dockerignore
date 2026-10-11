@@ -1,0 +1,12 @@
+# Installed and generated inside the image
+node_modules
+.next
+*.tsbuildinfo
+next-env.d.ts
+
+# Local-only files (configuration is injected at run time with env_file)
+.env
+.env.*
+!.env.example
+coverage
+.DS_Store

@@ -8,5 +8,11 @@ export default {
     // Types depend on other files, so the whole backend project is checked once.
     'npm --prefix backend run typecheck',
   ],
+  'cms/**/*.{ts,tsx}': (files) => [
+    `prettier --write ${quote(files)}`,
+    // ESLint and types need the whole CMS project, so they run once.
+    'npm --prefix cms run lint',
+    'npm --prefix cms run typecheck',
+  ],
   '*.{js,json,yml,yaml}': (files) => `prettier --write ${quote(files)}`,
 };

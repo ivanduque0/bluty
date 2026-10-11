@@ -1,0 +1,126 @@
+{
+  "common": {
+    "appName": "Bluty",
+    "tagline": "Control de acceso",
+    "loadFailed": "No se pudo cargar la información. Intenta de nuevo.",
+    "language": "Idioma",
+    "languages": {
+      "es": "Español",
+      "en": "English"
+    }
+  },
+  "auth": {
+    "title": "Bienvenido de nuevo",
+    "subtitle": "Ingresa con tu cuenta de administración.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "logout": "Cerrar sesión",
+    "errors": {
+      "invalid_credentials": "Correo o contraseña incorrectos.",
+      "too_many_attempts": "Demasiados intentos. Espera un minuto e intenta de nuevo.",
+      "unavailable": "No se pudo conectar con el servidor. Intenta de nuevo."
+    },
+    "brandHeadline": "El acceso a tus edificios, bajo control.",
+    "brandText": "Gestiona edificios, unidades, residentes y dispositivos desde un solo lugar.",
+    "features": {
+      "offline": "Apertura por Bluetooth aun sin internet",
+      "schedules": "Horarios y restricciones por persona",
+      "log": "Registro completo de cada acceso"
+    }
+  },
+  "roles": {
+    "super_admin": "Superadministrador",
+    "staff": "Personal"
+  },
+  "nav": {
+    "section": "Administración",
+    "contracts": "Contratos",
+    "toggleSidebar": "Mostrar u ocultar el menú"
+  },
+  "contracts": {
+    "title": "Contratos",
+    "description": "Cada contrato es un edificio o conjunto: agrupa sus unidades, puertas, miembros y dispositivos.",
+    "name": "Nombre",
+    "timezone": "Zona horaria",
+    "limits": "Límite por unidad",
+    "noAddress": "Sin dirección",
+    "empty": "Todavía no hay contratos.",
+    "search": "Buscar por nombre o dirección…",
+    "noResults": "Ningún contrato coincide con «{query}».",
+    "emptyDescription": "Crea el primer contrato para empezar a registrar sus unidades, puertas y residentes.",
+    "count": "{count, plural, one {# contrato} other {# contratos}}",
+    "roles": {
+      "primary": "{count} principales",
+      "secondary": "{count} secundarios",
+      "employee": "{count} empleados"
+    },
+    "new": "Nuevo contrato",
+    "form": {
+      "createTitle": "Nuevo contrato",
+      "createDescription": "Los datos del edificio o conjunto. Puedes cambiarlos después.",
+      "editTitle": "Editar contrato",
+      "editDescription": "Los cambios quedan registrados en la auditoría.",
+      "name": "Nombre",
+      "namePlaceholder": "Torres del Parque",
+      "address": "Dirección",
+      "optional": "(opcional)",
+      "addressPlaceholder": "Av. Principal de Las Mercedes, Caracas",
+      "timezone": "Zona horaria",
+      "timezoneDescription": "Los horarios de acceso se evalúan en esta zona.",
+      "timezoneSearch": "Buscar ciudad, región o UTC…",
+      "timezoneNoResults": "Ninguna zona horaria coincide.",
+      "limits": "Miembros máximos por unidad",
+      "limitsDescription": "Bajar un límite no saca a nadie; solo impide agregar más mientras la unidad esté en el límite.",
+      "primary": "Principales",
+      "secondary": "Secundarios",
+      "employee": "Empleados",
+      "cancel": "Cancelar",
+      "create": "Crear contrato",
+      "creating": "Creando…",
+      "save": "Guardar cambios",
+      "saving": "Guardando…",
+      "created": "Contrato creado.",
+      "saved": "Cambios guardados.",
+      "errors": {
+        "name": "El nombre debe tener entre 2 y 120 caracteres.",
+        "address": "La dirección admite hasta 200 caracteres.",
+        "timezone": "Elige una zona horaria de la lista, por ejemplo America/Caracas.",
+        "limit": "Cada límite debe ser un número entero entre 0 y 100.",
+        "not_found": "Este contrato ya no existe.",
+        "unavailable": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "detail": {
+      "edit": "Editar",
+      "details": "Datos generales",
+      "address": "Dirección",
+      "createdAt": "Creado",
+      "updatedAt": "Última modificación",
+      "limitsDescription": "Cuántos miembros de cada tipo puede tener cada unidad.",
+      "notFoundTitle": "Contrato no encontrado",
+      "notFoundDescription": "No existe o fue eliminado.",
+      "back": "Volver a contratos"
+    },
+    "delete": {
+      "button": "Eliminar",
+      "title": "¿Eliminar «{name}»?",
+      "description": "Sus unidades y puertas dejarán de estar disponibles y nadie podrá abrir con este contrato. La eliminación queda registrada en la auditoría.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar contrato",
+      "deleting": "Eliminando…",
+      "done": "«{name}» fue eliminado.",
+      "not_found": "Este contrato ya no existe.",
+      "unavailable": "No se pudo eliminar. Intenta de nuevo."
+    },
+    "actions": "Acciones",
+    "rowActions": "Acciones de «{name}»"
+  },
+  "theme": {
+    "label": "Tema",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema"
+  }
+}

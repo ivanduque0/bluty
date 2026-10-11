@@ -1,0 +1,126 @@
+{
+  "common": {
+    "appName": "Bluty",
+    "tagline": "Access control",
+    "loadFailed": "Couldn't load the information. Please try again.",
+    "language": "Language",
+    "languages": {
+      "es": "Español",
+      "en": "English"
+    }
+  },
+  "auth": {
+    "title": "Welcome back",
+    "subtitle": "Sign in with your administration account.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Log in",
+    "submitting": "Logging in…",
+    "logout": "Log out",
+    "errors": {
+      "invalid_credentials": "Wrong email or password.",
+      "too_many_attempts": "Too many attempts. Wait a minute and try again.",
+      "unavailable": "Couldn't reach the server. Please try again."
+    },
+    "brandHeadline": "Access to your buildings, under control.",
+    "brandText": "Manage buildings, units, residents and devices in one place.",
+    "features": {
+      "offline": "Bluetooth opening, even without internet",
+      "schedules": "Schedules and restrictions per person",
+      "log": "A complete log of every access"
+    }
+  },
+  "roles": {
+    "super_admin": "Super admin",
+    "staff": "Staff"
+  },
+  "nav": {
+    "section": "Administration",
+    "contracts": "Contracts",
+    "toggleSidebar": "Show or hide the menu"
+  },
+  "contracts": {
+    "title": "Contracts",
+    "description": "Each contract is a building or complex: it groups its units, gates, members and devices.",
+    "name": "Name",
+    "timezone": "Time zone",
+    "limits": "Limit per unit",
+    "noAddress": "No address",
+    "empty": "There are no contracts yet.",
+    "search": "Search by name or address…",
+    "noResults": "No contract matches “{query}”.",
+    "emptyDescription": "Create the first contract to start adding its units, gates and residents.",
+    "count": "{count, plural, one {# contract} other {# contracts}}",
+    "roles": {
+      "primary": "{count} primary",
+      "secondary": "{count} secondary",
+      "employee": "{count} employees"
+    },
+    "new": "New contract",
+    "form": {
+      "createTitle": "New contract",
+      "createDescription": "The building or complex details. You can change them later.",
+      "editTitle": "Edit contract",
+      "editDescription": "Changes are recorded in the audit log.",
+      "name": "Name",
+      "namePlaceholder": "Park Towers",
+      "address": "Address",
+      "optional": "(optional)",
+      "addressPlaceholder": "1 Main Street, Dublin",
+      "timezone": "Time zone",
+      "timezoneDescription": "Access schedules are evaluated in this time zone.",
+      "timezoneSearch": "Search city, region or UTC…",
+      "timezoneNoResults": "No time zone matches.",
+      "limits": "Maximum members per unit",
+      "limitsDescription": "Lowering a limit removes no one; it only blocks new members while a unit is at the limit.",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "employee": "Employees",
+      "cancel": "Cancel",
+      "create": "Create contract",
+      "creating": "Creating…",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "created": "Contract created.",
+      "saved": "Changes saved.",
+      "errors": {
+        "name": "The name must be 2 to 120 characters long.",
+        "address": "The address can be up to 200 characters long.",
+        "timezone": "Pick a time zone from the list, for example Europe/Dublin.",
+        "limit": "Each limit must be a whole number from 0 to 100.",
+        "not_found": "This contract no longer exists.",
+        "unavailable": "Couldn't save. Please try again."
+      }
+    },
+    "detail": {
+      "edit": "Edit",
+      "details": "Details",
+      "address": "Address",
+      "createdAt": "Created",
+      "updatedAt": "Last modified",
+      "limitsDescription": "How many members of each type every unit can have.",
+      "notFoundTitle": "Contract not found",
+      "notFoundDescription": "It doesn't exist or was deleted.",
+      "back": "Back to contracts"
+    },
+    "delete": {
+      "button": "Delete",
+      "title": "Delete “{name}”?",
+      "description": "Its units and gates will no longer be available and no one will be able to open with this contract. The deletion is recorded in the audit log.",
+      "cancel": "Cancel",
+      "confirm": "Delete contract",
+      "deleting": "Deleting…",
+      "done": "“{name}” was deleted.",
+      "not_found": "This contract no longer exists.",
+      "unavailable": "Couldn't delete. Please try again."
+    },
+    "actions": "Actions",
+    "rowActions": "Actions for “{name}”"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  }
+}

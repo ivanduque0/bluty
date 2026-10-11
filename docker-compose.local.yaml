@@ -1,11 +1,13 @@
-# Development: PostgreSQL + migrations + the API running from the source code,
-# with reload on save and a debugger on port 9229.
+# Development: PostgreSQL + migrations + the API and the CMS running from the source
+# code, with reload on save and a debugger for the API on port 9229.
 #   docker compose -f docker-compose.local.yaml up --build
+#     → API on http://localhost:3000, CMS on http://localhost:3001
 # Debug from VS Code with the "Attach to API (Docker)" launch configuration.
 #
 # Each service reads its own env file (copy the .example next to it first):
 #   postgres       → docker/postgres/.env
 #   migrate, api   → backend/.env
+#   cms            → cms/.env
 name: bluty
 
 services:
@@ -57,6 +59,23 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  cms:
+    image: bluty-cms-dev:latest
+    build:
+      context: ./cms
+      target: dev
+    env_file: cms/.env
+    ports:
+      - '3001:3001'
+    volumes:
+      # Source code from the host: edits are picked up by the dev server.
+      - ./cms:/app
+      # Keep the container's own node_modules and build cache instead of the host's.
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - api
 
 volumes:
   postgres-data:
