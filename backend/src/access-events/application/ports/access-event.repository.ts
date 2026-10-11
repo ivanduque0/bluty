@@ -1,0 +1,65 @@
+import type {
+  AccessEvent,
+  AccessResult,
+  ReportedEvent,
+} from '../../domain/access-event.js';
+import type { EventCursor } from '../../domain/event-cursor.js';
+
+/** A BLE attempt from the app, validated, with the device identifier taken from the server. */
+export interface NewAppEvent extends ReportedEvent {
+  deviceIdentifier: string;
+}
+
+/**
+ * - stored: first report of this event.
+ * - duplicate: already known (from the app or the controller); the app's snapshot texts
+ *   were applied and every other field kept (ADR-0003).
+ * - conflict: the id exists for another member or gate; nothing was changed.
+ */
+export type IngestOutcome =
+  | { status: 'stored' }
+  | { status: 'duplicate'; storedOccurredAt: Date }
+  | { status: 'conflict' };
+
+export interface EventFilters {
+  gateId?: string;
+  unitId?: string;
+  membershipId?: string;
+  result?: AccessResult;
+  /** Inclusive. */
+  from?: Date;
+  /** Exclusive. */
+  to?: Date;
+}
+
+export interface PageRequest {
+  cursor: EventCursor | null;
+  limit: number;
+}
+
+export interface EventPage {
+  /** Newest first. */
+  items: AccessEvent[];
+  /** Null on the last page. */
+  nextCursor: EventCursor | null;
+}
+
+export abstract class AccessEventRepository {
+  /** The user's memberships among these ids, deleted ones included (events can arrive late). */
+  abstract findMembershipsOfUser(
+    userId: string,
+    membershipIds: string[],
+  ): Promise<{ id: string; contractId: string }[]>;
+  /** Gates among these ids, deleted ones included. */
+  abstract findGates(
+    gateIds: string[],
+  ): Promise<{ id: string; contractId: string }[]>;
+  /** Insert-or-merge in a single statement, so concurrent reports can't duplicate an event. */
+  abstract ingestFromApp(event: NewAppEvent): Promise<IngestOutcome>;
+  abstract listForContract(
+    contractId: string,
+    filters: EventFilters,
+    page: PageRequest,
+  ): Promise<EventPage>;
+  abstract listForUser(userId: string, page: PageRequest): Promise<EventPage>;
+}

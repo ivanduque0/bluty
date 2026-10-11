@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AppPrincipal } from '../../../app-auth/application/ports/app-access-token-issuer.js';
 import { UserDeviceRepository } from '../../../app-auth/application/ports/user-device.repository.js';
-import { DeviceMismatchError } from '../../../app-auth/domain/app-auth-errors.js';
+import { requireBoundDevice } from '../../../app-auth/application/bound-device.js';
 import { RestrictionRepository } from '../../../restrictions/application/ports/restriction.repository.js';
 import {
   effectiveAccess,
@@ -62,10 +62,7 @@ export class GetSyncDataUseCase {
     principal: AppPrincipal,
     deviceIdentifier: string,
   ): Promise<SyncData> {
-    const device = await this.devices.findById(principal.deviceId);
-    if (!device || device.deviceIdentifier !== deviceIdentifier) {
-      throw new DeviceMismatchError();
-    }
+    await requireBoundDevice(this.devices, principal, deviceIdentifier);
 
     const memberships = await this.readModel.listMemberships(principal.userId);
     const contractIds = [...new Set(memberships.map((m) => m.contract.id))];

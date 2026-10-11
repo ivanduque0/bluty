@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { AccessEventsModule } from './access-events/access-events.module.js';
 import { AppAuthModule } from './app-auth/app-auth.module.js';
 import { AppSyncModule } from './app-sync/app-sync.module.js';
 import { CmsAuthModule } from './cms-auth/cms-auth.module.js';
@@ -33,6 +34,7 @@ import { UnitsModule } from './units/units.module.js';
     DevicesModule,
     AppAuthModule,
     AppSyncModule,
+    AccessEventsModule,
   ],
   controllers: [HealthController],
 })

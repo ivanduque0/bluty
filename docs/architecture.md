@@ -192,7 +192,7 @@ sequenceDiagram
     App->>App: store event {eventId, gateId, occurredAt} in local queue
 
     Note over App,API: Later, when the phone is back online
-    App->>API: POST /events/batch [events]
+    App->>API: POST /app/events/batch [events]
     API->>API: INSERT ... ON CONFLICT (id) → stored once
 ```
 

@@ -4656,6 +4656,273 @@
           "App: sync"
         ]
       }
+    },
+    "/app/events/batch": {
+      "post": {
+        "operationId": "AppEventsController_batch",
+        "parameters": [
+          {
+            "name": "X-Device-Identifier",
+            "in": "header",
+            "description": "Same value sent on login (ADR-0007).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportEventsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEventsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or missing X-Device-Identifier header"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "409": {
+            "description": "DEVICE_MISMATCH: log out and wipe local data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Upload BLE attempts queued while offline, up to 100 at a time. Safe to retry: each\nevent is stored once (ADR-0003). Each gets its own result; remove every event from the\nqueue whatever its status.",
+        "tags": [
+          "App: access events"
+        ]
+      }
+    },
+    "/app/events": {
+      "get": {
+        "operationId": "AppEventsController_history",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "From the previous page's `nextCursor`.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_CURSOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "The user's own access history, newest first.",
+        "tags": [
+          "App: access events"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/events": {
+      "get": {
+        "operationId": "CmsEventsController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "result",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "granted",
+                "denied",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "gateId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive.",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-10-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive.",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-11-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "From the previous page's `nextCursor`.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filters, or INVALID_CURSOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "The building's access log, newest first, with optional filters.",
+        "tags": [
+          "Access events"
+        ]
+      }
     }
   },
   "info": {
@@ -6386,6 +6653,256 @@
           "controllers",
           "syncedAt",
           "validityDays"
+        ]
+      },
+      "EventSnapshotDto": {
+        "type": "object",
+        "properties": {
+          "userFullName": {
+            "type": "string",
+            "example": "María Gómez",
+            "maxLength": 120
+          },
+          "userPhone": {
+            "type": "string",
+            "example": "+584121234567",
+            "maxLength": 32
+          },
+          "unitLabel": {
+            "type": "string",
+            "example": "Apt 4B",
+            "maxLength": 60
+          },
+          "contractName": {
+            "type": "string",
+            "example": "Torres del Parque",
+            "maxLength": 120
+          },
+          "gateName": {
+            "type": "string",
+            "example": "Main gate",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "userFullName",
+          "userPhone",
+          "unitLabel",
+          "contractName",
+          "gateName"
+        ]
+      },
+      "ReportedEventDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "enum": [
+              "granted",
+              "denied",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Required for `denied` (membership_suspended, service_restricted, gate_restricted,\noutside_schedule, sync_expired) and `failed` (ble_connection_failed,\ncontroller_rejected, timeout). Null for `granted`.",
+            "enum": [
+              "membership_suspended",
+              "service_restricted",
+              "gate_restricted",
+              "outside_schedule",
+              "sync_expired",
+              "ble_connection_failed",
+              "controller_rejected",
+              "timeout"
+            ],
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string",
+            "description": "UUID v4 generated by the app before the attempt, also sent to the controller (ADR-0003).",
+            "example": "6f1d2c3b-4a5e-4f60-8172-9a0b1c2d3e4f",
+            "format": "uuid"
+          },
+          "gateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Phone clock at the moment of the attempt. Up to 5 minutes ahead and 30 days old."
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/EventSnapshotDto"
+          }
+        },
+        "required": [
+          "result",
+          "eventId",
+          "gateId",
+          "membershipId",
+          "occurredAt",
+          "snapshot"
+        ]
+      },
+      "ReportEventsDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportedEventDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "EventReportResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "stored or duplicate: done. rejected: will never be accepted. Remove all three from the queue.",
+            "enum": [
+              "stored",
+              "duplicate",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "membership_not_found",
+              "gate_not_in_contract",
+              "invalid_reason",
+              "occurred_in_future",
+              "too_old",
+              "event_id_conflict"
+            ],
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "eventId"
+        ]
+      },
+      "ReportEventsResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "One per event, in the order they were sent.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventReportResultDto"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "AccessEventDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "enum": [
+              "remote",
+              "ble"
+            ],
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "granted",
+              "denied",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "gateId": {
+            "type": "string"
+          },
+          "membershipId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "example": "outside_schedule"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it happened (phone clock)."
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the backend got the first report."
+          },
+          "reportedByApp": {
+            "type": "boolean"
+          },
+          "reportedByDevice": {
+            "type": "boolean"
+          },
+          "snapshotFromApp": {
+            "type": "boolean",
+            "description": "False while only the controller reported it: names were filled in by the backend."
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/EventSnapshotDto"
+          }
+        },
+        "required": [
+          "channel",
+          "result",
+          "id",
+          "gateId",
+          "membershipId",
+          "reason",
+          "occurredAt",
+          "receivedAt",
+          "reportedByApp",
+          "reportedByDevice",
+          "snapshotFromApp",
+          "snapshot"
+        ]
+      },
+      "EventPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessEventDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page; null on the last one."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       }
     }

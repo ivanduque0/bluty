@@ -1,0 +1,112 @@
+import type {
+  AccessChannel,
+  DenyReason,
+} from '../../access/domain/access-policy.js';
+
+export const ACCESS_RESULTS = ['granted', 'denied', 'failed'] as const;
+export type AccessResult = (typeof ACCESS_RESULTS)[number];
+
+/** Why the app refused a BLE open: the checks it runs on synced data, plus an expired sync. */
+export const APP_DENY_REASONS = [
+  'membership_suspended',
+  'service_restricted',
+  'gate_restricted',
+  'outside_schedule',
+  'sync_expired',
+] as const satisfies readonly (DenyReason | 'sync_expired')[];
+export type AppDenyReason = (typeof APP_DENY_REASONS)[number];
+
+/** Why an allowed BLE open didn't happen. */
+export const APP_FAILURE_REASONS = [
+  'ble_connection_failed',
+  'controller_rejected',
+  'timeout',
+] as const;
+export type AppFailureReason = (typeof APP_FAILURE_REASONS)[number];
+
+export const APP_EVENT_REASONS = [
+  ...APP_DENY_REASONS,
+  ...APP_FAILURE_REASONS,
+] as const;
+export type AppEventReason = AppDenyReason | AppFailureReason;
+
+/**
+ * Names as the user saw them in the app when the event happened. Kept with the event so
+ * the log stays readable after renames or deletions (ADR-0003).
+ */
+export interface EventSnapshot {
+  userFullName: string;
+  userPhone: string;
+  unitLabel: string;
+  contractName: string;
+  gateName: string;
+}
+
+export interface AccessEvent {
+  /** Generated at the origin (the app), never by the database (ADR-0003). */
+  id: string;
+  gateId: string;
+  membershipId: string;
+  channel: AccessChannel;
+  result: AccessResult;
+  reason: string | null;
+  /** Phone clock at the moment of the attempt. */
+  occurredAt: Date;
+  receivedAt: Date;
+  reportedByApp: boolean;
+  reportedByDevice: boolean;
+  snapshotFromApp: boolean;
+  snapshot: EventSnapshot;
+}
+
+/** An attempt reported by the app, before validation. */
+export interface ReportedEvent {
+  id: string;
+  gateId: string;
+  membershipId: string;
+  result: AccessResult;
+  reason: AppEventReason | null;
+  occurredAt: Date;
+  snapshot: EventSnapshot;
+}
+
+export const REJECTION_REASONS = [
+  'membership_not_found',
+  'gate_not_in_contract',
+  'invalid_reason',
+  'occurred_in_future',
+  'too_old',
+  'event_id_conflict',
+] as const;
+export type RejectionReason = (typeof REJECTION_REASONS)[number];
+
+/** Allowed clock skew for phones that run a bit fast. */
+const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+/** A phone can be offline for days, but months-old events aren't accepted. */
+export const MAX_EVENT_AGE_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Checks that need no database: the reason fits the result and the time is plausible. */
+export function checkReportedEvent(
+  event: Pick<ReportedEvent, 'result' | 'reason' | 'occurredAt'>,
+  now: Date,
+): RejectionReason | null {
+  if (!reasonFits(event.result, event.reason)) return 'invalid_reason';
+  const age = now.getTime() - event.occurredAt.getTime();
+  if (age < -FUTURE_TOLERANCE_MS) return 'occurred_in_future';
+  if (age > MAX_EVENT_AGE_DAYS * DAY_MS) return 'too_old';
+  return null;
+}
+
+function reasonFits(result: AccessResult, reason: string | null): boolean {
+  switch (result) {
+    case 'granted':
+      return reason === null;
+    case 'denied':
+      return (APP_DENY_REASONS as readonly string[]).includes(reason ?? '');
+    case 'failed':
+      return (APP_FAILURE_REASONS as readonly string[]).includes(reason ?? '');
+    default:
+      return false;
+  }
+}

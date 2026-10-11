@@ -1,0 +1,146 @@
+import { InMemoryUserDeviceRepository } from '../../../app-auth/application/testing/in-memory-app-auth.js';
+import { FixedClock } from '../../../shared/testing/fixed-clock.js';
+import type { AccessEvent } from '../../domain/access-event.js';
+import {
+  AccessEventRepository,
+  type EventFilters,
+  type EventPage,
+  type IngestOutcome,
+  type NewAppEvent,
+  type PageRequest,
+} from '../ports/access-event.repository.js';
+import { ReportAppEventsUseCase } from '../use-cases/report-app-events.use-case.js';
+
+/** In-memory adapters for unit-testing access event use cases without a database. */
+
+export class InMemoryAccessEventRepository extends AccessEventRepository {
+  readonly rows = new Map<string, AccessEvent & { userId: string }>();
+  /** membershipId → owner and contract. */
+  readonly memberships = new Map<
+    string,
+    { userId: string; contractId: string }
+  >();
+  /** gateId → contract. */
+  readonly gates = new Map<string, string>();
+
+  constructor(private readonly clock: FixedClock) {
+    super();
+  }
+
+  findMembershipsOfUser(
+    userId: string,
+    ids: string[],
+  ): Promise<{ id: string; contractId: string }[]> {
+    return Promise.resolve(
+      ids
+        .filter((id) => this.memberships.get(id)?.userId === userId)
+        .map((id) => ({
+          id,
+          contractId: this.memberships.get(id)!.contractId,
+        })),
+    );
+  }
+
+  findGates(ids: string[]): Promise<{ id: string; contractId: string }[]> {
+    return Promise.resolve(
+      ids
+        .filter((id) => this.gates.has(id))
+        .map((id) => ({ id, contractId: this.gates.get(id)! })),
+    );
+  }
+
+  /** Same merge rules as the SQL statement (ADR-0003). */
+  ingestFromApp(event: NewAppEvent): Promise<IngestOutcome> {
+    const existing = this.rows.get(event.id);
+    if (!existing) {
+      this.rows.set(event.id, {
+        id: event.id,
+        gateId: event.gateId,
+        membershipId: event.membershipId,
+        channel: 'ble',
+        result: event.result,
+        reason: event.reason,
+        occurredAt: event.occurredAt,
+        receivedAt: this.clock.now(),
+        reportedByApp: true,
+        reportedByDevice: false,
+        snapshotFromApp: true,
+        snapshot: event.snapshot,
+        userId: this.memberships.get(event.membershipId)!.userId,
+      });
+      return Promise.resolve({ status: 'stored' });
+    }
+    if (
+      existing.membershipId !== event.membershipId ||
+      existing.gateId !== event.gateId
+    ) {
+      return Promise.resolve({ status: 'conflict' });
+    }
+    this.rows.set(event.id, {
+      ...existing,
+      reportedByApp: true,
+      snapshotFromApp: true,
+      snapshot: event.snapshot,
+    });
+    return Promise.resolve({
+      status: 'duplicate',
+      storedOccurredAt: existing.occurredAt,
+    });
+  }
+
+  listForContract(
+    contractId: string,
+    filters: EventFilters,
+    page: PageRequest,
+  ): Promise<EventPage> {
+    return this.page(
+      (e) =>
+        this.gates.get(e.gateId) === contractId &&
+        (!filters.gateId || e.gateId === filters.gateId) &&
+        (!filters.result || e.result === filters.result),
+      page,
+    );
+  }
+
+  listForUser(userId: string, page: PageRequest): Promise<EventPage> {
+    return this.page((e) => e.userId === userId, page);
+  }
+
+  private page(
+    matches: (event: AccessEvent & { userId: string }) => boolean,
+    { cursor, limit }: PageRequest,
+  ): Promise<EventPage> {
+    const sorted = [...this.rows.values()]
+      .filter(matches)
+      .sort(
+        (a, b) =>
+          b.occurredAt.getTime() - a.occurredAt.getTime() ||
+          b.id.localeCompare(a.id),
+      )
+      .filter(
+        (e) =>
+          !cursor ||
+          e.occurredAt < cursor.occurredAt ||
+          (e.occurredAt.getTime() === cursor.occurredAt.getTime() &&
+            e.id < cursor.id),
+      )
+      .map(({ userId: _userId, ...event }) => event);
+    const items = sorted.slice(0, limit);
+    const last = items.at(-1);
+    return Promise.resolve({
+      items,
+      nextCursor:
+        sorted.length > limit && last
+          ? { occurredAt: last.occurredAt, id: last.id }
+          : null,
+    });
+  }
+}
+
+export function createAccessEventsTestKit() {
+  const clock = new FixedClock(new Date('2026-10-11T12:00:00Z'));
+  const events = new InMemoryAccessEventRepository(clock);
+  const devices = new InMemoryUserDeviceRepository(clock);
+  const report = new ReportAppEventsUseCase(events, devices, clock);
+  return { clock, events, devices, report };
+}

@@ -18,7 +18,7 @@ If the database generated IDs, each copy would become a separate row and the aud
   - Remote open: the app generates it and sends it to the API, which forwards it in the MQTT command.
   - BLE open: the app generates it and sends it to the device in the BLE request; it is included in the challenge–response HMAC (see ADR-0004).
 - Every report of that event (app, device, retries) carries the same `eventId`.
-- Two ingestion paths: the **controller** reports over MQTT with IDs only; the **app** reports over HTTP (`POST /events/batch`) with IDs **plus a snapshot** of the names it showed the user (user name and phone, unit, contract, gate).
+- Two ingestion paths: the **controller** reports over MQTT with IDs only; the **app** reports over HTTP (`POST /app/events/batch`) with IDs **plus a snapshot** of the names it showed the user (user name and phone, unit, contract, gate).
 - Ingestion uses `INSERT ... ON CONFLICT (id) DO UPDATE` with these merge rules:
   - `reported_by_app` / `reported_by_device` flags are OR-ed.
   - **Controller first:** the backend matches the IDs against its data and fills the snapshot texts (`snapshot_from_app = false`).
