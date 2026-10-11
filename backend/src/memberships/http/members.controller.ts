@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
@@ -24,11 +25,13 @@ import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
 import { CmsRolesGuard } from '../../cms-auth/http/cms-roles.guard.js';
 import { CurrentCmsPrincipal } from '../../cms-auth/http/current-cms-principal.decorator.js';
+import { cmsActor } from '../../shared/application/actor.js';
 import { DomainErrorResponseDto } from '../../shared/http/dto/error-response.dto.js';
 import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
 import {
   AddMemberUseCase,
   ListMembersUseCase,
+  LookupMemberPhoneUseCase,
   ReactivateMemberUseCase,
   RemoveMemberUseCase,
   SuspendMemberUseCase,
@@ -37,6 +40,8 @@ import {
 import {
   AddMemberDto,
   MemberResponseDto,
+  PhoneLookupQueryDto,
+  PhoneLookupResponseDto,
   UpdateMemberDto,
 } from './dto/member.dto.js';
 import { MembershipsErrorFilter } from './memberships-error.filter.js';
@@ -59,6 +64,7 @@ export class MembersController {
     private readonly suspendMember: SuspendMemberUseCase,
     private readonly reactivateMember: ReactivateMemberUseCase,
     private readonly removeMember: RemoveMemberUseCase,
+    private readonly lookupPhone: LookupMemberPhoneUseCase,
   ) {}
 
   /**
@@ -76,13 +82,43 @@ export class MembersController {
     description: 'MEMBER_LIMIT_EXCEEDED, MEMBER_ALREADY_IN_UNIT or EMAIL_TAKEN',
   })
   async add(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Body() body: AddMemberDto,
   ): Promise<MemberResponseDto> {
     return MemberResponseDto.from(
-      await this.addMember.execute(actor, contractId, unitId, body),
+      await this.addMember.execute(
+        cmsActor(principal),
+        contractId,
+        unitId,
+        body,
+      ),
+    );
+  }
+
+  /**
+   * First step of adding a member: whether the phone already has an account (its name is
+   * shown instead of asked for) and whether that person is already in the unit.
+   */
+  @Get('lookup')
+  @ApiBadRequestResponse({
+    type: DomainErrorResponseDto,
+    description: 'INVALID_PHONE',
+  })
+  async lookup(
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
+    @Param('contractId', new ParseUUIDPipe()) contractId: string,
+    @Param('unitId', new ParseUUIDPipe()) unitId: string,
+    @Query() query: PhoneLookupQueryDto,
+  ): Promise<PhoneLookupResponseDto> {
+    return PhoneLookupResponseDto.from(
+      await this.lookupPhone.execute(
+        cmsActor(principal),
+        contractId,
+        unitId,
+        query.phone,
+      ),
     );
   }
 
@@ -108,7 +144,7 @@ export class MembersController {
     description: 'MEMBER_LIMIT_EXCEEDED',
   })
   async update(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
@@ -116,7 +152,7 @@ export class MembersController {
   ): Promise<MemberResponseDto> {
     return MemberResponseDto.from(
       await this.updateMember.execute(
-        actor,
+        cmsActor(principal),
         contractId,
         unitId,
         membershipId,
@@ -133,13 +169,18 @@ export class MembersController {
     description: 'MEMBERSHIP_ALREADY_SUSPENDED',
   })
   async suspend(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ): Promise<MemberResponseDto> {
     return MemberResponseDto.from(
-      await this.suspendMember.execute(actor, contractId, unitId, membershipId),
+      await this.suspendMember.execute(
+        cmsActor(principal),
+        contractId,
+        unitId,
+        membershipId,
+      ),
     );
   }
 
@@ -151,14 +192,14 @@ export class MembersController {
     description: 'MEMBERSHIP_NOT_SUSPENDED',
   })
   async reactivate(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ): Promise<MemberResponseDto> {
     return MemberResponseDto.from(
       await this.reactivateMember.execute(
-        actor,
+        cmsActor(principal),
         contractId,
         unitId,
         membershipId,
@@ -170,11 +211,16 @@ export class MembersController {
   @Delete(':membershipId')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ): Promise<void> {
-    return this.removeMember.execute(actor, contractId, unitId, membershipId);
+    return this.removeMember.execute(
+      cmsActor(principal),
+      contractId,
+      unitId,
+      membershipId,
+    );
   }
 }

@@ -44,6 +44,17 @@ export class PrismaMembershipRepository extends MembershipRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findActiveForUser(
+    unitId: string,
+    userId: string,
+  ): Promise<Membership | null> {
+    const row = await this.db.membership.findFirst({
+      where: { unitId, userId, deletedAt: null },
+      include: WITH_RULES,
+    });
+    return row ? toDomain(row) : null;
+  }
+
   async listActiveByUnit(unitId: string): Promise<MembershipWithUser[]> {
     const rows = await this.db.membership.findMany({
       where: { unitId, deletedAt: null },

@@ -22,7 +22,10 @@ import {
   type MembershipWithUser,
   type ScheduleMode,
 } from '../../domain/membership.js';
+import type { AuditActorType } from '../../../shared/application/ports/audit-trail.js';
+import { partialName } from '../../domain/member-permissions.js';
 import { rulesToWindows } from '../../domain/schedule-window.js';
+import type { PhoneLookup } from '../../application/use-cases/member.use-cases.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -49,12 +52,17 @@ export class ScheduleWindowDto {
 }
 
 export class AddMemberDto {
-  /** @example "María Gómez" */
+  /**
+   * Required when no app user has the phone yet (see the phone lookup). Ignored for an
+   * existing user, who keeps their name.
+   * @example "María Gómez"
+   */
+  @IsOptional()
   @Transform(trim)
   @IsString()
   @MinLength(2)
   @MaxLength(120)
-  fullName: string;
+  fullName?: string | null;
 
   /**
    * App login. Numbers without a country code are read as Venezuelan. If an app user
@@ -139,6 +147,10 @@ export class MemberResponseDto {
 
   suspendedAt: Date | null;
 
+  /** Who suspended the member. Primary members can't reactivate a suspension by the administration. */
+  @ApiProperty({ enum: ['cms_user', 'member'], nullable: true })
+  suspendedBy: AuditActorType | null;
+
   createdAt: Date;
 
   user: MemberUserDto;
@@ -153,6 +165,7 @@ export class MemberResponseDto {
       schedule: rulesToWindows(membership.scheduleRules),
       suspended: membership.suspendedAt !== null,
       suspendedAt: membership.suspendedAt,
+      suspendedBy: membership.suspendedByType,
       createdAt: membership.createdAt,
       user: {
         id: user.id,
@@ -160,6 +173,51 @@ export class MemberResponseDto {
         phone: user.phone,
         email: user.email,
       },
+    };
+  }
+}
+
+export class PhoneLookupQueryDto {
+  /**
+   * Numbers without a country code are read as Venezuelan.
+   * @example "0412-123-4567"
+   */
+  @IsString()
+  @MaxLength(32)
+  phone: string;
+}
+
+/** First step of adding a member: whether the phone already has an account. */
+export class PhoneLookupResponseDto {
+  /**
+   * The number as it will be stored.
+   * @example "+584121234567"
+   */
+  phone: string;
+
+  /**
+   * Name of the existing account with this phone, or null if there is none (then a name
+   * must be sent when adding). The app only gets a partial name, e.g. "María G.".
+   * @example "María Gómez"
+   */
+  existingUserName: string | null;
+
+  /** The person is already a member of this unit. */
+  alreadyInUnit: boolean;
+
+  static from(lookup: PhoneLookup): PhoneLookupResponseDto {
+    return {
+      phone: lookup.phone,
+      existingUserName: lookup.user?.fullName ?? null,
+      alreadyInUnit: lookup.alreadyInUnit,
+    };
+  }
+
+  /** For the app: never reveals a full name from a phone number. */
+  static partial(lookup: PhoneLookup): PhoneLookupResponseDto {
+    return {
+      ...PhoneLookupResponseDto.from(lookup),
+      existingUserName: lookup.user ? partialName(lookup.user.fullName) : null,
     };
   }
 }

@@ -1,9 +1,17 @@
-import type { CmsPrincipal } from '../../../cms-auth/application/ports/access-token-issuer.js';
+import type { Actor } from '../../../shared/application/actor.js';
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import { GateNotFoundError } from '../../../gates/domain/gate-errors.js';
-import { MembershipNotFoundError } from '../../../memberships/domain/membership-errors.js';
+import {
+  MemberNotManageableError,
+  MembershipNotFoundError,
+  NotPrimaryOfUnitError,
+  SetByAdministrationError,
+} from '../../../memberships/domain/membership-errors.js';
 import { UnitNotFoundError } from '../../../units/domain/unit-errors.js';
-import { RestrictionNotFoundError } from '../../domain/restriction-errors.js';
+import {
+  CmsOnlyRestrictionLevelError,
+  RestrictionNotFoundError,
+} from '../../domain/restriction-errors.js';
 import {
   createRestrictionsTestKit,
   type RestrictionsTestKit,
@@ -17,7 +25,7 @@ import {
   RestrictServiceUseCase,
 } from './restriction.use-cases.js';
 
-const actor: CmsPrincipal = { id: 'staff-1', role: 'staff' };
+const actor: Actor = { type: 'cms_user', id: 'staff-1' };
 
 describe('restriction use cases', () => {
   let kit: RestrictionsTestKit;
@@ -217,6 +225,85 @@ describe('restriction use cases', () => {
       const result = await access.execute(kit.paths.member);
 
       expect(result.gates.every((g) => g.allowed)).toBe(true);
+    });
+  });
+
+  describe('as a primary member from the app', () => {
+    let asOwner: Actor;
+
+    beforeEach(async () => {
+      const ownerUser = await kit.users.create({
+        fullName: 'Ana Ruiz',
+        phone: '+584147654321',
+        email: null,
+      });
+      const owner = await kit.memberships.create({
+        unitId: kit.unit.id,
+        userId: ownerUser.id,
+        role: 'primary',
+        scheduleMode: 'always',
+        scheduleRules: [],
+        createdByType: 'cms_user',
+        createdById: actor.id,
+      });
+      asOwner = { type: 'member', id: owner.id };
+    });
+
+    it('restricts their unit’s members, recorded as theirs', async () => {
+      const restriction = await restrictGate.execute(
+        asOwner,
+        kit.paths.member,
+        kit.gate.main.id,
+      );
+
+      expect(restriction).toMatchObject({
+        createdByType: 'member',
+        createdById: asOwner.id,
+      });
+      expect(kit.audit.entries.at(-1)).toMatchObject({
+        actorType: 'member',
+        actorId: asOwner.id,
+      });
+    });
+
+    it('only at member level, and never on primary members', async () => {
+      await expect(
+        restrictGate.execute(asOwner, kit.paths.unit, kit.gate.main.id),
+      ).rejects.toBeInstanceOf(CmsOnlyRestrictionLevelError);
+      await expect(
+        restrictService.execute(asOwner, kit.paths.contract, 'remote_open'),
+      ).rejects.toBeInstanceOf(CmsOnlyRestrictionLevelError);
+      await expect(
+        restrictGate.execute(
+          asOwner,
+          { ...kit.paths.unit, membershipId: asOwner.id },
+          kit.gate.main.id,
+        ),
+      ).rejects.toBeInstanceOf(MemberNotManageableError);
+    });
+
+    it('can’t lift what the administration set, but can lift their own', async () => {
+      await restrictService.execute(actor, kit.paths.member, 'remote_open');
+      await restrictService.execute(asOwner, kit.paths.member, 'ble_open');
+      const lift = new LiftServiceRestrictionUseCase(kit.unitOfWork);
+
+      await expect(
+        lift.execute(asOwner, kit.paths.member, 'remote_open'),
+      ).rejects.toBeInstanceOf(SetByAdministrationError);
+      await expect(
+        lift.execute(asOwner, kit.paths.member, 'ble_open'),
+      ).resolves.toBeUndefined();
+      expect(kit.restrictions.services.map((r) => r.service)).toEqual([
+        'remote_open',
+      ]);
+    });
+
+    it('stops a primary removed from the unit', async () => {
+      await kit.memberships.softDelete(asOwner.id, kit.clock.now());
+
+      await expect(
+        restrictGate.execute(asOwner, kit.paths.member, kit.gate.main.id),
+      ).rejects.toBeInstanceOf(NotPrimaryOfUnitError);
     });
   });
 });

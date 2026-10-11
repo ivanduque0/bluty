@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AppAuthModule } from '../app-auth/app-auth.module.js';
 import { CmsAuthModule } from '../cms-auth/cms-auth.module.js';
 import { ContractsModule } from '../contracts/contracts.module.js';
 import { GatesModule } from '../gates/gates.module.js';
@@ -15,23 +16,25 @@ import {
   RestrictGateUseCase,
   RestrictServiceUseCase,
 } from './application/use-cases/restriction.use-cases.js';
+import { AppMemberRestrictionsController } from './http/app-member-restrictions.controller.js';
 import { RestrictionsController } from './http/restrictions.controller.js';
 import { PrismaRestrictionRepository } from './infrastructure/prisma-restriction.repository.js';
 import { PrismaRestrictionsUnitOfWork } from './infrastructure/prisma-restrictions-unit-of-work.js';
 
 /**
  * Gate and service restrictions at contract, unit and member level, managed from the
- * CMS. Exports RestrictionRepository for access decisions.
+ * CMS (and at member level by primary members, from the app). Exports RestrictionRepository for access decisions.
  */
 @Module({
   imports: [
     CmsAuthModule,
+    AppAuthModule,
     ContractsModule,
     UnitsModule,
     GatesModule,
     MembershipsModule,
   ],
-  controllers: [RestrictionsController],
+  controllers: [RestrictionsController, AppMemberRestrictionsController],
   providers: [
     // Ports → adapters
     { provide: RestrictionsUnitOfWork, useClass: PrismaRestrictionsUnitOfWork },

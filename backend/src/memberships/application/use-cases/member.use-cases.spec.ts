@@ -1,4 +1,4 @@
-import type { CmsPrincipal } from '../../../cms-auth/application/ports/access-token-issuer.js';
+import type { Actor } from '../../../shared/application/actor.js';
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import { UnitNotFoundError } from '../../../units/domain/unit-errors.js';
 import {
@@ -26,7 +26,7 @@ import {
   type AddMemberCommand,
 } from './member.use-cases.js';
 
-const actor: CmsPrincipal = { id: 'staff-1', role: 'staff' };
+const actor: Actor = { type: 'cms_user', id: 'staff-1' };
 const WEEKDAYS_9_TO_5: ScheduleWindow[] = [
   { dayOfWeek: 'monday', start: '09:00', end: '17:00' },
   { dayOfWeek: 'friday', start: '22:00', end: '06:00' },

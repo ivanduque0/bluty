@@ -22,6 +22,7 @@ import {
 import { AppAuthController } from './http/app-auth.controller.js';
 import { AppJwtGuard } from './http/app-jwt.guard.js';
 import { AppUserDevicesController } from './http/app-user-devices.controller.js';
+import { AppUserThrottlerGuard } from './http/app-user-throttler.guard.js';
 import { JwtAppAccessTokenIssuer } from './infrastructure/jwt-app-access-token-issuer.js';
 import { PrismaAppAccountRepository } from './infrastructure/prisma-app-account.repository.js';
 import { PrismaAppAuthUnitOfWork } from './infrastructure/prisma-app-auth-unit-of-work.js';
@@ -77,7 +78,13 @@ import { PrismaUserDeviceRepository } from './infrastructure/prisma-user-device.
     ReleaseUserDeviceUseCase,
     // HTTP
     AppJwtGuard,
+    AppUserThrottlerGuard,
   ],
-  exports: [AppJwtGuard, AppAccessTokenIssuer, UserDeviceRepository],
+  exports: [
+    AppJwtGuard,
+    AppUserThrottlerGuard,
+    AppAccessTokenIssuer,
+    UserDeviceRepository,
+  ],
 })
 export class AppAuthModule {}

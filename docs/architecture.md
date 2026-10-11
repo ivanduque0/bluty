@@ -215,7 +215,9 @@ Primary members manage the **secondary members and employees of their own unit**
 | Action | Primary can do it? |
 |---|---|
 | Create a secondary member or employee in their unit | ✅ (subject to the unit limits, see 3.2) |
-| Edit name, role (secondary ↔ employee) and schedule | ✅ |
+| Edit role (secondary ↔ employee) and schedule | ✅ |
+| Suspend and reactivate a secondary member or employee | ✅ (not a suspension set by an admin) |
+| Edit a member's name | ❌ (CMS only: the name belongs to the user, shared across units) |
 | Add or remove gate and service restrictions **for a secondary member or employee** | ✅ (membership level only; only gates of their contract) |
 | Add restrictions at **unit** or **contract** level | ❌ (CMS only) |
 | Delete (remove from the unit) | ✅ |
@@ -225,10 +227,12 @@ Primary members manage the **secondary members and employees of their own unit**
 
 Rules:
 - Authorisation is checked in the API on every request: the actor must hold an **active primary membership in the same unit** as the target membership.
-- Creating a member from the app sends an **invitation** (SMS or email) to the person's phone/email; if the user already exists (e.g. an employee who works in another unit), a new membership is linked to the existing user.
+- **Adding a member starts with the phone number** (CMS and app). If an account already has it (e.g. an employee who works in another unit), its name is shown and the new membership is linked to that user as is; otherwise a name is asked for and the user is created. The app shows only a **partial name** ("María G.") and allows 20 lookups per hour per user, so it can't be used to find out who owns a phone number.
+- No invitation is sent for now: the person is told to install the app and log in with their number (SMS/email invitations need a paid provider).
+- A primary member who is **suspended** can't manage the unit.
 - **Delete** is a soft delete (`deleted_at`): the person loses access immediately but their access history is preserved.
 - Restrictions and suspensions record **who created them** (admin or member). A primary member cannot remove a restriction or suspension created by an admin, so admins keep the final say.
-- Changes made from the app go to the same audit log as CMS changes, with the member as the actor.
+- Changes made from the app go to the same audit log as CMS changes, with the primary's **membership** as the actor (it tells in which unit and with which role they acted).
 
 ### 4.5 App login (one device per user)
 

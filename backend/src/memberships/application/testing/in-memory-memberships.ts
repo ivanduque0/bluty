@@ -87,6 +87,15 @@ export class InMemoryMembershipRepository extends MembershipRepository {
     );
   }
 
+  findActiveForUser(
+    unitId: string,
+    userId: string,
+  ): Promise<Membership | null> {
+    return Promise.resolve(
+      this.active(unitId).find((row) => row.userId === userId) ?? null,
+    );
+  }
+
   listActiveByUnit(unitId: string): Promise<MembershipWithUser[]> {
     return Promise.resolve(
       this.active(unitId)

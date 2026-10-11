@@ -78,3 +78,39 @@ export class MembershipNotSuspendedError extends DomainError {
     super('This member is not suspended');
   }
 }
+
+/** New users need a name; existing ones keep theirs (it's shared across units). */
+export class FullNameRequiredError extends DomainError {
+  readonly code = 'FULL_NAME_REQUIRED';
+
+  constructor() {
+    super('This phone has no account yet: a full name is required');
+  }
+}
+
+/** The app user isn't an active, non-suspended primary member of the unit. */
+export class NotPrimaryOfUnitError extends DomainError {
+  readonly code = 'NOT_PRIMARY_OF_UNIT';
+
+  constructor() {
+    super('Only active primary members of this unit can manage it');
+  }
+}
+
+/** Primary members manage secondary members and employees; primaries are CMS-only. */
+export class MemberNotManageableError extends DomainError {
+  readonly code = 'MEMBER_NOT_MANAGEABLE';
+
+  constructor() {
+    super('Primary members can only be managed by the administration');
+  }
+}
+
+/** A suspension or restriction set by the administration can only be undone by it. */
+export class SetByAdministrationError extends DomainError {
+  readonly code = 'SET_BY_ADMINISTRATION';
+
+  constructor() {
+    super('Only the administration can undo this');
+  }
+}

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { ScheduleRule } from '../../../access/domain/schedule.js';
-import type { CmsPrincipal } from '../../../cms-auth/application/ports/access-token-issuer.js';
 import { ContractRepository } from '../../../contracts/application/ports/contract.repository.js';
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import type { Contract } from '../../../contracts/domain/contract.js';
+import type { Actor } from '../../../shared/application/actor.js';
 import { Clock } from '../../../shared/application/ports/clock.js';
 import { normalizePhone } from '../../../shared/domain/phone.js';
 import { normalizeEmail } from '../../../shared/domain/email.js';
@@ -11,7 +11,13 @@ import { UnitRepository } from '../../../units/application/ports/unit.repository
 import { UnitNotFoundError } from '../../../units/domain/unit-errors.js';
 import type { Unit } from '../../../units/domain/unit.js';
 import {
+  assertMayAssignRole,
+  assertMayManage,
+  assertMayUndo,
+} from '../../domain/member-permissions.js';
+import {
   AppUserEmailTakenError,
+  FullNameRequiredError,
   InvalidPhoneError,
   InvalidScheduleError,
   MemberAlreadyInUnitError,
@@ -23,6 +29,7 @@ import {
 import {
   memberLimitFor,
   membershipSnapshot,
+  type AppUser,
   type Membership,
   type MembershipRole,
   type MembershipWithUser,
@@ -36,12 +43,15 @@ import {
   MembershipsUnitOfWork,
   type MembershipsTransaction,
 } from '../ports/memberships-unit-of-work.js';
+import { AppUserRepository } from '../ports/app-user.repository.js';
 import { MembershipRepository } from '../ports/membership.repository.js';
+import { assertActsForUnit } from '../member-authorization.js';
 
 const ENTITY = 'membership';
 
 export interface AddMemberCommand {
-  fullName: string;
+  /** Required only when no app user has the phone yet; existing users keep their name. */
+  fullName?: string | null;
   phone: string;
   email?: string | null;
   role: MembershipRole;
@@ -128,15 +138,19 @@ async function assertRoomFor(
   }
 }
 
-async function findMembership(
+/** Finds a membership the actor may manage (any for CMS users; see member-permissions). */
+async function findManageableMembership(
   tx: MembershipsTransaction,
+  actor: Actor,
   contractId: string,
   unitId: string,
   membershipId: string,
 ): Promise<Membership> {
   await findUnitInActiveContract(tx, contractId, unitId);
+  await assertActsForUnit(tx.memberships, actor, unitId);
   const membership = await tx.memberships.findActive(unitId, membershipId);
   if (!membership) throw new MembershipNotFoundError();
+  assertMayManage(actor, membership);
   return membership;
 }
 
@@ -149,7 +163,7 @@ export class AddMemberUseCase {
   constructor(private readonly unitOfWork: MembershipsUnitOfWork) {}
 
   async execute(
-    actor: CmsPrincipal,
+    actor: Actor,
     contractId: string,
     unitId: string,
     command: AddMemberCommand,
@@ -157,6 +171,7 @@ export class AddMemberUseCase {
     const phone = normalizePhone(command.phone);
     if (!phone) throw new InvalidPhoneError(command.phone);
     const email = command.email ? normalizeEmail(command.email) : null;
+    assertMayAssignRole(actor, command.role);
     const access = resolveAccess(command.role, command.schedule);
 
     return this.unitOfWork.run(async (tx) => {
@@ -165,18 +180,17 @@ export class AddMemberUseCase {
         contractId,
         unitId,
       );
+      await assertActsForUnit(tx.memberships, actor, unit.id);
       await tx.unitLock.lock(unit.id);
 
       let user = await tx.users.findByPhone(phone);
       if (!user) {
+        const fullName = command.fullName?.trim();
+        if (!fullName) throw new FullNameRequiredError();
         if (email && (await tx.users.existsByEmail(email))) {
           throw new AppUserEmailTakenError();
         }
-        user = await tx.users.create({
-          fullName: command.fullName.trim(),
-          phone,
-          email,
-        });
+        user = await tx.users.create({ fullName, phone, email });
       } else if (await tx.memberships.existsActiveForUser(unit.id, user.id)) {
         throw new MemberAlreadyInUnitError();
       }
@@ -188,11 +202,11 @@ export class AddMemberUseCase {
         userId: user.id,
         role: command.role,
         ...access,
-        createdByType: 'cms_user',
+        createdByType: actor.type,
         createdById: actor.id,
       });
       await tx.audit.record({
-        actorType: 'cms_user',
+        actorType: actor.type,
         actorId: actor.id,
         action: `${ENTITY}.create`,
         entityType: ENTITY,
@@ -231,7 +245,7 @@ export class UpdateMemberUseCase {
   constructor(private readonly unitOfWork: MembershipsUnitOfWork) {}
 
   async execute(
-    actor: CmsPrincipal,
+    actor: Actor,
     contractId: string,
     unitId: string,
     membershipId: string,
@@ -243,11 +257,14 @@ export class UpdateMemberUseCase {
         contractId,
         unitId,
       );
+      await assertActsForUnit(tx.memberships, actor, unit.id);
       await tx.unitLock.lock(unit.id);
       const before = await tx.memberships.findActive(unit.id, membershipId);
       if (!before) throw new MembershipNotFoundError();
+      assertMayManage(actor, before);
 
       const role = command.role ?? before.role;
+      assertMayAssignRole(actor, role);
       const roleChanged = role !== before.role;
       const access = resolveUpdatedAccess(before, role, command.schedule);
 
@@ -258,7 +275,7 @@ export class UpdateMemberUseCase {
         ...access,
       });
       await tx.audit.record({
-        actorType: 'cms_user',
+        actorType: actor.type,
         actorId: actor.id,
         action: `${ENTITY}.update`,
         entityType: ENTITY,
@@ -280,25 +297,28 @@ export class SuspendMemberUseCase {
   ) {}
 
   async execute(
-    actor: CmsPrincipal,
+    actor: Actor,
     contractId: string,
     unitId: string,
     membershipId: string,
   ): Promise<MembershipWithUser> {
     return this.unitOfWork.run(async (tx) => {
-      const before = await findMembership(tx, contractId, unitId, membershipId);
+      const before = await findManageableMembership(
+        tx,
+        actor,
+        contractId,
+        unitId,
+        membershipId,
+      );
       if (before.suspendedAt) throw new MembershipAlreadySuspendedError();
 
       const after = await tx.memberships.suspend(
         membershipId,
         this.clock.now(),
-        {
-          type: 'cms_user',
-          id: actor.id,
-        },
+        actor,
       );
       await tx.audit.record({
-        actorType: 'cms_user',
+        actorType: actor.type,
         actorId: actor.id,
         action: `${ENTITY}.suspend`,
         entityType: ENTITY,
@@ -317,18 +337,25 @@ export class ReactivateMemberUseCase {
   constructor(private readonly unitOfWork: MembershipsUnitOfWork) {}
 
   async execute(
-    actor: CmsPrincipal,
+    actor: Actor,
     contractId: string,
     unitId: string,
     membershipId: string,
   ): Promise<MembershipWithUser> {
     return this.unitOfWork.run(async (tx) => {
-      const before = await findMembership(tx, contractId, unitId, membershipId);
+      const before = await findManageableMembership(
+        tx,
+        actor,
+        contractId,
+        unitId,
+        membershipId,
+      );
       if (!before.suspendedAt) throw new MembershipNotSuspendedError();
+      assertMayUndo(actor, before.suspendedByType);
 
       const after = await tx.memberships.reactivate(membershipId);
       await tx.audit.record({
-        actorType: 'cms_user',
+        actorType: actor.type,
         actorId: actor.id,
         action: `${ENTITY}.reactivate`,
         entityType: ENTITY,
@@ -350,14 +377,15 @@ export class RemoveMemberUseCase {
   ) {}
 
   async execute(
-    actor: CmsPrincipal,
+    actor: Actor,
     contractId: string,
     unitId: string,
     membershipId: string,
   ): Promise<void> {
     await this.unitOfWork.run(async (tx) => {
-      const membership = await findMembership(
+      const membership = await findManageableMembership(
         tx,
+        actor,
         contractId,
         unitId,
         membershipId,
@@ -365,7 +393,7 @@ export class RemoveMemberUseCase {
 
       await tx.memberships.softDelete(membershipId, this.clock.now());
       await tx.audit.record({
-        actorType: 'cms_user',
+        actorType: actor.type,
         actorId: actor.id,
         action: `${ENTITY}.delete`,
         entityType: ENTITY,
@@ -373,5 +401,50 @@ export class RemoveMemberUseCase {
         before: membershipSnapshot(membership),
       });
     });
+  }
+}
+
+export interface PhoneLookup {
+  /** The number as it will be stored (E.164). */
+  phone: string;
+  /** The account with this phone, if any. It is reused as is when adding the member. */
+  user: AppUser | null;
+  /** The person is already a member of this unit. */
+  alreadyInUnit: boolean;
+}
+
+/**
+ * First step of adding a member: tells whether the phone already has an account (so its
+ * name is shown instead of asked for) and whether that person is already in the unit.
+ */
+@Injectable()
+export class LookupMemberPhoneUseCase {
+  constructor(
+    private readonly contracts: ContractRepository,
+    private readonly units: UnitRepository,
+    private readonly users: AppUserRepository,
+    private readonly memberships: MembershipRepository,
+  ) {}
+
+  async execute(
+    actor: Actor,
+    contractId: string,
+    unitId: string,
+    rawPhone: string,
+  ): Promise<PhoneLookup> {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) throw new InvalidPhoneError(rawPhone);
+    await findUnitInActiveContract(
+      { contracts: this.contracts, units: this.units },
+      contractId,
+      unitId,
+    );
+    await assertActsForUnit(this.memberships, actor, unitId);
+
+    const user = await this.users.findByPhone(phone);
+    const alreadyInUnit = user
+      ? await this.memberships.existsActiveForUser(unitId, user.id)
+      : false;
+    return { phone, user, alreadyInUnit };
   }
 }

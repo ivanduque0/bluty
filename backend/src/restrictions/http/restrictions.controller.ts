@@ -22,6 +22,7 @@ import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
 import { CmsRolesGuard } from '../../cms-auth/http/cms-roles.guard.js';
 import { CurrentCmsPrincipal } from '../../cms-auth/http/current-cms-principal.decorator.js';
+import { cmsActor } from '../../shared/application/actor.js';
 import { DomainErrorResponseDto } from '../../shared/http/dto/error-response.dto.js';
 import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
 import {
@@ -91,21 +92,29 @@ export class RestrictionsController {
   @Put(`${CONTRACT}/restrictions/gates/:gateId`)
   @HttpCode(HttpStatus.NO_CONTENT)
   async restrictGateForContract(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
-    await this.restrictGate.execute(actor, { contractId }, gateId);
+    await this.restrictGate.execute(
+      cmsActor(principal),
+      { contractId },
+      gateId,
+    );
   }
 
   @Delete(`${CONTRACT}/restrictions/gates/:gateId`)
   @HttpCode(HttpStatus.NO_CONTENT)
   liftGateForContract(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
-    return this.liftGateRestriction.execute(actor, { contractId }, gateId);
+    return this.liftGateRestriction.execute(
+      cmsActor(principal),
+      { contractId },
+      gateId,
+    );
   }
 
   /** Nobody in the contract can use this service (e.g. remote opening). */
@@ -113,22 +122,30 @@ export class RestrictionsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({ name: 'service', enum: SERVICES })
   async restrictServiceForContract(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('service', serviceParam()) service: Service,
   ): Promise<void> {
-    await this.restrictService.execute(actor, { contractId }, service);
+    await this.restrictService.execute(
+      cmsActor(principal),
+      { contractId },
+      service,
+    );
   }
 
   @Delete(`${CONTRACT}/restrictions/services/:service`)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({ name: 'service', enum: SERVICES })
   liftServiceForContract(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('service', serviceParam()) service: Service,
   ): Promise<void> {
-    return this.liftServiceRestriction.execute(actor, { contractId }, service);
+    return this.liftServiceRestriction.execute(
+      cmsActor(principal),
+      { contractId },
+      service,
+    );
   }
 
   // --- Unit level: everyone in an apartment -----------------------------------
@@ -148,24 +165,28 @@ export class RestrictionsController {
   @Put(`${UNIT}/restrictions/gates/:gateId`)
   @HttpCode(HttpStatus.NO_CONTENT)
   async restrictGateForUnit(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
-    await this.restrictGate.execute(actor, { contractId, unitId }, gateId);
+    await this.restrictGate.execute(
+      cmsActor(principal),
+      { contractId, unitId },
+      gateId,
+    );
   }
 
   @Delete(`${UNIT}/restrictions/gates/:gateId`)
   @HttpCode(HttpStatus.NO_CONTENT)
   liftGateForUnit(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
     return this.liftGateRestriction.execute(
-      actor,
+      cmsActor(principal),
       { contractId, unitId },
       gateId,
     );
@@ -176,25 +197,29 @@ export class RestrictionsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({ name: 'service', enum: SERVICES })
   async restrictServiceForUnit(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('service', serviceParam()) service: Service,
   ): Promise<void> {
-    await this.restrictService.execute(actor, { contractId, unitId }, service);
+    await this.restrictService.execute(
+      cmsActor(principal),
+      { contractId, unitId },
+      service,
+    );
   }
 
   @Delete(`${UNIT}/restrictions/services/:service`)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({ name: 'service', enum: SERVICES })
   liftServiceForUnit(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('service', serviceParam()) service: Service,
   ): Promise<void> {
     return this.liftServiceRestriction.execute(
-      actor,
+      cmsActor(principal),
       { contractId, unitId },
       service,
     );
@@ -220,14 +245,14 @@ export class RestrictionsController {
   @Put(`${MEMBER}/restrictions/gates/:gateId`)
   @HttpCode(HttpStatus.NO_CONTENT)
   async restrictGateForMember(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('membershipId', uuid()) membershipId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
     await this.restrictGate.execute(
-      actor,
+      cmsActor(principal),
       memberPath(contractId, unitId, membershipId),
       gateId,
     );
@@ -236,14 +261,14 @@ export class RestrictionsController {
   @Delete(`${MEMBER}/restrictions/gates/:gateId`)
   @HttpCode(HttpStatus.NO_CONTENT)
   liftGateForMember(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('membershipId', uuid()) membershipId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
     return this.liftGateRestriction.execute(
-      actor,
+      cmsActor(principal),
       memberPath(contractId, unitId, membershipId),
       gateId,
     );
@@ -254,14 +279,14 @@ export class RestrictionsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({ name: 'service', enum: SERVICES })
   async restrictServiceForMember(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('membershipId', uuid()) membershipId: string,
     @Param('service', serviceParam()) service: Service,
   ): Promise<void> {
     await this.restrictService.execute(
-      actor,
+      cmsActor(principal),
       memberPath(contractId, unitId, membershipId),
       service,
     );
@@ -271,14 +296,14 @@ export class RestrictionsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({ name: 'service', enum: SERVICES })
   liftServiceForMember(
-    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @CurrentCmsPrincipal() principal: CmsPrincipal,
     @Param('contractId', uuid()) contractId: string,
     @Param('unitId', uuid()) unitId: string,
     @Param('membershipId', uuid()) membershipId: string,
     @Param('service', serviceParam()) service: Service,
   ): Promise<void> {
     return this.liftServiceRestriction.execute(
-      actor,
+      cmsActor(principal),
       memberPath(contractId, unitId, membershipId),
       service,
     );

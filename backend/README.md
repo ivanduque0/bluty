@@ -148,6 +148,7 @@ Managed by any CMS user (`super_admin` or `staff`). Every write is audited; dele
 
 | Method | Path | Description |
 |---|---|---|
+| `GET` | `/cms/contracts/:contractId/units/:unitId/members/lookup?phone=` | First step of adding: whether the phone has an account (its name) and is already in the unit |
 | `POST` / `GET` | `/cms/contracts/:contractId/units/:unitId/members` | Add / list members (suspended ones included) |
 | `PATCH` / `DELETE` | `…/members/:membershipId` | Change role and/or schedule / remove (soft delete) |
 | `POST` | `…/members/:membershipId/suspend` and `/reactivate` | Suspend (no access, keeps the slot) / reactivate |
@@ -155,6 +156,21 @@ Managed by any CMS user (`super_admin` or `staff`). Every write is audited; dele
 - Members have access at any time unless a `schedule` is sent: `[{ "dayOfWeek": "monday", "start": "08:00", "end": "17:00" }]`, in the contract's time zone. A window ending earlier than it starts crosses midnight and is stored as two rules. Primary members can't have a schedule.
 - Phones are the app login, stored in E.164; numbers without a country code are read as Venezuelan (`0412-123-4567` → `+584121234567`). An existing app user with the same phone is reused as is.
 - Adding a member, or changing their role, fails with `409 MEMBER_LIMIT_EXCEEDED` if the unit is at the contract's limit for the role. Suspended members count; removed ones don't. The unit row is locked during the check, so concurrent requests can't exceed the limit.
+
+### Self-management from the app
+
+Primary members manage the secondary members and employees of their own unit ([architecture, section 4.4](../docs/architecture.md)). Same endpoints and rules as the CMS, under `/app/contracts/:contractId/units/:unitId/members` with an app token:
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `…/members` and `…/members/lookup?phone=` | List members; look up a phone (partial name, e.g. "María G."; 20 per hour per user) |
+| `POST` / `PATCH` / `DELETE` | `…/members` and `…/members/:membershipId` | Add, change role (secondary ↔ employee) or schedule, remove |
+| `POST` | `…/members/:membershipId/suspend` and `/reactivate` | Suspend / reactivate |
+| `GET`, `PUT` / `DELETE` | `…/members/:membershipId/restrictions`, `…/gates/:gateId`, `…/services/:service` | Member-level restrictions |
+
+- Only an active, non-suspended primary of the unit can act (`403 NOT_PRIMARY_OF_UNIT`), checked again inside each transaction.
+- Primary members are CMS-only (`403 MEMBER_NOT_MANAGEABLE`), and suspensions or restrictions set by the administration can't be undone from the app (`403 SET_BY_ADMINISTRATION`). Responses include `suspendedBy` / `createdByType` so the app knows which ones.
+- The same use cases serve the CMS and the app with an `Actor` (CMS user or the primary's membership), which is what the audit log records.
 
 ### Restrictions
 

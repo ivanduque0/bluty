@@ -45,6 +45,11 @@ export abstract class MembershipRepository {
     unitId: string,
     role: MembershipRole,
   ): Promise<number>;
+  /** The user's membership in the unit, if any (at most one active per unit). */
+  abstract findActiveForUser(
+    unitId: string,
+    userId: string,
+  ): Promise<Membership | null>;
   abstract existsActiveForUser(
     unitId: string,
     userId: string,

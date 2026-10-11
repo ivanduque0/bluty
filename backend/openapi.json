@@ -1230,6 +1230,84 @@
         ]
       }
     },
+    "/cms/contracts/{contractId}/units/{unitId}/members/lookup": {
+      "get": {
+        "operationId": "MembersController_lookup",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "phone",
+            "required": true,
+            "in": "query",
+            "description": "Numbers without a country code are read as Venezuelan.",
+            "schema": {
+              "maxLength": 32,
+              "example": "0412-123-4567",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneLookupResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_PHONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "First step of adding a member: whether the phone already has an account (its name is\nshown instead of asked for) and whether that person is already in the unit.",
+        "tags": [
+          "Members"
+        ]
+      }
+    },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}": {
       "patch": {
         "operationId": "MembersController_update",
@@ -1528,6 +1606,882 @@
         "summary": "Reactivate a suspended member. Audited.",
         "tags": [
           "Members"
+        ]
+      }
+    },
+    "/app/contracts/{contractId}/units/{unitId}/members": {
+      "get": {
+        "operationId": "AppMembersController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Members of the unit, primaries included (read-only for them), ordered by name.",
+        "tags": [
+          "App: unit members"
+        ]
+      },
+      "post": {
+        "operationId": "AppMembersController_add",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, INVALID_PHONE, INVALID_SCHEDULE or FULL_NAME_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBER_LIMIT_EXCEEDED, MEMBER_ALREADY_IN_UNIT or EMAIL_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Add a secondary member or employee. Same limits as the CMS. Audited.",
+        "tags": [
+          "App: unit members"
+        ]
+      }
+    },
+    "/app/contracts/{contractId}/units/{unitId}/members/lookup": {
+      "get": {
+        "operationId": "AppMembersController_lookup",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "phone",
+            "required": true,
+            "in": "query",
+            "description": "Numbers without a country code are read as Venezuelan.",
+            "schema": {
+              "maxLength": 32,
+              "example": "0412-123-4567",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneLookupResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_PHONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "First step of adding a member. An existing account is shown by a partial name\n(\"María G.\"), enough to recognise them without revealing names from phone numbers.\nLimited to 20 lookups per hour per user.",
+        "tags": [
+          "App: unit members"
+        ]
+      }
+    },
+    "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}": {
+      "patch": {
+        "operationId": "AppMembersController_update",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBER_LIMIT_EXCEEDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Change between secondary and employee, and/or the schedule. Audited.",
+        "tags": [
+          "App: unit members"
+        ]
+      },
+      "delete": {
+        "operationId": "AppMembersController_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Remove a secondary member or employee from the unit (soft delete). Audited.",
+        "tags": [
+          "App: unit members"
+        ]
+      }
+    },
+    "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/suspend": {
+      "post": {
+        "operationId": "AppMembersController_suspend",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_ALREADY_SUSPENDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "The member can't open gates until reactivated. Audited.",
+        "tags": [
+          "App: unit members"
+        ]
+      }
+    },
+    "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/reactivate": {
+      "post": {
+        "operationId": "AppMembersController_reactivate",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND or MEMBERSHIP_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_NOT_SUSPENDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Not allowed when the administration suspended the member. Audited.",
+        "tags": [
+          "App: unit members"
+        ]
+      }
+    },
+    "/app/auth/login": {
+      "post": {
+        "operationId": "AppAuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSessionTokensDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or INVALID_PHONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_REGISTERED: the number has no access to any building",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DEVICE_MISMATCH: the number is bound to another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Log in with a phone number from this device (ADR-0007). The first login binds the\ndevice; later logins only work from it until a CMS user releases it.",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/app/auth/refresh": {
+      "post": {
+        "operationId": "AppAuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSessionTokensDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_REFRESH_TOKEN or NOT_REGISTERED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DEVICE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "summary": "Exchange a refresh token for a new session, extending it. The token is rotated:\nreusing an old one ends every session of the device. A different device identifier\nmeans the app must log out and wipe its data.",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/app/auth/logout": {
+      "post": {
+        "operationId": "AppAuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppLogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a refresh token. Always succeeds. The device stays bound to the account.",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/app/me": {
+      "get": {
+        "operationId": "AppAuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppProfileDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token, or the device was released"
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "The logged-in user, this device and their memberships (suspended ones included).",
+        "tags": [
+          "App auth"
+        ]
+      }
+    },
+    "/cms/app-users/{userId}/devices": {
+      "get": {
+        "operationId": "AppUserDevicesController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserDeviceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "APP_USER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Current and previous devices of an app user, newest first.",
+        "tags": [
+          "App user devices"
+        ]
+      }
+    },
+    "/cms/app-users/{userId}/devices/release": {
+      "post": {
+        "operationId": "AppUserDevicesController_release",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "404": {
+            "description": "APP_USER_NOT_FOUND or NO_ACTIVE_DEVICE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Release the user's current device, e.g. when they change phones. Its sessions end\nimmediately and the next login binds the new phone. Audited.",
+        "tags": [
+          "App user devices"
         ]
       }
     },
@@ -2466,6 +3420,389 @@
         ]
       }
     },
+    "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions": {
+      "get": {
+        "operationId": "AppMemberRestrictionsController_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestrictionsAtLevelDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Restrictions set for this member (not the unit's or the building's).",
+        "tags": [
+          "App: member restrictions"
+        ]
+      }
+    },
+    "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/gates/{gateId}": {
+      "put": {
+        "operationId": "AppMemberRestrictionsController_restrictGateFor",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "This member can't use this gate. Idempotent. Audited.",
+        "tags": [
+          "App: member restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "AppMemberRestrictionsController_liftGate",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Not allowed for restrictions set by the administration. Audited.",
+        "tags": [
+          "App: member restrictions"
+        ]
+      }
+    },
+    "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/services/{service}": {
+      "put": {
+        "operationId": "AppMemberRestrictionsController_restrictServiceFor",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "This member can't use this service. Idempotent. Audited.",
+        "tags": [
+          "App: member restrictions"
+        ]
+      },
+      "delete": {
+        "operationId": "AppMemberRestrictionsController_liftService",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "remote_open",
+                "ble_open"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT, MEMBER_NOT_MANAGEABLE (primary members) or SET_BY_ADMINISTRATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, UNIT_NOT_FOUND, MEMBERSHIP_NOT_FOUND, GATE_NOT_FOUND or RESTRICTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "Not allowed for restrictions set by the administration. Audited.",
+        "tags": [
+          "App: member restrictions"
+        ]
+      }
+    },
     "/cms/contracts/{contractId}/controllers": {
       "post": {
         "operationId": "ControllerDevicesController_create",
@@ -3266,295 +4603,6 @@
           "Actuators"
         ]
       }
-    },
-    "/app/auth/login": {
-      "post": {
-        "operationId": "AppAuthController_login",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppLoginDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AppSessionTokensDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body, or INVALID_PHONE",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "NOT_REGISTERED: the number has no access to any building",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DomainErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "DEVICE_MISMATCH: the number is bound to another phone",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DomainErrorResponseDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded"
-          }
-        },
-        "summary": "Log in with a phone number from this device (ADR-0007). The first login binds the\ndevice; later logins only work from it until a CMS user releases it.",
-        "tags": [
-          "App auth"
-        ]
-      }
-    },
-    "/app/auth/refresh": {
-      "post": {
-        "operationId": "AppAuthController_refresh",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppRefreshDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AppSessionTokensDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "INVALID_REFRESH_TOKEN or NOT_REGISTERED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DomainErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "DEVICE_MISMATCH",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DomainErrorResponseDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded"
-          }
-        },
-        "summary": "Exchange a refresh token for a new session, extending it. The token is rotated:\nreusing an old one ends every session of the device. A different device identifier\nmeans the app must log out and wipe its data.",
-        "tags": [
-          "App auth"
-        ]
-      }
-    },
-    "/app/auth/logout": {
-      "post": {
-        "operationId": "AppAuthController_logout",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppLogoutDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationErrorResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Revoke a refresh token. Always succeeds. The device stays bound to the account.",
-        "tags": [
-          "App auth"
-        ]
-      }
-    },
-    "/app/me": {
-      "get": {
-        "operationId": "AppAuthController_me",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AppProfileDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token, or the device was released"
-          }
-        },
-        "security": [
-          {
-            "app": []
-          }
-        ],
-        "summary": "The logged-in user, this device and their memberships (suspended ones included).",
-        "tags": [
-          "App auth"
-        ]
-      }
-    },
-    "/cms/app-users/{userId}/devices": {
-      "get": {
-        "operationId": "AppUserDevicesController_list",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UserDeviceDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token"
-          },
-          "404": {
-            "description": "APP_USER_NOT_FOUND",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DomainErrorResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cms": []
-          }
-        ],
-        "summary": "Current and previous devices of an app user, newest first.",
-        "tags": [
-          "App user devices"
-        ]
-      }
-    },
-    "/cms/app-users/{userId}/devices/release": {
-      "post": {
-        "operationId": "AppUserDevicesController_release",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "Missing or invalid access token"
-          },
-          "404": {
-            "description": "APP_USER_NOT_FOUND or NO_ACTIVE_DEVICE",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DomainErrorResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cms": []
-          }
-        ],
-        "summary": "Release the user's current device, e.g. when they change phones. Its sessions end\nimmediately and the next login binds the new phone. Audited.",
-        "tags": [
-          "App user devices"
-        ]
-      }
     }
   },
   "info": {
@@ -4089,6 +5137,8 @@
           },
           "fullName": {
             "type": "string",
+            "nullable": true,
+            "description": "Required when no app user has the phone yet (see the phone lookup). Ignored for an\nexisting user, who keeps their name.",
             "example": "María Gómez",
             "minLength": 2,
             "maxLength": 120
@@ -4118,7 +5168,6 @@
         },
         "required": [
           "role",
-          "fullName",
           "phone"
         ]
       },
@@ -4175,6 +5224,15 @@
               "$ref": "#/components/schemas/ScheduleWindowDto"
             }
           },
+          "suspendedBy": {
+            "nullable": true,
+            "description": "Who suspended the member. Primary members can't reactivate a suspension by the administration.",
+            "enum": [
+              "cms_user",
+              "member"
+            ],
+            "type": "string"
+          },
           "id": {
             "type": "string",
             "description": "Membership id."
@@ -4202,12 +5260,38 @@
           "role",
           "scheduleMode",
           "schedule",
+          "suspendedBy",
           "id",
           "unitId",
           "suspended",
           "suspendedAt",
           "createdAt",
           "user"
+        ]
+      },
+      "PhoneLookupResponseDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "The number as it will be stored.",
+            "example": "+584121234567"
+          },
+          "existingUserName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the existing account with this phone, or null if there is none (then a name\nmust be sent when adding). The app only gets a partial name, e.g. \"María G.\".",
+            "example": "María Gómez"
+          },
+          "alreadyInUnit": {
+            "type": "boolean",
+            "description": "The person is already a member of this unit."
+          }
+        },
+        "required": [
+          "phone",
+          "existingUserName",
+          "alreadyInUnit"
         ]
       },
       "UpdateMemberDto": {
@@ -4231,6 +5315,308 @@
             }
           }
         }
+      },
+      "AppLoginDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "Numbers without a country code are read as Venezuelan.",
+            "example": "0412-123-4567",
+            "maxLength": 30
+          },
+          "deviceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown in the CMS so staff can recognise the phone.",
+            "example": "iPhone 15 de María",
+            "maxLength": 100
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "description": "`ANDROID_ID` on Android; an app-generated UUID stored in the Keychain on iOS.",
+            "example": "9774d56d682e549c",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "phone",
+          "platform",
+          "deviceIdentifier"
+        ]
+      },
+      "AppSessionTokensDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT to send as `Authorization: Bearer <token>`."
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Seconds until the access token expires.",
+            "example": 900
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque \"<id>.<secret>\" token for POST /app/auth/refresh. Rotated on every use, which\nalso extends the session: reusing an old one ends every session of the device.",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "refreshToken"
+        ]
+      },
+      "AppRefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token from the last login or refresh. Single use.",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM",
+            "maxLength": 100
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "description": "`ANDROID_ID` on Android; an app-generated UUID stored in the Keychain on iOS.",
+            "example": "9774d56d682e549c",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "refreshToken",
+          "deviceIdentifier"
+        ]
+      },
+      "AppLogoutDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "AppProfileUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "8a6c4e2f-1b3d-4f5a-9c7e-0d2b4f6a8c1e"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "María Gómez"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+584121234567"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": "maria@example.com"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "phone",
+          "email"
+        ]
+      },
+      "AppProfileDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9e1b3d"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "iPhone 15 de María"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "boundAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "platform",
+          "boundAt"
+        ]
+      },
+      "AppMembershipUnitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "9b2c4d6e-8f0a-4b1c-9d3e-5f7a9b1c3d5e"
+          },
+          "label": {
+            "type": "string",
+            "example": "Apt 4B"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "AppMembershipContractDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "name": {
+            "type": "string",
+            "example": "Torres del Parque"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "America/Caracas"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "timezone"
+        ]
+      },
+      "AppMembershipDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1d3f5b7a-9c2e-4d6f-8a1b-3c5e7f9a2b4d"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "employee"
+            ]
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "The member can use the app; opening shows that their access is suspended."
+          },
+          "unit": {
+            "$ref": "#/components/schemas/AppMembershipUnitDto"
+          },
+          "contract": {
+            "$ref": "#/components/schemas/AppMembershipContractDto"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "suspended",
+          "unit",
+          "contract"
+        ]
+      },
+      "AppProfileDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AppProfileUserDto"
+          },
+          "device": {
+            "$ref": "#/components/schemas/AppProfileDeviceDto"
+          },
+          "memberships": {
+            "description": "Ordered by building name, then unit label.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppMembershipDto"
+            }
+          }
+        },
+        "required": [
+          "user",
+          "device",
+          "memberships"
+        ]
+      },
+      "UserDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9e1b3d"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "iPhone 15 de María"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "boundAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSyncAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Last time the app synced from this device."
+          },
+          "releasedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null while this is the user's active device."
+          },
+          "releasedById": {
+            "type": "string",
+            "nullable": true,
+            "description": "CMS user who released it."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "platform",
+          "boundAt",
+          "lastSyncAt",
+          "releasedAt",
+          "releasedById"
+        ]
       },
       "GateRestrictionDto": {
         "type": "object",
@@ -4777,308 +6163,6 @@
         },
         "required": [
           "ipAddress"
-        ]
-      },
-      "AppLoginDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "description": "Numbers without a country code are read as Venezuelan.",
-            "example": "0412-123-4567",
-            "maxLength": 30
-          },
-          "deviceName": {
-            "type": "string",
-            "nullable": true,
-            "description": "Shown in the CMS so staff can recognise the phone.",
-            "example": "iPhone 15 de María",
-            "maxLength": 100
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "ios",
-              "android"
-            ]
-          },
-          "deviceIdentifier": {
-            "type": "string",
-            "description": "`ANDROID_ID` on Android; an app-generated UUID stored in the Keychain on iOS.",
-            "example": "9774d56d682e549c",
-            "minLength": 8,
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "phone",
-          "platform",
-          "deviceIdentifier"
-        ]
-      },
-      "AppSessionTokensDto": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "description": "JWT to send as `Authorization: Bearer <token>`."
-          },
-          "expiresIn": {
-            "type": "number",
-            "description": "Seconds until the access token expires.",
-            "example": 900
-          },
-          "refreshToken": {
-            "type": "string",
-            "description": "Opaque \"<id>.<secret>\" token for POST /app/auth/refresh. Rotated on every use, which\nalso extends the session: reusing an old one ends every session of the device.",
-            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM"
-          }
-        },
-        "required": [
-          "accessToken",
-          "expiresIn",
-          "refreshToken"
-        ]
-      },
-      "AppRefreshDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "description": "Refresh token from the last login or refresh. Single use.",
-            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM",
-            "maxLength": 100
-          },
-          "deviceIdentifier": {
-            "type": "string",
-            "description": "`ANDROID_ID` on Android; an app-generated UUID stored in the Keychain on iOS.",
-            "example": "9774d56d682e549c",
-            "minLength": 8,
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "refreshToken",
-          "deviceIdentifier"
-        ]
-      },
-      "AppLogoutDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "example": "3f1c2a9e-8b7d-4c6a-9e1f-2b3c4d5e6f70.p7Qy0p3T2rN9cVhK4mZ1sXwB8uJ5aLfE6dGiOtRyHnM",
-            "maxLength": 100
-          }
-        },
-        "required": [
-          "refreshToken"
-        ]
-      },
-      "AppProfileUserDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "8a6c4e2f-1b3d-4f5a-9c7e-0d2b4f6a8c1e"
-          },
-          "fullName": {
-            "type": "string",
-            "example": "María Gómez"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+584121234567"
-          },
-          "email": {
-            "type": "string",
-            "nullable": true,
-            "example": "maria@example.com"
-          }
-        },
-        "required": [
-          "id",
-          "fullName",
-          "phone",
-          "email"
-        ]
-      },
-      "AppProfileDeviceDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9e1b3d"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "example": "iPhone 15 de María"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "ios",
-              "android"
-            ]
-          },
-          "boundAt": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "platform",
-          "boundAt"
-        ]
-      },
-      "AppMembershipUnitDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "9b2c4d6e-8f0a-4b1c-9d3e-5f7a9b1c3d5e"
-          },
-          "label": {
-            "type": "string",
-            "example": "Apt 4B"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ]
-      },
-      "AppMembershipContractDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
-          },
-          "name": {
-            "type": "string",
-            "example": "Torres del Parque"
-          },
-          "timezone": {
-            "type": "string",
-            "example": "America/Caracas"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "timezone"
-        ]
-      },
-      "AppMembershipDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "1d3f5b7a-9c2e-4d6f-8a1b-3c5e7f9a2b4d"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "primary",
-              "secondary",
-              "employee"
-            ]
-          },
-          "suspended": {
-            "type": "boolean",
-            "description": "The member can use the app; opening shows that their access is suspended."
-          },
-          "unit": {
-            "$ref": "#/components/schemas/AppMembershipUnitDto"
-          },
-          "contract": {
-            "$ref": "#/components/schemas/AppMembershipContractDto"
-          }
-        },
-        "required": [
-          "id",
-          "role",
-          "suspended",
-          "unit",
-          "contract"
-        ]
-      },
-      "AppProfileDto": {
-        "type": "object",
-        "properties": {
-          "user": {
-            "$ref": "#/components/schemas/AppProfileUserDto"
-          },
-          "device": {
-            "$ref": "#/components/schemas/AppProfileDeviceDto"
-          },
-          "memberships": {
-            "description": "Ordered by building name, then unit label.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AppMembershipDto"
-            }
-          }
-        },
-        "required": [
-          "user",
-          "device",
-          "memberships"
-        ]
-      },
-      "UserDeviceDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9e1b3d"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "example": "iPhone 15 de María"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "ios",
-              "android"
-            ]
-          },
-          "boundAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "lastSyncAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true,
-            "description": "Last time the app synced from this device."
-          },
-          "releasedAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true,
-            "description": "Null while this is the user's active device."
-          },
-          "releasedById": {
-            "type": "string",
-            "nullable": true,
-            "description": "CMS user who released it."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "platform",
-          "boundAt",
-          "lastSyncAt",
-          "releasedAt",
-          "releasedById"
         ]
       }
     }

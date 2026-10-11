@@ -8,6 +8,7 @@ import {
 import { UnitNotFoundError } from '../../units/domain/unit-errors.js';
 import {
   AppUserEmailTakenError,
+  FullNameRequiredError,
   InvalidPhoneError,
   InvalidScheduleError,
   MemberAlreadyInUnitError,
@@ -15,6 +16,9 @@ import {
   MembershipAlreadySuspendedError,
   MembershipNotFoundError,
   MembershipNotSuspendedError,
+  MemberNotManageableError,
+  NotPrimaryOfUnitError,
+  SetByAdministrationError,
 } from '../domain/membership-errors.js';
 
 @Catch(DomainError)
@@ -25,6 +29,10 @@ export class MembershipsErrorFilter extends DomainErrorFilter {
     [MembershipNotFoundError, HttpStatus.NOT_FOUND],
     [InvalidPhoneError, HttpStatus.BAD_REQUEST],
     [InvalidScheduleError, HttpStatus.BAD_REQUEST],
+    [FullNameRequiredError, HttpStatus.BAD_REQUEST],
+    [NotPrimaryOfUnitError, HttpStatus.FORBIDDEN],
+    [MemberNotManageableError, HttpStatus.FORBIDDEN],
+    [SetByAdministrationError, HttpStatus.FORBIDDEN],
     [MemberLimitExceededError, HttpStatus.CONFLICT],
     [MemberAlreadyInUnitError, HttpStatus.CONFLICT],
     [AppUserEmailTakenError, HttpStatus.CONFLICT],
