@@ -23,22 +23,23 @@ import { ApiError } from '@/lib/api/errors';
 import { serverApi, unwrap } from '@/lib/api/server-api';
 import { ContractFormDialog } from '../contract-form-dialog';
 import { DeleteContractDialog } from '../delete-contract-dialog';
+import { GatesSection } from './gates-section';
 
-/** Header, details and member limits of one contract. Reads the session: render inside <Suspense>. */
+/** Header, details, member limits and gates of one contract. Reads the session: render inside <Suspense>. */
 export async function ContractDetail({ contractId }: { contractId: string }) {
   const api = await serverApi();
   // Anything that isn't a UUID can't be a contract (and the API would answer 400).
   if (!z.uuid().safeParse(contractId).success) notFound();
 
-  const contract = await api
-    .GET('/cms/contracts/{contractId}', {
-      params: { path: { contractId } },
-    })
-    .then(unwrap)
-    .catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 404) notFound();
-      throw error;
-    });
+  const notFoundOn404 = (error: unknown): never => {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  };
+  const params = { params: { path: { contractId } } };
+  const [contract, gates] = await Promise.all([
+    api.GET('/cms/contracts/{contractId}', params).then(unwrap),
+    api.GET('/cms/contracts/{contractId}/gates', params).then(unwrap),
+  ]).catch(notFoundOn404);
 
   const [t, format] = await Promise.all([
     getTranslations('contracts'),
@@ -131,6 +132,10 @@ export async function ContractDetail({ contractId }: { contractId: string }) {
             </dl>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="mt-4">
+        <GatesSection contract={contract} gates={gates} />
       </div>
     </>
   );

@@ -37,6 +37,7 @@
   "nav": {
     "section": "Administración",
     "contracts": "Contratos",
+    "units": "Unidades",
     "toggleSidebar": "Mostrar u ocultar el menú"
   },
   "contracts": {
@@ -116,6 +117,110 @@
     },
     "actions": "Acciones",
     "rowActions": "Acciones de «{name}»"
+  },
+  "units": {
+    "title": "Unidades",
+    "description": "Los apartamentos, casas o locales de cada contrato. Elige un contrato para ver y gestionar sus unidades.",
+    "picker": {
+      "placeholder": "Elige un contrato…",
+      "search": "Buscar contrato…",
+      "noResults": "Ningún contrato coincide."
+    },
+    "pickContract": "Elige un contrato",
+    "pickContractDescription": "Sus unidades aparecerán aquí.",
+    "noContracts": "Todavía no hay contratos",
+    "noContractsDescription": "Las unidades pertenecen a un contrato. Crea uno primero.",
+    "goToContracts": "Ir a contratos",
+    "label": "Unidad",
+    "createdAt": "Creada",
+    "actions": "Acciones",
+    "search": "Buscar unidad…",
+    "count": "{count, plural, one {# unidad} other {# unidades}}",
+    "noResults": "Ninguna unidad coincide con «{query}».",
+    "empty": "Este contrato no tiene unidades",
+    "emptyDescription": "Agrega las unidades de «{contract}» para luego registrar a sus residentes.",
+    "new": "Nueva unidad",
+    "rename": "Renombrar",
+    "rowActions": "Acciones de «{label}»",
+    "form": {
+      "createTitle": "Nueva unidad",
+      "createDescription": "Un apartamento, casa o local del contrato.",
+      "editTitle": "Renombrar unidad",
+      "editDescription": "El cambio queda registrado en la auditoría.",
+      "label": "Nombre",
+      "labelPlaceholder": "Apto 4B",
+      "labelDescription": "Debe ser único dentro del contrato.",
+      "cancel": "Cancelar",
+      "create": "Crear unidad",
+      "creating": "Creando…",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "created": "Unidad creada.",
+      "saved": "Unidad renombrada.",
+      "errors": {
+        "invalid": "El nombre debe tener entre 1 y 60 caracteres.",
+        "taken": "Ya hay una unidad con ese nombre en este contrato.",
+        "not_found": "La unidad o el contrato ya no existen.",
+        "unavailable": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "delete": {
+      "button": "Eliminar",
+      "title": "¿Eliminar «{label}»?",
+      "description": "Sus miembros perderán el acceso que tenían por esta unidad. La eliminación queda registrada en la auditoría.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar unidad",
+      "deleting": "Eliminando…",
+      "done": "«{label}» fue eliminada.",
+      "not_found": "Esta unidad ya no existe.",
+      "unavailable": "No se pudo eliminar. Intenta de nuevo."
+    }
+  },
+  "gates": {
+    "title": "Puertas",
+    "description": "Los accesos del edificio que los miembros pueden abrir: portones, puertas peatonales, ascensores…",
+    "name": "Puerta",
+    "createdAt": "Creada",
+    "actions": "Acciones",
+    "new": "Nueva puerta",
+    "rename": "Renombrar",
+    "rowActions": "Acciones de «{name}»",
+    "empty": "Este contrato no tiene puertas",
+    "emptyDescription": "Agrega los accesos del edificio para luego instalarles un dispositivo y abrirlos desde la app.",
+    "form": {
+      "createTitle": "Nueva puerta",
+      "createDescription": "Cada miembro podrá usarla, salvo que se le restrinja.",
+      "editTitle": "Renombrar puerta",
+      "editDescription": "El cambio queda registrado en la auditoría.",
+      "label": "Nombre",
+      "labelPlaceholder": "Portón principal",
+      "labelDescription": "Debe ser único dentro del contrato.",
+      "cancel": "Cancelar",
+      "create": "Crear puerta",
+      "creating": "Creando…",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "created": "Puerta creada.",
+      "saved": "Puerta renombrada.",
+      "errors": {
+        "invalid": "El nombre debe tener entre 1 y 80 caracteres.",
+        "taken": "Ya hay una puerta con ese nombre en este contrato.",
+        "not_found": "La puerta o el contrato ya no existen.",
+        "unavailable": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "delete": {
+      "button": "Eliminar",
+      "title": "¿Eliminar «{name}»?",
+      "description": "Nadie podrá volver a abrirla. Su historial de accesos se conserva y la eliminación queda registrada en la auditoría.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar puerta",
+      "deleting": "Eliminando…",
+      "done": "«{name}» fue eliminada.",
+      "has_actuator": "Tiene un dispositivo instalado. Retíralo antes de eliminar la puerta.",
+      "not_found": "Esta puerta ya no existe.",
+      "unavailable": "No se pudo eliminar. Intenta de nuevo."
+    }
   },
   "theme": {
     "label": "Tema",

@@ -1,6 +1,6 @@
 'use client';
 
-import { Building2Icon } from 'lucide-react';
+import { Building2Icon, DoorClosedIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Suspense, type ReactNode } from 'react';
 import {
@@ -21,6 +21,7 @@ import { BrandMark } from './brand-mark';
 
 const NAV = [
   { href: '/contracts', key: 'contracts', icon: Building2Icon },
+  { href: '/units', key: 'units', icon: DoorClosedIcon },
 ] as const;
 
 /** Navigation. The footer (the logged-in user) is rendered on the server and passed in. */
