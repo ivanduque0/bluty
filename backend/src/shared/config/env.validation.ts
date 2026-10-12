@@ -76,6 +76,16 @@ export class EnvironmentVariables {
       'DEVICE_SECRETS_KEY must be 32 random bytes encoded as base64url (43 characters)',
   })
   DEVICE_SECRETS_KEY: string;
+
+  /**
+   * Shared with the CMS server: a request carrying it may say which browser IP it comes
+   * from (X-Client-IP), so rate limits count per person instead of per CMS server. Unset:
+   * that header is never trusted and every limit uses the connection's IP.
+   */
+  @IsOptional()
+  @IsString()
+  @MinLength(32)
+  CMS_PROXY_SECRET?: string;
 }
 
 export function validateEnv(

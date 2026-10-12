@@ -89,6 +89,64 @@ describe('CMS authentication (e2e)', () => {
       for (let i = 0; i < 5; i++) await attempt().expect(401);
       await attempt().expect(429);
     });
+
+    it('counts attempts per email, so other admins behind the same IP can still log in', async () => {
+      // Every request comes from the CMS server: the same IP for everyone.
+      const staff = await seedCmsUser(ctx, 'staff');
+      const wrong = () =>
+        http()
+          .post('/cms/auth/login')
+          .send({ email: 'someone@bluty.test', password: 'wrong-password' });
+
+      for (let i = 0; i < 5; i++) await wrong().expect(401);
+      await wrong().expect(429);
+      // The same email in other letters is the same account.
+      await http()
+        .post('/cms/auth/login')
+        .send({ email: 'SOMEONE@bluty.test', password: 'wrong-password' })
+        .expect(429);
+
+      await http()
+        .post('/cms/auth/login')
+        .send({ email: staff.email, password: staff.password })
+        .expect(200);
+    });
+  });
+
+  describe('browser IP limit', () => {
+    const SECRET = process.env.CMS_PROXY_SECRET!;
+    const login = (email: string, headers: Record<string, string> = {}) =>
+      http()
+        .post('/cms/auth/login')
+        .set(headers)
+        .send({ email, password: 'wrong-password' });
+    const viaCms = (ip: string) => ({
+      'x-client-ip': ip,
+      'x-cms-proxy-secret': SECRET,
+    });
+
+    it('caps attempts from one browser across many accounts, through the CMS', async () => {
+      // One password tried on many accounts: each email is under its own limit.
+      for (let i = 0; i < 20; i++) {
+        await login(`user${i}@bluty.test`, viaCms('200.1.1.1')).expect(401);
+      }
+      await login('user20@bluty.test', viaCms('200.1.1.1')).expect(429);
+
+      // Another admin's browser, through the same CMS server, is not affected.
+      await login('user21@bluty.test', viaCms('200.1.1.2')).expect(401);
+    });
+
+    it('ignores a browser IP made up by a client calling the API directly', async () => {
+      // Without the secret, each made-up IP is ignored: all count against the connection.
+      for (let i = 0; i < 20; i++) {
+        await login(`user${i}@bluty.test`, {
+          'x-client-ip': `1.2.3.${i}`,
+        }).expect(401);
+      }
+      await login('user20@bluty.test', { 'x-client-ip': '9.9.9.9' }).expect(
+        429,
+      );
+    });
   });
 
   describe('GET /cms/auth/me', () => {
@@ -133,6 +191,22 @@ describe('CMS authentication (e2e)', () => {
   });
 
   describe('POST /cms/auth/refresh', () => {
+    it('lets many admins renew their sessions at once from the same IP', async () => {
+      // More sessions than the per-minute limit, all renewed by the CMS server.
+      const sessions = await Promise.all(
+        Array.from({ length: 7 }, async (_, i) =>
+          loginAs(ctx, await seedCmsUser(ctx, 'staff', `staff${i}@bluty.test`)),
+        ),
+      );
+
+      for (const { refreshToken } of sessions) {
+        await http()
+          .post('/cms/auth/refresh')
+          .send({ refreshToken })
+          .expect(200);
+      }
+    });
+
     it('rotates the refresh token', async () => {
       const admin = await seedCmsUser(ctx, 'super_admin');
       const first = await loginAs(ctx, admin);

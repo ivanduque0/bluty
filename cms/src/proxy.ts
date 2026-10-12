@@ -45,7 +45,10 @@ export async function proxy(request: NextRequest) {
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
 
   if (!access && refresh) {
-    const tokens = await refreshSession(refresh);
+    const tokens = await refreshSession(
+      refresh,
+      request.headers.get('x-forwarded-for'),
+    );
     const target = tokens
       ? new URL(`${pathname}${search}`, request.url)
       : loginUrl(request, prefix);

@@ -256,7 +256,7 @@ CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has
 
 - Passwords hashed with **Argon2id**. Unknown emails, wrong passwords and deleted accounts return the same error, and an unknown email still runs a dummy hash, so responses don't reveal which emails exist.
 - **Access token:** short-lived JWT (15 min, audience `bluty-cms`, its own secret). **Refresh token:** opaque `<id>.<secret>`, only a SHA-256 hash stored, **rotated on every use**. Presenting an already rotated token is treated as theft and revokes all of that user's sessions. A token ended any other way (logout, password change, account deletion) is just refused, so a browser still holding one can't end the sessions started since.
-- Login and refresh are rate-limited per IP (5 requests/minute).
+- Login, refresh and password changes have two rate limits: **5/minute per account** (login per email, refresh per session, password change per user), so one person's mistakes don't block others; and **20/minute per browser IP**, so trying one password on many accounts is still stopped. The CMS calls the API from its own server (BFF), so it forwards the browser's IP in `X-Client-IP`, which the API believes only next to a secret shared with the CMS (`CMS_PROXY_SECRET`); a client calling the API directly can't make one up. The CMS reads that IP from the entries its own trusted proxies add to `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`), never from what the browser sends.
 - Creating or deleting CMS users is restricted to `super_admin` and written to the audit log. Deleting a user revokes all their sessions.
 
 ### 4.7 Device health

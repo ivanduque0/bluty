@@ -66,7 +66,7 @@ Full details: [docs/architecture.md](docs/architecture.md).
 bluty/
 ├── backend/     # NestJS API
 ├── mobile/      # Flutter app                 (planned)
-├── cms/         # Web admin CMS               (planned)
+├── cms/         # Web admin CMS (Next.js)
 ├── firmware/    # ESP32 firmware (ESP-IDF)    (planned)
 ├── infra/       # Docker Compose, IaC         (planned)
 └── docs/        # Architecture and ADRs
@@ -92,9 +92,10 @@ Requirements: Docker. Node.js 24+ only for option 3 and the git hooks.
 ```bash
 cp docker/postgres/.env.example docker/postgres/.env     # postgres container
 cp backend/.env.example backend/.env                     # API (container or host)
+cp cms/.env.example cms/.env                             # CMS (container or host)
 ```
 
-In `backend/.env`, set your own `CMS_JWT_SECRET` and point `DATABASE_URL` to where the API runs: host `postgres` for options 1 and 2 (inside Docker), `localhost` for option 3.
+In `backend/.env`, set your own `CMS_JWT_SECRET` and point `DATABASE_URL` to where the API runs: host `postgres` for options 1 and 2 (inside Docker), `localhost` for option 3. Optionally set the same random `CMS_PROXY_SECRET` in `backend/.env` and `cms/.env`, so login limits count per browser (see [cms/README.md](cms/README.md)).
 
 **1. Run everything (production-like)**: PostgreSQL, migrations and the compiled API in a non-root image.
 
@@ -115,14 +116,14 @@ docker compose up -d postgres
 cd backend && npm install && npm run db:migrate && npm run start:dev
 ```
 
-In every mode the API is at **http://localhost:3000**, with the interactive API reference at **/docs**. The OpenAPI contract is versioned in [`backend/openapi.json`](backend/openapi.json). Options 1 and 2 share the database and use port 3000, so run one at a time (`docker compose down` stops either).
+In every mode the API is at **http://localhost:3000**, with the interactive API reference at **/docs**, and the CMS (options 1 and 2) at **http://localhost:3001**; the first CMS user is created from the command line ([backend/README.md](backend/README.md#first-cms-user)). The OpenAPI contract is versioned in [`backend/openapi.json`](backend/openapi.json). Options 1 and 2 share the database and use port 3000, so run one at a time (`docker compose down` stops either).
 
 For the git hooks, run `npm install` once at the repository root.
 
 ## Contributing
 
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(backend): …`, `fix: …`, `docs: …`), enforced by commitlint.
-- **Pre-commit hook** (fast, staged files only): Prettier, oxlint and a TypeScript typecheck of the backend (lint-staged).
-- **Pre-push hook:** unit tests, end-to-end tests and build.
-- **CI** ([GitHub Actions](.github/workflows/ci.yml)) runs everything on every push and pull request against a real PostgreSQL: migrations, formatting, lint, typecheck, unit tests with coverage, end-to-end tests and build. Hooks can be skipped locally; CI can't.
+- **Pre-commit hook** (fast, staged files only, via lint-staged): Prettier, then oxlint and a typecheck of the backend, or ESLint and a typecheck of the CMS.
+- **Pre-push hook:** backend unit tests, end-to-end tests and build; CMS unit tests and build.
+- **CI** ([GitHub Actions](.github/workflows/ci.yml)) runs everything on every push and pull request. Backend, against a real PostgreSQL: migrations, formatting, lint, typecheck, unit tests with coverage, end-to-end tests, build, and that `openapi.json` is up to date. CMS: formatting, lint, typecheck, unit tests, build, and that its API types match `openapi.json`. Hooks can be skipped locally; CI can't.
 - Editor settings are shared through `.editorconfig`.

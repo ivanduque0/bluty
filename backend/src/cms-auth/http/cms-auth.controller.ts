@@ -34,9 +34,13 @@ import { CurrentAccountDto } from './dto/current-account.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { SessionTokensDto } from './dto/session-tokens.dto.js';
+import {
+  byLoginEmail,
+  byRefreshSession,
+  perMinute,
+} from './cms-rate-limits.js';
 
 /** Brute-force protection: limits per client IP on the unauthenticated endpoints. */
-const AUTH_RATE_LIMIT = { default: { limit: 5, ttl: 60_000 } };
 
 @ApiTags('CMS auth')
 @Controller('cms/auth')
@@ -56,7 +60,7 @@ export class CmsAuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
-  @Throttle(AUTH_RATE_LIMIT)
+  @Throttle(perMinute(byLoginEmail))
   @ApiBadRequestResponse({ type: ValidationErrorResponseDto })
   @ApiUnauthorizedResponse({
     type: DomainErrorResponseDto,
@@ -74,7 +78,7 @@ export class CmsAuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
-  @Throttle(AUTH_RATE_LIMIT)
+  @Throttle(perMinute(byRefreshSession))
   @ApiBadRequestResponse({ type: ValidationErrorResponseDto })
   @ApiUnauthorizedResponse({
     type: DomainErrorResponseDto,

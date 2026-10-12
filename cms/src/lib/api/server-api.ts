@@ -10,10 +10,17 @@ import { ACCESS_COOKIE } from '@/lib/session/session-cookies';
 
 export type Api = ReturnType<typeof createClient<paths>>;
 
-export function apiWithToken(accessToken: string | undefined): Api {
+export function apiWithToken(
+  accessToken: string | undefined,
+  /** Extra headers for every call, e.g. the browser's IP (see client-ip). */
+  extraHeaders: Record<string, string> = {},
+): Api {
   return createClient<paths>({
     baseUrl: apiUrl(),
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    headers: {
+      ...extraHeaders,
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    },
     // Every CMS screen shows live data for the logged-in user.
     cache: 'no-store',
   });

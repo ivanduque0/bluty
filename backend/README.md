@@ -98,6 +98,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `APP_ACCESS_TOKEN_TTL_SECONDS` | App access token lifetime | `900` |
 | `APP_REFRESH_TOKEN_TTL_DAYS` | Days without opening the app before having to log in again (each refresh restarts the count) | `90` |
 | `DEVICE_SECRETS_KEY` | AES-256 key that encrypts device secrets at rest: 32 random bytes as base64url (see `.env.example`). Changing it makes stored secrets unreadable | — |
+| `CMS_PROXY_SECRET` | Optional, 32+ chars, same value as in `cms/.env`. Lets the CMS server pass the browser's IP (`X-Client-IP`) so login limits count per person; unset, that header is ignored | — |
 
 ## API
 
@@ -106,12 +107,17 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | `POST` | `/cms/auth/login` | — | Email + password → access token (JWT) + refresh token. Rate-limited |
-| `POST` | `/cms/auth/refresh` | — | Rotates the refresh token. Reusing a rotated token revokes all sessions. Rate-limited |
+| `POST` | `/cms/auth/refresh` | — | Rotates the refresh token. Reusing a rotated token revokes all sessions; one ended otherwise (logout, password change) is just refused. Rate-limited |
 | `POST` | `/cms/auth/logout` | — | Revokes a refresh token |
 | `GET` | `/cms/auth/me` | CMS | Current CMS user |
 | `GET` | `/cms/users` | CMS | List CMS users |
 | `POST` | `/cms/users` | `super_admin` | Create a CMS user (audited) |
 | `DELETE` | `/cms/users/:id` | `super_admin` | Soft-delete a CMS user and revoke its sessions (audited) |
+| `POST` | `/cms/users/me/password` | CMS | Change your own password with the current one: ends every session and returns a fresh one (audited). Rate-limited |
+| `PUT` | `/cms/users/:id/password` | `super_admin` | Set another user's password (not your own): ends all their sessions (audited) |
+
+- **Rate limits** (login, refresh, own password change): 5/minute per account (login per email, refresh per session, password per user) and 20/minute per browser IP. The CMS calls the API from its server, so it forwards the browser's IP in `X-Client-IP`, believed only with `X-CMS-Proxy-Secret` = `CMS_PROXY_SECRET`; anyone else is counted by their connection's IP.
+- A wrong current password is `400 WRONG_CURRENT_PASSWORD`, not `401`: the session is fine.
 
 ### App authentication
 
@@ -125,6 +131,7 @@ Phone number + device, no password ([ADR-0007](../docs/adr/0007-device-bound-app
 | `GET` | `/app/me` | App | User, device and memberships (suspended ones included) |
 | `GET` | `/cms/app-users/:userId/devices` | CMS | Devices the user has been bound to, newest first |
 | `POST` | `/cms/app-users/:userId/devices/release` | CMS | Release the current device: its sessions end at once (audited) |
+| `GET` | `/cms/app-users?search=&contractId=` | CMS | App users' active memberships, one row per membership (a person in two units is two rows), alphabetically. `search` matches the name (ignoring accents and case) or the phone (digits, any format); without `search` or `contractId` the list is empty. Keyset pagination |
 
 - Login from another phone fails with `409 DEVICE_MISMATCH` until the CMS releases the current one. Concurrent first logins are serialised with a lock on the user's row, so only one phone gets bound.
 - Members with every membership removed (or unknown numbers) get `401 NOT_REGISTERED`. Suspended members can log in; the app tells them when they try to open.
@@ -189,11 +196,12 @@ The access log ([ADR-0003](../docs/adr/0003-client-generated-event-ids.md)). Eve
 |---|---|---|---|
 | `POST` | `/app/events/batch` | App + `X-Device-Identifier` | Upload up to 100 queued BLE attempts (granted, denied with reason, failed) |
 | `GET` | `/app/events` | App | The user's own history, newest first |
-| `GET` | `/cms/contracts/:contractId/events` | CMS | The building's log, filtered by gate, unit, member, result and dates |
+| `GET` | `/cms/contracts/:contractId/events` | CMS | The building's log, filtered by gate, unit, member, result, dates and `search` (the person's name, ignoring accents and case, or phone) |
 
 - Each uploaded event gets its own result (`stored`, `duplicate` or `rejected` with a reason), so valid events are kept and the app can empty its queue. Rejected: not the user's membership, gate of another building, a reason that doesn't fit the result, more than 5 minutes in the future or more than 30 days old.
 - Ingestion is one `INSERT … ON CONFLICT` that applies the ADR's merge rules: a repeated report only refreshes the names the app showed; result and time keep their stored values. An id that belongs to another member or gate is never overwritten (`event_id_conflict`).
 - Lists use keyset pagination (`cursor` from `nextCursor`), stable while new events arrive.
+- Name searches use a column without accents in lower case, and names and phones have trigram indexes, so "contains" searches stay fast on a large log ([ADR-0009](../docs/adr/0009-searching-people-by-name-and-phone.md)).
 
 ### Restrictions
 
@@ -212,7 +220,7 @@ Gates and services (`remote_open`, `ble_open`) are allowed by default. A restric
 
 ### Devices
 
-ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md)).
+ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md)). **Super admins only**, reads included: a wrong change stops gates from opening (`403` for staff).
 
 | Method | Path | Description |
 |---|---|---|

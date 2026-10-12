@@ -35,6 +35,7 @@ import {
   DomainErrorResponseDto,
   ValidationErrorResponseDto,
 } from '../../shared/http/dto/error-response.dto.js';
+import { byCmsUser, perMinute } from '../../cms-auth/http/cms-rate-limits.js';
 import { SessionTokensDto } from '../../cms-auth/http/dto/session-tokens.dto.js';
 import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
 import {
@@ -51,9 +52,6 @@ import {
   ChangeOwnPasswordDto,
   ResetCmsUserPasswordDto,
 } from './dto/password.dto.js';
-
-/** Guessing the current password is limited like logging in. */
-const PASSWORD_RATE_LIMIT = { default: { limit: 5, ttl: 60_000 } };
 
 @ApiTags('CMS users')
 @ApiBearerAuth(CMS_BEARER_AUTH)
@@ -78,7 +76,8 @@ export class CmsUsersController {
   @Post('me/password')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
-  @Throttle(PASSWORD_RATE_LIMIT)
+  // Guessing the current password is limited like logging in, per user.
+  @Throttle(perMinute(byCmsUser))
   @ApiOkResponse({ type: SessionTokensDto })
   @ApiBadRequestResponse({
     type: DomainErrorResponseDto,

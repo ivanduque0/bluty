@@ -216,6 +216,23 @@ describe('CMS users (e2e)', () => {
         .expect(200);
     });
 
+    it('limits wrong current passwords per user, not for everyone', async () => {
+      const wrong = () =>
+        change(staffToken, {
+          currentPassword: 'not-my-password',
+          newPassword: NEW_PASSWORD,
+        });
+
+      for (let i = 0; i < 5; i++) await wrong().expect(400);
+      await wrong().expect(429);
+
+      // Another admin, same IP (the CMS server), is not affected.
+      await change(superAdminToken, {
+        currentPassword: superAdmin.password,
+        newPassword: NEW_PASSWORD,
+      }).expect(200);
+    });
+
     it('validates the new password', async () => {
       await change(staffToken, {
         currentPassword: staff.password,

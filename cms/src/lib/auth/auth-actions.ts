@@ -1,8 +1,9 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { clientIpHeaders } from '@/lib/api/client-ip';
 import { apiUrl } from '@/lib/api/config';
 import {
   REFRESH_COOKIE,
@@ -40,7 +41,11 @@ export async function login(
   try {
     response = await fetch(`${apiUrl()}/cms/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        // Login is limited per browser too: say which one this is.
+        ...clientIpHeaders((await headers()).get('x-forwarded-for')),
+      },
       body: JSON.stringify({ email, password }),
       cache: 'no-store',
     });

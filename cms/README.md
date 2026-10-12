@@ -2,6 +2,20 @@
 
 Web administration panel for Bluty: buildings, units, gates, members, schedules, restrictions and devices. Built with **Next.js 16** (App Router, Cache Components), **React 19**, **Tailwind CSS 4** and **shadcn/ui**, in Spanish and English.
 
+## Sections
+
+| Section | Path | What it does |
+|---|---|---|
+| Contracts | `/contracts` | Buildings: details, member limits per unit, gates and contract-level restrictions |
+| Units | `/units` | A contract's units; each unit's page has its members (add by phone, role, weekly schedule, suspend, remove, restrictions, app phone) and unit-level restrictions |
+| Access log | `/events` | Every opening attempt of a contract, filtered by result, gate, unit, dates and person (name or phone) |
+| App users | `/app-users` | People who use the app, one row per membership, by name or phone and by contract; lists nothing until one of them is given |
+| Devices | `/devices` | Controllers, actuators, their links, and one-time secrets and keys. **Super admins only** |
+| CMS users | `/cms-users` | Admin accounts. Everyone sees them; super admins create, delete and set passwords |
+| My account | `/account` | Your details and your password |
+
+Staff and super admins use the same panel; what only super admins can do is hidden for staff and also refused by the API.
+
 ## How it talks to the API
 
 The browser never calls the API and never sees a token. The Next.js server sits in between (Backend for Frontend):
@@ -16,6 +30,7 @@ Browser ──► Next.js server (this app) ──► Bluty API
 - **Session renewal:** the access cookie expires with its token (15 minutes). The [proxy](src/proxy.ts) renews it with the refresh token before rendering, since pages can't write cookies; Server Actions renew it themselves ([action-api](src/lib/api/action-api.ts)).
 - **Typed API client:** `src/lib/api/schema.d.ts` is generated from the backend's `openapi.json` (`npm run api:types`), and `openapi-fetch` checks every call against it. A breaking API change fails `npm run typecheck`.
 - **Cache Components:** page shells (sidebar, headers) prerender and show instantly; anything that reads the session streams in behind `<Suspense>`.
+- **Browser IP:** every call reaches the API from this server, so for login limits it tells the API which browser is calling ([client-ip](src/lib/api/client-ip.ts)), proven with `CMS_PROXY_SECRET`.
 
 ## Languages
 
@@ -28,6 +43,13 @@ Create `cms/.env` from the example once. `API_URL` points to where the API runs,
 ```bash
 cp .env.example .env
 ```
+
+| Variable | Description | Default |
+|---|---|---|
+| `API_URL` | Where this server reaches the API | `http://localhost:3000` |
+| `SESSION_COOKIE_SECURE` | Session cookies are `Secure` in production builds; `false` only to try that image over plain http | production: `true` |
+| `CMS_PROXY_SECRET` | Same value as in `backend/.env`. Lets the API trust the browser IP this server forwards, so login limits count per person instead of per CMS server | — |
+| `TRUSTED_PROXY_HOPS` | Proxies in front of the CMS that append the browser's IP to `X-Forwarded-For` (browsers can send that header too, so only their entries are trusted). `0`: nothing in front, no IP forwarded. Behind one load balancer: `1` | `0` |
 
 **With Docker** (from the repository root), together with PostgreSQL and the API:
 
@@ -54,22 +76,43 @@ The CMS is at **http://localhost:3001** in every mode.
 | `npm test`          | Unit tests (Vitest)                                           |
 | `npm run api:types` | Regenerates the API types from `../backend/openapi.json`      |
 
+## Tests
+
+Unit tests with [Vitest](https://vitest.dev) and Testing Library, next to the code they test (`*.spec.ts(x)`): Server Actions against a fake API ([`src/test/fake-api.ts`](src/test/fake-api.ts)), components in Spanish ([`src/test/render.tsx`](src/test/render.tsx)), and the logic kept apart from the UI (schedules, time zones, restrictions, passwords). The pre-push hook and CI run them with the build.
+
+```bash
+npm test               # once
+npx vitest             # watch mode
+```
+
 ## Structure
 
 ```
 src/
 ├── app/[locale]/
 │   ├── login/              # login page and form
-│   └── (panel)/            # everything behind the session: sidebar layout + pages
+│   └── (panel)/            # everything behind the session: sidebar layout + sections
+│       ├── contracts/      # list, detail with gates and restrictions
+│       ├── units/          # list per contract; [contractId]/[unitId]: members, schedules
+│       ├── events/         # access log
+│       ├── app-users/      # app users (one row per membership), app phone dialog
+│       ├── devices/        # controllers, actuators, links (super admins)
+│       ├── cms-users/      # CMS accounts and their passwords
+│       └── account/        # my account: change password
 ├── app/api/session/end/    # clears a session the API rejected (pages can't delete cookies)
 ├── components/
 │   ├── ui/                 # shadcn/ui components
-│   ├── layout/             # sidebar, user menu, language switcher
-│   └── page/               # page header, skeletons
+│   ├── layout/             # sidebar, user menu, language and theme switchers
+│   ├── page/               # page header, tables' shared parts, dialogs, searchable select
+│   └── restrictions/       # the restrictions card, shared by contract, unit and member
+├── hooks/                  # debounced search
 ├── i18n/                   # locales, routing, request config
 ├── lib/
-│   ├── api/                # typed API clients (pages and Server Actions), errors
-│   ├── auth/               # login and logout Server Actions
-│   └── session/            # session cookies and renewal
+│   ├── api/                # typed API clients (pages and Server Actions), browser IP, errors
+│   ├── auth/               # login and logout Server Actions, current user
+│   ├── session/            # session cookies and renewal
+│   ├── restrictions/       # restriction rows and actions for the three levels
+│   └── *.ts                # schedules, time zones, passwords, text search
+├── test/                   # test helpers (fake API, render with translations)
 └── proxy.ts                # session renewal, login redirects, locale routing
 ```
