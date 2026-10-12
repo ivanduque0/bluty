@@ -4,15 +4,15 @@ Web administration panel for Bluty: buildings, units, gates, members, schedules,
 
 ## Sections
 
-| Section | Path | What it does |
-|---|---|---|
-| Contracts | `/contracts` | Buildings: details, member limits per unit, gates and contract-level restrictions |
-| Units | `/units` | A contract's units; each unit's page has its members (add by phone, role, weekly schedule, suspend, remove, restrictions, app phone) and unit-level restrictions |
-| Access log | `/events` | Every opening attempt of a contract, filtered by result, gate, unit, dates and person (name or phone) |
-| App users | `/app-users` | People who use the app, one row per membership, by name or phone and by contract; lists nothing until one of them is given |
-| Devices | `/devices` | Controllers, actuators, their links, and one-time secrets and keys. **Super admins only** |
-| CMS users | `/cms-users` | Admin accounts. Everyone sees them; super admins create, delete and set passwords |
-| My account | `/account` | Your details and your password |
+| Section    | Path         | What it does                                                                                                                                                     |
+| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contracts  | `/contracts` | Buildings: details, member limits per unit, gates and contract-level restrictions                                                                                |
+| Units      | `/units`     | A contract's units; each unit's page has its members (add by phone, role, weekly schedule, suspend, remove, restrictions, app phone) and unit-level restrictions |
+| Access log | `/events`    | Every opening attempt of a contract, filtered by result, gate, unit, dates and person (name or phone)                                                            |
+| App users  | `/app-users` | People who use the app, one row per membership, by name or phone and by contract; lists nothing until one of them is given                                       |
+| Devices    | `/devices`   | Controllers, actuators, their links, and one-time secrets and keys. **Super admins only**                                                                        |
+| CMS users  | `/cms-users` | Admin accounts. Everyone sees them; super admins create, delete and set passwords                                                                                |
+| My account | `/account`   | Your details and your password                                                                                                                                   |
 
 Staff and super admins use the same panel; what only super admins can do is hidden for staff and also refused by the API.
 
@@ -44,12 +44,12 @@ Create `cms/.env` from the example once. `API_URL` points to where the API runs,
 cp .env.example .env
 ```
 
-| Variable | Description | Default |
-|---|---|---|
-| `API_URL` | Where this server reaches the API | `http://localhost:3000` |
-| `SESSION_COOKIE_SECURE` | Session cookies are `Secure` in production builds; `false` only to try that image over plain http | production: `true` |
-| `CMS_PROXY_SECRET` | Same value as in `backend/.env`. Lets the API trust the browser IP this server forwards, so login limits count per person instead of per CMS server | — |
-| `TRUSTED_PROXY_HOPS` | Proxies in front of the CMS that append the browser's IP to `X-Forwarded-For` (browsers can send that header too, so only their entries are trusted). `0`: nothing in front, no IP forwarded. Behind one load balancer: `1` | `0` |
+| Variable                | Description                                                                                                                                                                                                                 | Default                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `API_URL`               | Where this server reaches the API                                                                                                                                                                                           | `http://localhost:3000` |
+| `SESSION_COOKIE_SECURE` | Session cookies are `Secure` in production builds; `false` only to try that image over plain http                                                                                                                           | production: `true`      |
+| `CMS_PROXY_SECRET`      | Same value as in `backend/.env`. Lets the API trust the browser IP this server forwards, so login limits count per person instead of per CMS server                                                                         | —                       |
+| `TRUSTED_PROXY_HOPS`    | Proxies in front of the CMS that append the browser's IP to `X-Forwarded-For` (browsers can send that header too, so only their entries are trusted). `0`: nothing in front, no IP forwarded. Behind one load balancer: `1` | `0`                     |
 
 **With Docker** (from the repository root), together with PostgreSQL and the API:
 
@@ -74,6 +74,7 @@ The CMS is at **http://localhost:3001** in every mode.
 | `npm run typecheck` | Generates Next.js route types, then `tsc`                     |
 | `npm run lint`      | ESLint                                                        |
 | `npm test`          | Unit tests (Vitest)                                           |
+| `npm run test:e2e`  | End-to-end tests (Playwright; builds and starts API and CMS)  |
 | `npm run api:types` | Regenerates the API types from `../backend/openapi.json`      |
 
 ## Tests
@@ -83,6 +84,13 @@ Unit tests with [Vitest](https://vitest.dev) and Testing Library, next to the co
 ```bash
 npm test               # once
 npx vitest             # watch mode
+```
+
+**End-to-end** tests with [Playwright](https://playwright.dev) in [`e2e/`](e2e): a few critical paths (login, a contract with a gate and a restriction, a unit member with a schedule, a controller linked to an actuator with its one-time secrets, searching people and the access log, changing a password, renewing an expired session and ending a revoked one) in Chromium, against the real API and database. Playwright builds and starts both on their own ports (API 3100, CMS 3101), after emptying the `bluty_test` database and creating a super admin ([`e2e/start-api.sh`](e2e/start-api.sh)). Data for each test is prepared through the API ([`e2e/api.ts`](e2e/api.ts)); the browser only goes through what the test is about. PostgreSQL must be running.
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
 ```
 
 ## Structure

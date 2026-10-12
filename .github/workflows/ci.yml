@@ -122,3 +122,54 @@ jobs:
             echo "::error::src/lib/api/schema.d.ts is outdated. Run 'npm run api:types' in cms/ and commit the result."
             exit 1
           }
+
+  cms-e2e:
+    name: CMS end-to-end
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bluty
+          POSTGRES_PASSWORD: bluty
+          # Same database as backend/.env.test, which the API reads in these tests.
+          POSTGRES_DB: bluty_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bluty -d bluty_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            cms/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix cms
+
+      - name: Install Chromium
+        run: npx --prefix cms playwright install --with-deps chromium
+
+      # Builds and starts the API and the CMS, then drives the CMS in Chromium.
+      - name: End-to-end tests
+        run: npm --prefix cms run test:e2e
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: cms/playwright-report
+          retention-days: 7

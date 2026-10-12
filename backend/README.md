@@ -48,7 +48,7 @@ The spec is generated from the controllers and DTOs by the `@nestjs/swagger` CLI
 
 ### First CMS user
 
-The CMS has no sign-up: create the first super admin from the command line. A random password is printed once.
+The CMS has no sign-up: create the first super admin from the command line. A random password is printed once (or pass `--password` with 12+ characters to set it).
 
 ```bash
 npm run cms:create-super-admin -- --email you@example.com --name "Your Name"
