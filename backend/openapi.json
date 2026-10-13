@@ -3,7 +3,7 @@
   "paths": {
     "/health": {
       "get": {
-        "operationId": "HealthController_check",
+        "operationId": "Health_check",
         "parameters": [],
         "responses": {
           "200": {
@@ -18,7 +18,7 @@
     },
     "/cms/auth/login": {
       "post": {
-        "operationId": "CmsAuthController_login",
+        "operationId": "CmsAuth_login",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -73,7 +73,7 @@
     },
     "/cms/auth/refresh": {
       "post": {
-        "operationId": "CmsAuthController_refresh",
+        "operationId": "CmsAuth_refresh",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -128,7 +128,7 @@
     },
     "/cms/auth/logout": {
       "post": {
-        "operationId": "CmsAuthController_logout",
+        "operationId": "CmsAuth_logout",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -163,7 +163,7 @@
     },
     "/cms/auth/me": {
       "get": {
-        "operationId": "CmsAuthController_me",
+        "operationId": "CmsAuth_me",
         "parameters": [],
         "responses": {
           "200": {
@@ -203,7 +203,7 @@
     },
     "/cms/users/me/password": {
       "post": {
-        "operationId": "CmsUsersController_changePassword",
+        "operationId": "CmsUsers_changePassword",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -256,7 +256,7 @@
     },
     "/cms/users": {
       "get": {
-        "operationId": "CmsUsersController_list",
+        "operationId": "CmsUsers_list",
         "parameters": [],
         "responses": {
           "200": {
@@ -287,7 +287,7 @@
         ]
       },
       "post": {
-        "operationId": "CmsUsersController_create",
+        "operationId": "CmsUsers_create",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -350,7 +350,7 @@
     },
     "/cms/users/{id}": {
       "delete": {
-        "operationId": "CmsUsersController_remove",
+        "operationId": "CmsUsers_remove",
         "parameters": [
           {
             "name": "id",
@@ -405,7 +405,7 @@
     },
     "/cms/users/{id}/password": {
       "put": {
-        "operationId": "CmsUsersController_setPassword",
+        "operationId": "CmsUsers_setPassword",
         "parameters": [
           {
             "name": "id",
@@ -470,7 +470,7 @@
     },
     "/cms/contracts": {
       "post": {
-        "operationId": "ContractsController_create",
+        "operationId": "Contracts_create",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -518,7 +518,7 @@
         ]
       },
       "get": {
-        "operationId": "ContractsController_list",
+        "operationId": "Contracts_list",
         "parameters": [],
         "responses": {
           "200": {
@@ -551,7 +551,7 @@
     },
     "/cms/contracts/{contractId}": {
       "get": {
-        "operationId": "ContractsController_get",
+        "operationId": "Contracts_get",
         "parameters": [
           {
             "name": "contractId",
@@ -598,7 +598,7 @@
         ]
       },
       "patch": {
-        "operationId": "ContractsController_update",
+        "operationId": "Contracts_update",
         "parameters": [
           {
             "name": "contractId",
@@ -665,7 +665,7 @@
         ]
       },
       "delete": {
-        "operationId": "ContractsController_remove",
+        "operationId": "Contracts_remove",
         "parameters": [
           {
             "name": "contractId",
@@ -707,7 +707,7 @@
     },
     "/cms/contracts/{contractId}/units": {
       "post": {
-        "operationId": "UnitsController_create",
+        "operationId": "Units_create",
         "parameters": [
           {
             "name": "contractId",
@@ -774,7 +774,7 @@
         ]
       },
       "get": {
-        "operationId": "UnitsController_list",
+        "operationId": "Units_list",
         "parameters": [
           {
             "name": "contractId",
@@ -826,7 +826,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}": {
       "patch": {
-        "operationId": "UnitsController_rename",
+        "operationId": "Units_rename",
         "parameters": [
           {
             "name": "contractId",
@@ -901,7 +901,7 @@
         ]
       },
       "delete": {
-        "operationId": "UnitsController_remove",
+        "operationId": "Units_remove",
         "parameters": [
           {
             "name": "contractId",
@@ -951,7 +951,7 @@
     },
     "/cms/contracts/{contractId}/gates": {
       "post": {
-        "operationId": "GatesController_create",
+        "operationId": "Gates_create",
         "parameters": [
           {
             "name": "contractId",
@@ -1018,7 +1018,7 @@
         ]
       },
       "get": {
-        "operationId": "GatesController_list",
+        "operationId": "Gates_list",
         "parameters": [
           {
             "name": "contractId",
@@ -1070,7 +1070,7 @@
     },
     "/cms/contracts/{contractId}/gates/{gateId}": {
       "patch": {
-        "operationId": "GatesController_rename",
+        "operationId": "Gates_rename",
         "parameters": [
           {
             "name": "contractId",
@@ -1145,7 +1145,7 @@
         ]
       },
       "delete": {
-        "operationId": "GatesController_remove",
+        "operationId": "Gates_remove",
         "parameters": [
           {
             "name": "contractId",
@@ -1205,7 +1205,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members": {
       "post": {
-        "operationId": "MembersController_add",
+        "operationId": "Members_add",
         "parameters": [
           {
             "name": "contractId",
@@ -1290,7 +1290,7 @@
         ]
       },
       "get": {
-        "operationId": "MembersController_list",
+        "operationId": "Members_list",
         "parameters": [
           {
             "name": "contractId",
@@ -1350,7 +1350,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/lookup": {
       "get": {
-        "operationId": "MembersController_lookup",
+        "operationId": "Members_lookup",
         "parameters": [
           {
             "name": "contractId",
@@ -1428,7 +1428,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}": {
       "patch": {
-        "operationId": "MembersController_update",
+        "operationId": "Members_update",
         "parameters": [
           {
             "name": "contractId",
@@ -1521,7 +1521,7 @@
         ]
       },
       "delete": {
-        "operationId": "MembersController_remove",
+        "operationId": "Members_remove",
         "parameters": [
           {
             "name": "contractId",
@@ -1579,7 +1579,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/suspend": {
       "post": {
-        "operationId": "MembersController_suspend",
+        "operationId": "Members_suspend",
         "parameters": [
           {
             "name": "contractId",
@@ -1654,7 +1654,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/reactivate": {
       "post": {
-        "operationId": "MembersController_reactivate",
+        "operationId": "Members_reactivate",
         "parameters": [
           {
             "name": "contractId",
@@ -1729,7 +1729,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members": {
       "get": {
-        "operationId": "AppMembersController_list",
+        "operationId": "AppMembers_list",
         "parameters": [
           {
             "name": "contractId",
@@ -1797,7 +1797,7 @@
         ]
       },
       "post": {
-        "operationId": "AppMembersController_add",
+        "operationId": "AppMembers_add",
         "parameters": [
           {
             "name": "contractId",
@@ -1894,7 +1894,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members/lookup": {
       "get": {
-        "operationId": "AppMembersController_lookup",
+        "operationId": "AppMembers_lookup",
         "parameters": [
           {
             "name": "contractId",
@@ -1985,7 +1985,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}": {
       "patch": {
-        "operationId": "AppMembersController_update",
+        "operationId": "AppMembers_update",
         "parameters": [
           {
             "name": "contractId",
@@ -2078,7 +2078,7 @@
         ]
       },
       "delete": {
-        "operationId": "AppMembersController_remove",
+        "operationId": "AppMembers_remove",
         "parameters": [
           {
             "name": "contractId",
@@ -2146,7 +2146,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/suspend": {
       "post": {
-        "operationId": "AppMembersController_suspend",
+        "operationId": "AppMembers_suspend",
         "parameters": [
           {
             "name": "contractId",
@@ -2231,7 +2231,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/reactivate": {
       "post": {
-        "operationId": "AppMembersController_reactivate",
+        "operationId": "AppMembers_reactivate",
         "parameters": [
           {
             "name": "contractId",
@@ -2316,7 +2316,7 @@
     },
     "/cms/app-users": {
       "get": {
-        "operationId": "AppUsersController_list",
+        "operationId": "AppUsers_list",
         "parameters": [
           {
             "name": "search",
@@ -2400,7 +2400,7 @@
     },
     "/app/auth/login": {
       "post": {
-        "operationId": "AppAuthController_login",
+        "operationId": "AppAuth_login",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2465,7 +2465,7 @@
     },
     "/app/auth/refresh": {
       "post": {
-        "operationId": "AppAuthController_refresh",
+        "operationId": "AppAuth_refresh",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2530,7 +2530,7 @@
     },
     "/app/auth/logout": {
       "post": {
-        "operationId": "AppAuthController_logout",
+        "operationId": "AppAuth_logout",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2565,7 +2565,7 @@
     },
     "/app/me": {
       "get": {
-        "operationId": "AppAuthController_me",
+        "operationId": "AppAuth_me",
         "parameters": [],
         "responses": {
           "200": {
@@ -2595,7 +2595,7 @@
     },
     "/cms/app-users/{userId}/devices": {
       "get": {
-        "operationId": "AppUserDevicesController_list",
+        "operationId": "AppUserDevices_list",
         "parameters": [
           {
             "name": "userId",
@@ -2647,7 +2647,7 @@
     },
     "/cms/app-users/{userId}/devices/release": {
       "post": {
-        "operationId": "AppUserDevicesController_release",
+        "operationId": "AppUserDevices_release",
         "parameters": [
           {
             "name": "userId",
@@ -2689,7 +2689,7 @@
     },
     "/cms/contracts/{contractId}/restrictions": {
       "get": {
-        "operationId": "RestrictionsController_listForContract",
+        "operationId": "Restrictions_listForContract",
         "parameters": [
           {
             "name": "contractId",
@@ -2737,7 +2737,7 @@
     },
     "/cms/contracts/{contractId}/restrictions/gates/{gateId}": {
       "put": {
-        "operationId": "RestrictionsController_restrictGateForContract",
+        "operationId": "Restrictions_restrictGateForContract",
         "parameters": [
           {
             "name": "contractId",
@@ -2785,7 +2785,7 @@
         ]
       },
       "delete": {
-        "operationId": "RestrictionsController_liftGateForContract",
+        "operationId": "Restrictions_liftGateForContract",
         "parameters": [
           {
             "name": "contractId",
@@ -2834,7 +2834,7 @@
     },
     "/cms/contracts/{contractId}/restrictions/services/{service}": {
       "put": {
-        "operationId": "RestrictionsController_restrictServiceForContract",
+        "operationId": "Restrictions_restrictServiceForContract",
         "parameters": [
           {
             "name": "contractId",
@@ -2886,7 +2886,7 @@
         ]
       },
       "delete": {
-        "operationId": "RestrictionsController_liftServiceForContract",
+        "operationId": "Restrictions_liftServiceForContract",
         "parameters": [
           {
             "name": "contractId",
@@ -2939,7 +2939,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/restrictions": {
       "get": {
-        "operationId": "RestrictionsController_listForUnit",
+        "operationId": "Restrictions_listForUnit",
         "parameters": [
           {
             "name": "contractId",
@@ -2995,7 +2995,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/restrictions/gates/{gateId}": {
       "put": {
-        "operationId": "RestrictionsController_restrictGateForUnit",
+        "operationId": "Restrictions_restrictGateForUnit",
         "parameters": [
           {
             "name": "contractId",
@@ -3051,7 +3051,7 @@
         ]
       },
       "delete": {
-        "operationId": "RestrictionsController_liftGateForUnit",
+        "operationId": "Restrictions_liftGateForUnit",
         "parameters": [
           {
             "name": "contractId",
@@ -3108,7 +3108,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/restrictions/services/{service}": {
       "put": {
-        "operationId": "RestrictionsController_restrictServiceForUnit",
+        "operationId": "Restrictions_restrictServiceForUnit",
         "parameters": [
           {
             "name": "contractId",
@@ -3168,7 +3168,7 @@
         ]
       },
       "delete": {
-        "operationId": "RestrictionsController_liftServiceForUnit",
+        "operationId": "Restrictions_liftServiceForUnit",
         "parameters": [
           {
             "name": "contractId",
@@ -3229,7 +3229,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions": {
       "get": {
-        "operationId": "RestrictionsController_listForMember",
+        "operationId": "Restrictions_listForMember",
         "parameters": [
           {
             "name": "contractId",
@@ -3293,7 +3293,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/gates/{gateId}": {
       "put": {
-        "operationId": "RestrictionsController_restrictGateForMember",
+        "operationId": "Restrictions_restrictGateForMember",
         "parameters": [
           {
             "name": "contractId",
@@ -3357,7 +3357,7 @@
         ]
       },
       "delete": {
-        "operationId": "RestrictionsController_liftGateForMember",
+        "operationId": "Restrictions_liftGateForMember",
         "parameters": [
           {
             "name": "contractId",
@@ -3422,7 +3422,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/services/{service}": {
       "put": {
-        "operationId": "RestrictionsController_restrictServiceForMember",
+        "operationId": "Restrictions_restrictServiceForMember",
         "parameters": [
           {
             "name": "contractId",
@@ -3490,7 +3490,7 @@
         ]
       },
       "delete": {
-        "operationId": "RestrictionsController_liftServiceForMember",
+        "operationId": "Restrictions_liftServiceForMember",
         "parameters": [
           {
             "name": "contractId",
@@ -3559,7 +3559,7 @@
     },
     "/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/access": {
       "get": {
-        "operationId": "RestrictionsController_memberAccess",
+        "operationId": "Restrictions_memberAccess",
         "parameters": [
           {
             "name": "contractId",
@@ -3624,7 +3624,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions": {
       "get": {
-        "operationId": "AppMemberRestrictionsController_list",
+        "operationId": "AppMemberRestrictions_list",
         "parameters": [
           {
             "name": "contractId",
@@ -3699,7 +3699,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/gates/{gateId}": {
       "put": {
-        "operationId": "AppMemberRestrictionsController_restrictGateFor",
+        "operationId": "AppMemberRestrictions_restrictGateFor",
         "parameters": [
           {
             "name": "contractId",
@@ -3773,7 +3773,7 @@
         ]
       },
       "delete": {
-        "operationId": "AppMemberRestrictionsController_liftGate",
+        "operationId": "AppMemberRestrictions_liftGate",
         "parameters": [
           {
             "name": "contractId",
@@ -3849,7 +3849,7 @@
     },
     "/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/restrictions/services/{service}": {
       "put": {
-        "operationId": "AppMemberRestrictionsController_restrictServiceFor",
+        "operationId": "AppMemberRestrictions_restrictServiceFor",
         "parameters": [
           {
             "name": "contractId",
@@ -3927,7 +3927,7 @@
         ]
       },
       "delete": {
-        "operationId": "AppMemberRestrictionsController_liftService",
+        "operationId": "AppMemberRestrictions_liftService",
         "parameters": [
           {
             "name": "contractId",
@@ -4007,7 +4007,7 @@
     },
     "/cms/contracts/{contractId}/controllers": {
       "post": {
-        "operationId": "ControllerDevicesController_create",
+        "operationId": "ControllerDevices_create",
         "parameters": [
           {
             "name": "contractId",
@@ -4077,7 +4077,7 @@
         ]
       },
       "get": {
-        "operationId": "ControllerDevicesController_list",
+        "operationId": "ControllerDevices_list",
         "parameters": [
           {
             "name": "contractId",
@@ -4132,7 +4132,7 @@
     },
     "/cms/contracts/{contractId}/controllers/{controllerId}": {
       "patch": {
-        "operationId": "ControllerDevicesController_update",
+        "operationId": "ControllerDevices_update",
         "parameters": [
           {
             "name": "contractId",
@@ -4210,7 +4210,7 @@
         ]
       },
       "delete": {
-        "operationId": "ControllerDevicesController_remove",
+        "operationId": "ControllerDevices_remove",
         "parameters": [
           {
             "name": "contractId",
@@ -4263,7 +4263,7 @@
     },
     "/cms/contracts/{contractId}/controllers/{controllerId}/rotate-secret": {
       "post": {
-        "operationId": "ControllerDevicesController_rotate",
+        "operationId": "ControllerDevices_rotate",
         "parameters": [
           {
             "name": "contractId",
@@ -4323,7 +4323,7 @@
     },
     "/cms/contracts/{contractId}/controllers/{controllerId}/actuators": {
       "get": {
-        "operationId": "ControllerDevicesController_links",
+        "operationId": "ControllerDevices_links",
         "parameters": [
           {
             "name": "contractId",
@@ -4386,7 +4386,7 @@
     },
     "/cms/contracts/{contractId}/controllers/{controllerId}/actuators/{actuatorId}": {
       "post": {
-        "operationId": "ControllerDevicesController_link",
+        "operationId": "ControllerDevices_link",
         "parameters": [
           {
             "name": "contractId",
@@ -4462,7 +4462,7 @@
         ]
       },
       "delete": {
-        "operationId": "ControllerDevicesController_unlink",
+        "operationId": "ControllerDevices_unlink",
         "parameters": [
           {
             "name": "contractId",
@@ -4523,7 +4523,7 @@
     },
     "/cms/contracts/{contractId}/controllers/{controllerId}/actuators/{actuatorId}/rotate-key": {
       "post": {
-        "operationId": "ControllerDevicesController_rotateKey",
+        "operationId": "ControllerDevices_rotateKey",
         "parameters": [
           {
             "name": "contractId",
@@ -4591,7 +4591,7 @@
     },
     "/cms/contracts/{contractId}/actuators": {
       "post": {
-        "operationId": "ActuatorsController_create",
+        "operationId": "Actuators_create",
         "parameters": [
           {
             "name": "contractId",
@@ -4661,7 +4661,7 @@
         ]
       },
       "get": {
-        "operationId": "ActuatorsController_list",
+        "operationId": "Actuators_list",
         "parameters": [
           {
             "name": "contractId",
@@ -4716,7 +4716,7 @@
     },
     "/cms/contracts/{contractId}/actuators/{actuatorId}": {
       "patch": {
-        "operationId": "ActuatorsController_update",
+        "operationId": "Actuators_update",
         "parameters": [
           {
             "name": "contractId",
@@ -4794,7 +4794,7 @@
         ]
       },
       "delete": {
-        "operationId": "ActuatorsController_remove",
+        "operationId": "Actuators_remove",
         "parameters": [
           {
             "name": "contractId",
@@ -4847,7 +4847,7 @@
     },
     "/app/sync": {
       "get": {
-        "operationId": "AppSyncController_sync",
+        "operationId": "AppSync_sync",
         "parameters": [
           {
             "name": "X-Device-Identifier",
@@ -4900,7 +4900,7 @@
     },
     "/app/events/batch": {
       "post": {
-        "operationId": "AppEventsController_batch",
+        "operationId": "AppEvents_batch",
         "parameters": [
           {
             "name": "X-Device-Identifier",
@@ -4963,7 +4963,7 @@
     },
     "/app/events": {
       "get": {
-        "operationId": "AppEventsController_history",
+        "operationId": "AppEvents_history",
         "parameters": [
           {
             "name": "cursor",
@@ -5025,7 +5025,7 @@
     },
     "/cms/contracts/{contractId}/events": {
       "get": {
-        "operationId": "CmsEventsController_list",
+        "operationId": "CmsEvents_list",
         "parameters": [
           {
             "name": "contractId",

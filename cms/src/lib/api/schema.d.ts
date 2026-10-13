@@ -12,7 +12,7 @@ export interface paths {
       cookie?: never;
     };
     /** Liveness check: returns 200 while the process is up. */
-    get: operations['HealthController_check'];
+    get: operations['Health_check'];
     put?: never;
     post?: never;
     delete?: never;
@@ -34,7 +34,7 @@ export interface paths {
      * Log in with email and password. Rate-limited to 5 requests per minute per IP.
      *     The same error is returned for an unknown email and a wrong password.
      */
-    post: operations['CmsAuthController_login'];
+    post: operations['CmsAuth_login'];
     delete?: never;
     options?: never;
     head?: never;
@@ -54,7 +54,7 @@ export interface paths {
      * Exchange a refresh token for a new session. The token is rotated: reusing an
      *     already used token is treated as theft and revokes every session of the user.
      */
-    post: operations['CmsAuthController_refresh'];
+    post: operations['CmsAuth_refresh'];
     delete?: never;
     options?: never;
     head?: never;
@@ -71,7 +71,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Revoke a refresh token. Always succeeds, so it doesn't reveal whether a token exists. */
-    post: operations['CmsAuthController_logout'];
+    post: operations['CmsAuth_logout'];
     delete?: never;
     options?: never;
     head?: never;
@@ -86,7 +86,7 @@ export interface paths {
       cookie?: never;
     };
     /** The account of the authenticated CMS user. */
-    get: operations['CmsAuthController_me'];
+    get: operations['CmsAuth_me'];
     put?: never;
     post?: never;
     delete?: never;
@@ -108,7 +108,7 @@ export interface paths {
      * Change your own password, confirming the current one. Ends every session, including
      *     this one, and returns a fresh session to keep working. Any CMS role. Audited.
      */
-    post: operations['CmsUsersController_changePassword'];
+    post: operations['CmsUsers_changePassword'];
     delete?: never;
     options?: never;
     head?: never;
@@ -123,10 +123,10 @@ export interface paths {
       cookie?: never;
     };
     /** List active CMS users. Any CMS role. */
-    get: operations['CmsUsersController_list'];
+    get: operations['CmsUsers_list'];
     put?: never;
     /** Create a CMS user. Super admins only; recorded in the audit log. */
-    post: operations['CmsUsersController_create'];
+    post: operations['CmsUsers_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -147,7 +147,7 @@ export interface paths {
      * Soft-delete a CMS user and revoke all their sessions. Super admins only;
      *     recorded in the audit log. Users cannot delete themselves.
      */
-    delete: operations['CmsUsersController_remove'];
+    delete: operations['CmsUsers_remove'];
     options?: never;
     head?: never;
     patch?: never;
@@ -165,7 +165,7 @@ export interface paths {
      * Set another CMS user's password, e.g. when they forgot it. Ends all their sessions.
      *     Super admins only; not for your own account (use POST me/password). Audited.
      */
-    put: operations['CmsUsersController_setPassword'];
+    put: operations['CmsUsers_setPassword'];
     post?: never;
     delete?: never;
     options?: never;
@@ -181,10 +181,10 @@ export interface paths {
       cookie?: never;
     };
     /** List active contracts, ordered by name. */
-    get: operations['ContractsController_list'];
+    get: operations['Contracts_list'];
     put?: never;
     /** Create a contract. Member limits default to 2 per role. Audited. */
-    post: operations['ContractsController_create'];
+    post: operations['Contracts_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -199,15 +199,15 @@ export interface paths {
       cookie?: never;
     };
     /** Get an active contract. */
-    get: operations['ContractsController_get'];
+    get: operations['Contracts_get'];
     put?: never;
     post?: never;
     /** Soft-delete a contract; its units and gates become inaccessible. Audited. */
-    delete: operations['ContractsController_remove'];
+    delete: operations['Contracts_remove'];
     options?: never;
     head?: never;
     /** Update a contract's details or member limits. Audited with before/after. */
-    patch: operations['ContractsController_update'];
+    patch: operations['Contracts_update'];
     trace?: never;
   };
   '/cms/contracts/{contractId}/units': {
@@ -218,10 +218,10 @@ export interface paths {
       cookie?: never;
     };
     /** List a contract's active units, ordered by label. */
-    get: operations['UnitsController_list'];
+    get: operations['Units_list'];
     put?: never;
     /** Add a unit (apartment) to a contract. Audited. */
-    post: operations['UnitsController_create'];
+    post: operations['Units_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -239,11 +239,11 @@ export interface paths {
     put?: never;
     post?: never;
     /** Soft-delete a unit. Audited. */
-    delete: operations['UnitsController_remove'];
+    delete: operations['Units_remove'];
     options?: never;
     head?: never;
     /** Rename a unit. Audited with before/after. */
-    patch: operations['UnitsController_rename'];
+    patch: operations['Units_rename'];
     trace?: never;
   };
   '/cms/contracts/{contractId}/gates': {
@@ -254,10 +254,10 @@ export interface paths {
       cookie?: never;
     };
     /** List a contract's active gates, ordered by name. */
-    get: operations['GatesController_list'];
+    get: operations['Gates_list'];
     put?: never;
     /** Add a gate to a contract. Every member can use it unless restricted. Audited. */
-    post: operations['GatesController_create'];
+    post: operations['Gates_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -278,11 +278,11 @@ export interface paths {
      * Soft-delete a gate; its access events are kept. Audited. Fails with 409
      *     GATE_HAS_ACTUATOR while an actuator is installed on it.
      */
-    delete: operations['GatesController_remove'];
+    delete: operations['Gates_remove'];
     options?: never;
     head?: never;
     /** Rename a gate. Audited with before/after. */
-    patch: operations['GatesController_rename'];
+    patch: operations['Gates_rename'];
     trace?: never;
   };
   '/cms/contracts/{contractId}/units/{unitId}/members': {
@@ -293,14 +293,14 @@ export interface paths {
       cookie?: never;
     };
     /** List the unit's members (including suspended ones), ordered by name. */
-    get: operations['MembersController_list'];
+    get: operations['Members_list'];
     put?: never;
     /**
      * Add a person to the unit. Access at any time unless a schedule is sent. Reuses the
      *     app user if the phone already exists. Fails if the unit is at the contract's limit
      *     for the role (suspended members count). Audited.
      */
-    post: operations['MembersController_add'];
+    post: operations['Members_add'];
     delete?: never;
     options?: never;
     head?: never;
@@ -318,7 +318,7 @@ export interface paths {
      * First step of adding a member: whether the phone already has an account (its name is
      *     shown instead of asked for) and whether that person is already in the unit.
      */
-    get: operations['MembersController_lookup'];
+    get: operations['Members_lookup'];
     put?: never;
     post?: never;
     delete?: never;
@@ -338,11 +338,11 @@ export interface paths {
     put?: never;
     post?: never;
     /** Remove a member from the unit (soft delete): access ends, the slot is freed. Audited. */
-    delete: operations['MembersController_remove'];
+    delete: operations['Members_remove'];
     options?: never;
     head?: never;
     /** Change a member's role and/or schedule. A new role must fit within its limit. Audited. */
-    patch: operations['MembersController_update'];
+    patch: operations['Members_update'];
     trace?: never;
   };
   '/cms/contracts/{contractId}/units/{unitId}/members/{membershipId}/suspend': {
@@ -355,7 +355,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Suspend a member: no access, but they keep their slot. Audited. */
-    post: operations['MembersController_suspend'];
+    post: operations['Members_suspend'];
     delete?: never;
     options?: never;
     head?: never;
@@ -372,7 +372,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Reactivate a suspended member. Audited. */
-    post: operations['MembersController_reactivate'];
+    post: operations['Members_reactivate'];
     delete?: never;
     options?: never;
     head?: never;
@@ -387,10 +387,10 @@ export interface paths {
       cookie?: never;
     };
     /** Members of the unit, primaries included (read-only for them), ordered by name. */
-    get: operations['AppMembersController_list'];
+    get: operations['AppMembers_list'];
     put?: never;
     /** Add a secondary member or employee. Same limits as the CMS. Audited. */
-    post: operations['AppMembersController_add'];
+    post: operations['AppMembers_add'];
     delete?: never;
     options?: never;
     head?: never;
@@ -409,7 +409,7 @@ export interface paths {
      *     ("María G."), enough to recognise them without revealing names from phone numbers.
      *     Limited to 20 lookups per hour per user.
      */
-    get: operations['AppMembersController_lookup'];
+    get: operations['AppMembers_lookup'];
     put?: never;
     post?: never;
     delete?: never;
@@ -429,11 +429,11 @@ export interface paths {
     put?: never;
     post?: never;
     /** Remove a secondary member or employee from the unit (soft delete). Audited. */
-    delete: operations['AppMembersController_remove'];
+    delete: operations['AppMembers_remove'];
     options?: never;
     head?: never;
     /** Change between secondary and employee, and/or the schedule. Audited. */
-    patch: operations['AppMembersController_update'];
+    patch: operations['AppMembers_update'];
     trace?: never;
   };
   '/app/contracts/{contractId}/units/{unitId}/members/{membershipId}/suspend': {
@@ -446,7 +446,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** The member can't open gates until reactivated. Audited. */
-    post: operations['AppMembersController_suspend'];
+    post: operations['AppMembers_suspend'];
     delete?: never;
     options?: never;
     head?: never;
@@ -463,7 +463,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Not allowed when the administration suspended the member. Audited. */
-    post: operations['AppMembersController_reactivate'];
+    post: operations['AppMembers_reactivate'];
     delete?: never;
     options?: never;
     head?: never;
@@ -481,7 +481,7 @@ export interface paths {
      * Active memberships matching a name or phone and/or a contract, alphabetically by
      *     person (someone in two units is two rows). Without either filter the list is empty.
      */
-    get: operations['AppUsersController_list'];
+    get: operations['AppUsers_list'];
     put?: never;
     post?: never;
     delete?: never;
@@ -503,7 +503,7 @@ export interface paths {
      * Log in with a phone number from this device (ADR-0007). The first login binds the
      *     device; later logins only work from it until a CMS user releases it.
      */
-    post: operations['AppAuthController_login'];
+    post: operations['AppAuth_login'];
     delete?: never;
     options?: never;
     head?: never;
@@ -524,7 +524,7 @@ export interface paths {
      *     reusing an old one ends every session of the device. A different device identifier
      *     means the app must log out and wipe its data.
      */
-    post: operations['AppAuthController_refresh'];
+    post: operations['AppAuth_refresh'];
     delete?: never;
     options?: never;
     head?: never;
@@ -541,7 +541,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Revoke a refresh token. Always succeeds. The device stays bound to the account. */
-    post: operations['AppAuthController_logout'];
+    post: operations['AppAuth_logout'];
     delete?: never;
     options?: never;
     head?: never;
@@ -556,7 +556,7 @@ export interface paths {
       cookie?: never;
     };
     /** The logged-in user, this device and their memberships (suspended ones included). */
-    get: operations['AppAuthController_me'];
+    get: operations['AppAuth_me'];
     put?: never;
     post?: never;
     delete?: never;
@@ -573,7 +573,7 @@ export interface paths {
       cookie?: never;
     };
     /** Current and previous devices of an app user, newest first. */
-    get: operations['AppUserDevicesController_list'];
+    get: operations['AppUserDevices_list'];
     put?: never;
     post?: never;
     delete?: never;
@@ -595,7 +595,7 @@ export interface paths {
      * Release the user's current device, e.g. when they change phones. Its sessions end
      *     immediately and the next login binds the new phone. Audited.
      */
-    post: operations['AppUserDevicesController_release'];
+    post: operations['AppUserDevices_release'];
     delete?: never;
     options?: never;
     head?: never;
@@ -609,7 +609,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['RestrictionsController_listForContract'];
+    get: operations['Restrictions_listForContract'];
     put?: never;
     post?: never;
     delete?: never;
@@ -627,9 +627,9 @@ export interface paths {
     };
     get?: never;
     /** Nobody in the contract can use this gate. */
-    put: operations['RestrictionsController_restrictGateForContract'];
+    put: operations['Restrictions_restrictGateForContract'];
     post?: never;
-    delete: operations['RestrictionsController_liftGateForContract'];
+    delete: operations['Restrictions_liftGateForContract'];
     options?: never;
     head?: never;
     patch?: never;
@@ -644,9 +644,9 @@ export interface paths {
     };
     get?: never;
     /** Nobody in the contract can use this service (e.g. remote opening). */
-    put: operations['RestrictionsController_restrictServiceForContract'];
+    put: operations['Restrictions_restrictServiceForContract'];
     post?: never;
-    delete: operations['RestrictionsController_liftServiceForContract'];
+    delete: operations['Restrictions_liftServiceForContract'];
     options?: never;
     head?: never;
     patch?: never;
@@ -659,7 +659,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['RestrictionsController_listForUnit'];
+    get: operations['Restrictions_listForUnit'];
     put?: never;
     post?: never;
     delete?: never;
@@ -677,9 +677,9 @@ export interface paths {
     };
     get?: never;
     /** Nobody in the unit can use this gate. */
-    put: operations['RestrictionsController_restrictGateForUnit'];
+    put: operations['Restrictions_restrictGateForUnit'];
     post?: never;
-    delete: operations['RestrictionsController_liftGateForUnit'];
+    delete: operations['Restrictions_liftGateForUnit'];
     options?: never;
     head?: never;
     patch?: never;
@@ -694,9 +694,9 @@ export interface paths {
     };
     get?: never;
     /** Nobody in the unit can use this service. */
-    put: operations['RestrictionsController_restrictServiceForUnit'];
+    put: operations['Restrictions_restrictServiceForUnit'];
     post?: never;
-    delete: operations['RestrictionsController_liftServiceForUnit'];
+    delete: operations['Restrictions_liftServiceForUnit'];
     options?: never;
     head?: never;
     patch?: never;
@@ -709,7 +709,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['RestrictionsController_listForMember'];
+    get: operations['Restrictions_listForMember'];
     put?: never;
     post?: never;
     delete?: never;
@@ -727,9 +727,9 @@ export interface paths {
     };
     get?: never;
     /** This member can't use this gate. */
-    put: operations['RestrictionsController_restrictGateForMember'];
+    put: operations['Restrictions_restrictGateForMember'];
     post?: never;
-    delete: operations['RestrictionsController_liftGateForMember'];
+    delete: operations['Restrictions_liftGateForMember'];
     options?: never;
     head?: never;
     patch?: never;
@@ -744,9 +744,9 @@ export interface paths {
     };
     get?: never;
     /** This member can't use this service. */
-    put: operations['RestrictionsController_restrictServiceForMember'];
+    put: operations['Restrictions_restrictServiceForMember'];
     post?: never;
-    delete: operations['RestrictionsController_liftServiceForMember'];
+    delete: operations['Restrictions_liftServiceForMember'];
     options?: never;
     head?: never;
     patch?: never;
@@ -764,7 +764,7 @@ export interface paths {
      *     restrictions, and which level blocks each item. Schedules and suspension are not
      *     part of this view.
      */
-    get: operations['RestrictionsController_memberAccess'];
+    get: operations['Restrictions_memberAccess'];
     put?: never;
     post?: never;
     delete?: never;
@@ -781,7 +781,7 @@ export interface paths {
       cookie?: never;
     };
     /** Restrictions set for this member (not the unit's or the building's). */
-    get: operations['AppMemberRestrictionsController_list'];
+    get: operations['AppMemberRestrictions_list'];
     put?: never;
     post?: never;
     delete?: never;
@@ -799,10 +799,10 @@ export interface paths {
     };
     get?: never;
     /** This member can't use this gate. Idempotent. Audited. */
-    put: operations['AppMemberRestrictionsController_restrictGateFor'];
+    put: operations['AppMemberRestrictions_restrictGateFor'];
     post?: never;
     /** Not allowed for restrictions set by the administration. Audited. */
-    delete: operations['AppMemberRestrictionsController_liftGate'];
+    delete: operations['AppMemberRestrictions_liftGate'];
     options?: never;
     head?: never;
     patch?: never;
@@ -817,10 +817,10 @@ export interface paths {
     };
     get?: never;
     /** This member can't use this service. Idempotent. Audited. */
-    put: operations['AppMemberRestrictionsController_restrictServiceFor'];
+    put: operations['AppMemberRestrictions_restrictServiceFor'];
     post?: never;
     /** Not allowed for restrictions set by the administration. Audited. */
-    delete: operations['AppMemberRestrictionsController_liftService'];
+    delete: operations['AppMemberRestrictions_liftService'];
     options?: never;
     head?: never;
     patch?: never;
@@ -834,10 +834,10 @@ export interface paths {
       cookie?: never;
     };
     /** List a contract's controllers, ordered by name. */
-    get: operations['ControllerDevicesController_list'];
+    get: operations['ControllerDevices_list'];
     put?: never;
     /** Register a controller. Returns its generated secret, only this once. Audited. */
-    post: operations['ControllerDevicesController_create'];
+    post: operations['ControllerDevices_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -855,11 +855,11 @@ export interface paths {
     put?: never;
     post?: never;
     /** Delete a controller and its links to actuators. Audited. */
-    delete: operations['ControllerDevicesController_remove'];
+    delete: operations['ControllerDevices_remove'];
     options?: never;
     head?: never;
     /** Change name, description, IP address or connectivity. Audited with before/after. */
-    patch: operations['ControllerDevicesController_update'];
+    patch: operations['ControllerDevices_update'];
     trace?: never;
   };
   '/cms/contracts/{contractId}/controllers/{controllerId}/rotate-secret': {
@@ -875,7 +875,7 @@ export interface paths {
      * Generate a new secret, e.g. after removing a member who had it on their phone. The old
      *     one stops working once the device is provisioned with the new one. Audited.
      */
-    post: operations['ControllerDevicesController_rotate'];
+    post: operations['ControllerDevices_rotate'];
     delete?: never;
     options?: never;
     head?: never;
@@ -890,7 +890,7 @@ export interface paths {
       cookie?: never;
     };
     /** Actuators this controller may drive. */
-    get: operations['ControllerDevicesController_links'];
+    get: operations['ControllerDevices_links'];
     put?: never;
     post?: never;
     delete?: never;
@@ -912,9 +912,9 @@ export interface paths {
      * Allow this controller to drive an actuator. Returns the pair's generated key, only
      *     this once. Audited.
      */
-    post: operations['ControllerDevicesController_link'];
+    post: operations['ControllerDevices_link'];
     /** Stop this controller from driving the actuator. Audited. */
-    delete: operations['ControllerDevicesController_unlink'];
+    delete: operations['ControllerDevices_unlink'];
     options?: never;
     head?: never;
     patch?: never;
@@ -930,7 +930,7 @@ export interface paths {
     get?: never;
     put?: never;
     /** Generate a new key for the pair, e.g. after replacing one of the devices. Audited. */
-    post: operations['ControllerDevicesController_rotateKey'];
+    post: operations['ControllerDevices_rotateKey'];
     delete?: never;
     options?: never;
     head?: never;
@@ -945,10 +945,10 @@ export interface paths {
       cookie?: never;
     };
     /** List a contract's actuators, ordered by IP address. */
-    get: operations['ActuatorsController_list'];
+    get: operations['Actuators_list'];
     put?: never;
     /** Install an actuator on a gate. Audited. */
-    post: operations['ActuatorsController_create'];
+    post: operations['Actuators_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -966,14 +966,14 @@ export interface paths {
     put?: never;
     post?: never;
     /** Delete an actuator and its links; its gate can then be deleted. Audited. */
-    delete: operations['ActuatorsController_remove'];
+    delete: operations['Actuators_remove'];
     options?: never;
     head?: never;
     /**
      * Change the IP address. To move an actuator to another gate, delete it and add a new
      *     one. Audited with before/after.
      */
-    patch: operations['ActuatorsController_update'];
+    patch: operations['Actuators_update'];
     trace?: never;
   };
   '/app/sync': {
@@ -991,7 +991,7 @@ export interface paths {
      *     The device identifier is compared on the server and never returned. On
      *     DEVICE_MISMATCH (or 401) the app must log out and wipe local data, secrets included.
      */
-    get: operations['AppSyncController_sync'];
+    get: operations['AppSync_sync'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1014,7 +1014,7 @@ export interface paths {
      *     event is stored once (ADR-0003). Each gets its own result; remove every event from the
      *     queue whatever its status.
      */
-    post: operations['AppEventsController_batch'];
+    post: operations['AppEvents_batch'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1029,7 +1029,7 @@ export interface paths {
       cookie?: never;
     };
     /** The user's own access history, newest first. */
-    get: operations['AppEventsController_history'];
+    get: operations['AppEvents_history'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1046,7 +1046,7 @@ export interface paths {
       cookie?: never;
     };
     /** The building's access log, newest first, with optional filters. */
-    get: operations['CmsEventsController_list'];
+    get: operations['CmsEvents_list'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1953,7 +1953,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  HealthController_check: {
+  Health_check: {
     parameters: {
       query?: never;
       header?: never;
@@ -1970,7 +1970,7 @@ export interface operations {
       };
     };
   };
-  CmsAuthController_login: {
+  CmsAuth_login: {
     parameters: {
       query?: never;
       header?: never;
@@ -2017,7 +2017,7 @@ export interface operations {
       };
     };
   };
-  CmsAuthController_refresh: {
+  CmsAuth_refresh: {
     parameters: {
       query?: never;
       header?: never;
@@ -2064,7 +2064,7 @@ export interface operations {
       };
     };
   };
-  CmsAuthController_logout: {
+  CmsAuth_logout: {
     parameters: {
       query?: never;
       header?: never;
@@ -2093,7 +2093,7 @@ export interface operations {
       };
     };
   };
-  CmsAuthController_me: {
+  CmsAuth_me: {
     parameters: {
       query?: never;
       header?: never;
@@ -2128,7 +2128,7 @@ export interface operations {
       };
     };
   };
-  CmsUsersController_changePassword: {
+  CmsUsers_changePassword: {
     parameters: {
       query?: never;
       header?: never;
@@ -2174,7 +2174,7 @@ export interface operations {
       };
     };
   };
-  CmsUsersController_list: {
+  CmsUsers_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -2200,7 +2200,7 @@ export interface operations {
       };
     };
   };
-  CmsUsersController_create: {
+  CmsUsers_create: {
     parameters: {
       query?: never;
       header?: never;
@@ -2254,7 +2254,7 @@ export interface operations {
       };
     };
   };
-  CmsUsersController_remove: {
+  CmsUsers_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -2305,7 +2305,7 @@ export interface operations {
       };
     };
   };
-  CmsUsersController_setPassword: {
+  CmsUsers_setPassword: {
     parameters: {
       query?: never;
       header?: never;
@@ -2360,7 +2360,7 @@ export interface operations {
       };
     };
   };
-  ContractsController_list: {
+  Contracts_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -2386,7 +2386,7 @@ export interface operations {
       };
     };
   };
-  ContractsController_create: {
+  Contracts_create: {
     parameters: {
       query?: never;
       header?: never;
@@ -2425,7 +2425,7 @@ export interface operations {
       };
     };
   };
-  ContractsController_get: {
+  Contracts_get: {
     parameters: {
       query?: never;
       header?: never;
@@ -2462,7 +2462,7 @@ export interface operations {
       };
     };
   };
-  ContractsController_remove: {
+  Contracts_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -2497,7 +2497,7 @@ export interface operations {
       };
     };
   };
-  ContractsController_update: {
+  Contracts_update: {
     parameters: {
       query?: never;
       header?: never;
@@ -2547,7 +2547,7 @@ export interface operations {
       };
     };
   };
-  UnitsController_list: {
+  Units_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -2584,7 +2584,7 @@ export interface operations {
       };
     };
   };
-  UnitsController_create: {
+  Units_create: {
     parameters: {
       query?: never;
       header?: never;
@@ -2634,7 +2634,7 @@ export interface operations {
       };
     };
   };
-  UnitsController_remove: {
+  Units_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -2670,7 +2670,7 @@ export interface operations {
       };
     };
   };
-  UnitsController_rename: {
+  Units_rename: {
     parameters: {
       query?: never;
       header?: never;
@@ -2721,7 +2721,7 @@ export interface operations {
       };
     };
   };
-  GatesController_list: {
+  Gates_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -2758,7 +2758,7 @@ export interface operations {
       };
     };
   };
-  GatesController_create: {
+  Gates_create: {
     parameters: {
       query?: never;
       header?: never;
@@ -2808,7 +2808,7 @@ export interface operations {
       };
     };
   };
-  GatesController_remove: {
+  Gates_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -2853,7 +2853,7 @@ export interface operations {
       };
     };
   };
-  GatesController_rename: {
+  Gates_rename: {
     parameters: {
       query?: never;
       header?: never;
@@ -2904,7 +2904,7 @@ export interface operations {
       };
     };
   };
-  MembersController_list: {
+  Members_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -2942,7 +2942,7 @@ export interface operations {
       };
     };
   };
-  MembersController_add: {
+  Members_add: {
     parameters: {
       query?: never;
       header?: never;
@@ -3002,7 +3002,7 @@ export interface operations {
       };
     };
   };
-  MembersController_lookup: {
+  Members_lookup: {
     parameters: {
       query: {
         /** @description Numbers without a country code are read as Venezuelan. */
@@ -3052,7 +3052,7 @@ export interface operations {
       };
     };
   };
-  MembersController_remove: {
+  Members_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -3089,7 +3089,7 @@ export interface operations {
       };
     };
   };
-  MembersController_update: {
+  Members_update: {
     parameters: {
       query?: never;
       header?: never;
@@ -3150,7 +3150,7 @@ export interface operations {
       };
     };
   };
-  MembersController_suspend: {
+  Members_suspend: {
     parameters: {
       query?: never;
       header?: never;
@@ -3198,7 +3198,7 @@ export interface operations {
       };
     };
   };
-  MembersController_reactivate: {
+  Members_reactivate: {
     parameters: {
       query?: never;
       header?: never;
@@ -3246,7 +3246,7 @@ export interface operations {
       };
     };
   };
-  AppMembersController_list: {
+  AppMembers_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -3293,7 +3293,7 @@ export interface operations {
       };
     };
   };
-  AppMembersController_add: {
+  AppMembers_add: {
     parameters: {
       query?: never;
       header?: never;
@@ -3362,7 +3362,7 @@ export interface operations {
       };
     };
   };
-  AppMembersController_lookup: {
+  AppMembers_lookup: {
     parameters: {
       query: {
         /** @description Numbers without a country code are read as Venezuelan. */
@@ -3428,7 +3428,7 @@ export interface operations {
       };
     };
   };
-  AppMembersController_remove: {
+  AppMembers_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -3474,7 +3474,7 @@ export interface operations {
       };
     };
   };
-  AppMembersController_update: {
+  AppMembers_update: {
     parameters: {
       query?: never;
       header?: never;
@@ -3535,7 +3535,7 @@ export interface operations {
       };
     };
   };
-  AppMembersController_suspend: {
+  AppMembers_suspend: {
     parameters: {
       query?: never;
       header?: never;
@@ -3592,7 +3592,7 @@ export interface operations {
       };
     };
   };
-  AppMembersController_reactivate: {
+  AppMembers_reactivate: {
     parameters: {
       query?: never;
       header?: never;
@@ -3649,7 +3649,7 @@ export interface operations {
       };
     };
   };
-  AppUsersController_list: {
+  AppUsers_list: {
     parameters: {
       query?: {
         /**
@@ -3696,7 +3696,7 @@ export interface operations {
       };
     };
   };
-  AppAuthController_login: {
+  AppAuth_login: {
     parameters: {
       query?: never;
       header?: never;
@@ -3753,7 +3753,7 @@ export interface operations {
       };
     };
   };
-  AppAuthController_refresh: {
+  AppAuth_refresh: {
     parameters: {
       query?: never;
       header?: never;
@@ -3809,7 +3809,7 @@ export interface operations {
       };
     };
   };
-  AppAuthController_logout: {
+  AppAuth_logout: {
     parameters: {
       query?: never;
       header?: never;
@@ -3838,7 +3838,7 @@ export interface operations {
       };
     };
   };
-  AppAuthController_me: {
+  AppAuth_me: {
     parameters: {
       query?: never;
       header?: never;
@@ -3864,7 +3864,7 @@ export interface operations {
       };
     };
   };
-  AppUserDevicesController_list: {
+  AppUserDevices_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -3901,7 +3901,7 @@ export interface operations {
       };
     };
   };
-  AppUserDevicesController_release: {
+  AppUserDevices_release: {
     parameters: {
       query?: never;
       header?: never;
@@ -3936,7 +3936,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_listForContract: {
+  Restrictions_listForContract: {
     parameters: {
       query?: never;
       header?: never;
@@ -3973,7 +3973,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_restrictGateForContract: {
+  Restrictions_restrictGateForContract: {
     parameters: {
       query?: never;
       header?: never;
@@ -4009,7 +4009,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_liftGateForContract: {
+  Restrictions_liftGateForContract: {
     parameters: {
       query?: never;
       header?: never;
@@ -4045,7 +4045,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_restrictServiceForContract: {
+  Restrictions_restrictServiceForContract: {
     parameters: {
       query?: never;
       header?: never;
@@ -4081,7 +4081,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_liftServiceForContract: {
+  Restrictions_liftServiceForContract: {
     parameters: {
       query?: never;
       header?: never;
@@ -4117,7 +4117,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_listForUnit: {
+  Restrictions_listForUnit: {
     parameters: {
       query?: never;
       header?: never;
@@ -4155,7 +4155,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_restrictGateForUnit: {
+  Restrictions_restrictGateForUnit: {
     parameters: {
       query?: never;
       header?: never;
@@ -4192,7 +4192,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_liftGateForUnit: {
+  Restrictions_liftGateForUnit: {
     parameters: {
       query?: never;
       header?: never;
@@ -4229,7 +4229,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_restrictServiceForUnit: {
+  Restrictions_restrictServiceForUnit: {
     parameters: {
       query?: never;
       header?: never;
@@ -4266,7 +4266,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_liftServiceForUnit: {
+  Restrictions_liftServiceForUnit: {
     parameters: {
       query?: never;
       header?: never;
@@ -4303,7 +4303,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_listForMember: {
+  Restrictions_listForMember: {
     parameters: {
       query?: never;
       header?: never;
@@ -4342,7 +4342,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_restrictGateForMember: {
+  Restrictions_restrictGateForMember: {
     parameters: {
       query?: never;
       header?: never;
@@ -4380,7 +4380,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_liftGateForMember: {
+  Restrictions_liftGateForMember: {
     parameters: {
       query?: never;
       header?: never;
@@ -4418,7 +4418,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_restrictServiceForMember: {
+  Restrictions_restrictServiceForMember: {
     parameters: {
       query?: never;
       header?: never;
@@ -4456,7 +4456,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_liftServiceForMember: {
+  Restrictions_liftServiceForMember: {
     parameters: {
       query?: never;
       header?: never;
@@ -4494,7 +4494,7 @@ export interface operations {
       };
     };
   };
-  RestrictionsController_memberAccess: {
+  Restrictions_memberAccess: {
     parameters: {
       query?: never;
       header?: never;
@@ -4533,7 +4533,7 @@ export interface operations {
       };
     };
   };
-  AppMemberRestrictionsController_list: {
+  AppMemberRestrictions_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -4581,7 +4581,7 @@ export interface operations {
       };
     };
   };
-  AppMemberRestrictionsController_restrictGateFor: {
+  AppMemberRestrictions_restrictGateFor: {
     parameters: {
       query?: never;
       header?: never;
@@ -4628,7 +4628,7 @@ export interface operations {
       };
     };
   };
-  AppMemberRestrictionsController_liftGate: {
+  AppMemberRestrictions_liftGate: {
     parameters: {
       query?: never;
       header?: never;
@@ -4675,7 +4675,7 @@ export interface operations {
       };
     };
   };
-  AppMemberRestrictionsController_restrictServiceFor: {
+  AppMemberRestrictions_restrictServiceFor: {
     parameters: {
       query?: never;
       header?: never;
@@ -4722,7 +4722,7 @@ export interface operations {
       };
     };
   };
-  AppMemberRestrictionsController_liftService: {
+  AppMemberRestrictions_liftService: {
     parameters: {
       query?: never;
       header?: never;
@@ -4769,7 +4769,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_list: {
+  ControllerDevices_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -4813,7 +4813,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_create: {
+  ControllerDevices_create: {
     parameters: {
       query?: never;
       header?: never;
@@ -4870,7 +4870,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_remove: {
+  ControllerDevices_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -4913,7 +4913,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_update: {
+  ControllerDevices_update: {
     parameters: {
       query?: never;
       header?: never;
@@ -4971,7 +4971,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_rotate: {
+  ControllerDevices_rotate: {
     parameters: {
       query?: never;
       header?: never;
@@ -5016,7 +5016,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_links: {
+  ControllerDevices_links: {
     parameters: {
       query?: never;
       header?: never;
@@ -5061,7 +5061,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_link: {
+  ControllerDevices_link: {
     parameters: {
       query?: never;
       header?: never;
@@ -5116,7 +5116,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_unlink: {
+  ControllerDevices_unlink: {
     parameters: {
       query?: never;
       header?: never;
@@ -5160,7 +5160,7 @@ export interface operations {
       };
     };
   };
-  ControllerDevicesController_rotateKey: {
+  ControllerDevices_rotateKey: {
     parameters: {
       query?: never;
       header?: never;
@@ -5206,7 +5206,7 @@ export interface operations {
       };
     };
   };
-  ActuatorsController_list: {
+  Actuators_list: {
     parameters: {
       query?: never;
       header?: never;
@@ -5250,7 +5250,7 @@ export interface operations {
       };
     };
   };
-  ActuatorsController_create: {
+  Actuators_create: {
     parameters: {
       query?: never;
       header?: never;
@@ -5307,7 +5307,7 @@ export interface operations {
       };
     };
   };
-  ActuatorsController_remove: {
+  Actuators_remove: {
     parameters: {
       query?: never;
       header?: never;
@@ -5350,7 +5350,7 @@ export interface operations {
       };
     };
   };
-  ActuatorsController_update: {
+  Actuators_update: {
     parameters: {
       query?: never;
       header?: never;
@@ -5408,7 +5408,7 @@ export interface operations {
       };
     };
   };
-  AppSyncController_sync: {
+  AppSync_sync: {
     parameters: {
       query?: never;
       header: {
@@ -5453,7 +5453,7 @@ export interface operations {
       };
     };
   };
-  AppEventsController_batch: {
+  AppEvents_batch: {
     parameters: {
       query?: never;
       header: {
@@ -5502,7 +5502,7 @@ export interface operations {
       };
     };
   };
-  AppEventsController_history: {
+  AppEvents_history: {
     parameters: {
       query?: {
         /** @description From the previous page's `nextCursor`. */
@@ -5541,7 +5541,7 @@ export interface operations {
       };
     };
   };
-  CmsEventsController_list: {
+  CmsEvents_list: {
     parameters: {
       query?: {
         result?: 'granted' | 'denied' | 'failed';

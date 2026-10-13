@@ -42,7 +42,12 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     )
     .build();
 
-  return SwaggerModule.createDocument(app, config);
+  return SwaggerModule.createDocument(app, config, {
+    // "AppAuth_login" instead of "AppAuthController_login": still unique, and the
+    // generated mobile client reads as appAuthLogin().
+    operationIdFactory: (controllerKey: string, methodKey: string) =>
+      `${controllerKey.replace(/Controller$/, '')}_${methodKey}`,
+  });
 }
 
 /** Serves the spec at /openapi.json and an interactive reference (Scalar) at /docs. */
