@@ -1,0 +1,40 @@
+# Native setup of the three flavors, run once by flutter_flavorizr
+# (dart run flutter_flavorizr). Each flavor installs side by side on the same phone.
+# Only the native parts: the Dart entry points and the icons are not generated here.
+app:
+  android:
+    flavorDimensions: 'env'
+
+flavors:
+  dev:
+    app:
+      name: 'Bluty Dev'
+    android:
+      applicationId: 'com.bluty.app.dev'
+    ios:
+      bundleId: 'com.bluty.app.dev'
+  staging:
+    app:
+      name: 'Bluty Staging'
+    android:
+      applicationId: 'com.bluty.app.staging'
+    ios:
+      bundleId: 'com.bluty.app.staging'
+  prod:
+    app:
+      name: 'Bluty'
+    android:
+      applicationId: 'com.bluty.app'
+    ios:
+      bundleId: 'com.bluty.app'
+
+instructions:
+  - android:androidManifest
+  - android:flavorizrGradle
+  - android:buildGradle
+  - ios:podfile
+  - ios:xcconfig
+  - ios:buildTargets
+  - ios:schema
+  - ios:plist
+  - ide:config

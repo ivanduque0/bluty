@@ -1,0 +1,68 @@
+import 'dart:async';
+
+import 'package:bluty/features/auth/presentation/login/login_page.dart';
+import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/home/presentation/home_page.dart';
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+import 'package:talker_flutter/talker_flutter.dart';
+
+part 'router.g.dart';
+
+@TypedGoRoute<HomeRoute>(path: '/')
+class HomeRoute extends GoRouteData with $HomeRoute {
+  const HomeRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => const HomePage();
+}
+
+@TypedGoRoute<LoginRoute>(path: '/login')
+class LoginRoute extends GoRouteData with $LoginRoute {
+  const LoginRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => const LoginPage();
+}
+
+/// The in-app log viewer, to debug in the field. Only reachable in dev builds.
+@TypedGoRoute<LogsRoute>(path: '/logs')
+class LogsRoute extends GoRouteData with $LogsRoute {
+  const LogsRoute(this.$extra);
+
+  final Talker $extra;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      TalkerScreen(talker: $extra);
+}
+
+/// Routes follow the session: without one, only the login screen; with one,
+/// never it.
+GoRouter createRouter(SessionCubit session) => GoRouter(
+  routes: $appRoutes,
+  refreshListenable: _StreamListenable(session.stream),
+  redirect: (context, state) {
+    final onLogin = state.matchedLocation == const LoginRoute().location;
+    return switch (session.state) {
+      SessionUnknown() => null,
+      Authenticated() => onLogin ? const HomeRoute().location : null,
+      Unauthenticated() => onLogin ? null : const LoginRoute().location,
+    };
+  },
+);
+
+/// Lets go_router re-run its redirect whenever the session changes.
+class _StreamListenable extends ChangeNotifier {
+  _StreamListenable(Stream<Object?> stream) {
+    _subscription = stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<Object?> _subscription;
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
+}

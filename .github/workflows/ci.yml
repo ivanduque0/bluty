@@ -173,3 +173,59 @@ jobs:
           name: playwright-report
           path: cms/playwright-report
           retention-days: 7
+
+  mobile:
+    name: Mobile app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The version pinned for FVM, so CI and every machine use the same one.
+      - name: Read the Flutter version
+        id: fvm
+        run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.flutter }}
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # The API client (from backend/openapi.json), the build_runner output and the
+      # translations are committed: regenerating them must change nothing, or the app
+      # no longer matches the backend's spec.
+      - name: Check the generated code is up to date
+        run: |
+          dart run swagger_parser
+          dart run build_runner build -d
+          flutter gen-l10n
+          git add -N lib
+          git diff --exit-code -- lib || {
+            echo "::error::Generated code is outdated. Run 'dart run swagger_parser', 'dart run build_runner build -d' and 'flutter gen-l10n' in mobile/ and commit the result."
+            exit 1
+          }
+
+      # The API client comes out of swagger_parser with its own formatting.
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed $(find lib test -name '*.dart' ! -path 'lib/api/generated/*')
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test --coverage
+
+      - name: Build (Android, prod)
+        run: flutter build apk --flavor prod --release --dart-define-from-file=config/prod.json

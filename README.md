@@ -52,7 +52,7 @@ Full details: [docs/architecture.md](docs/architecture.md).
 
 | Layer | Technology |
 |---|---|
-| Mobile | Flutter, Dart, BLE |
+| Mobile | Flutter, Dart, Bloc, Drift, BLE |
 | Web CMS | Next.js, TypeScript |
 | Backend | NestJS, TypeScript, PostgreSQL |
 | Messaging | MQTT (Mosquitto locally, AWS IoT Core in the cloud) |
@@ -65,7 +65,7 @@ Full details: [docs/architecture.md](docs/architecture.md).
 ```
 bluty/
 ├── backend/     # NestJS API
-├── mobile/      # Flutter app                 (planned)
+├── mobile/      # Flutter app                 (in progress)
 ├── cms/         # Web admin CMS (Next.js)
 ├── firmware/    # ESP32 firmware (ESP-IDF)    (planned)
 ├── infra/       # Docker Compose, IaC         (planned)
@@ -118,6 +118,8 @@ cd backend && npm install && npm run db:migrate && npm run start:dev
 
 In every mode the API is at **http://localhost:3000**, with the interactive API reference at **/docs**, and the CMS (options 1 and 2) at **http://localhost:3001**; the first CMS user is created from the command line ([backend/README.md](backend/README.md#first-cms-user)). The OpenAPI contract is versioned in [`backend/openapi.json`](backend/openapi.json). Options 1 and 2 share the database and use port 3000, so run one at a time (`docker compose down` stops either).
 
+**Mobile app:** with the API running, `cd mobile && fvm install && fvm flutter run --flavor dev --dart-define-from-file=config/dev.json`; flavors and setup in [mobile/README.md](mobile/README.md).
+
 For the git hooks, run `npm install` once at the repository root.
 
 ## Contributing
@@ -125,5 +127,5 @@ For the git hooks, run `npm install` once at the repository root.
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(backend): …`, `fix: …`, `docs: …`), enforced by commitlint.
 - **Pre-commit hook** (fast, staged files only, via lint-staged): Prettier, then oxlint and a typecheck of the backend, or ESLint and a typecheck of the CMS.
 - **Pre-push hook:** backend unit tests, end-to-end tests and build; CMS unit tests, build and end-to-end tests in a browser (Playwright).
-- **CI** ([GitHub Actions](.github/workflows/ci.yml)) runs everything on every push and pull request. Backend, against a real PostgreSQL: migrations, formatting, lint, typecheck, unit tests with coverage, end-to-end tests, build, and that `openapi.json` is up to date. CMS: formatting, lint, typecheck, unit tests, build, and that its API types match `openapi.json`; and Playwright end-to-end tests against the real API and database. Hooks can be skipped locally; CI can't.
+- **CI** ([GitHub Actions](.github/workflows/ci.yml)) runs everything on every push and pull request. Backend, against a real PostgreSQL: migrations, formatting, lint, typecheck, unit tests with coverage, end-to-end tests, build, and that `openapi.json` is up to date. CMS: formatting, lint, typecheck, unit tests, build, and that its API types match `openapi.json`; and Playwright end-to-end tests against the real API and database. Mobile app: that the generated code (API client from `openapi.json`, build_runner, translations) is up to date, formatting, analysis, tests and an Android prod build. Hooks can be skipped locally; CI can't.
 - Editor settings are shared through `.editorconfig`.

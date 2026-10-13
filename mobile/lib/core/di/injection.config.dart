@@ -1,0 +1,95 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// **************************************************************************
+// InjectableConfigGenerator
+// **************************************************************************
+
+// ignore_for_file: type=lint
+// coverage:ignore-file
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+
+import 'package:android_id/android_id.dart' as _i76;
+import 'package:bluty/api/generated/bluty_api.dart' as _i574;
+import 'package:bluty/core/config/app_config.dart' as _i701;
+import 'package:bluty/core/di/third_party_module.dart' as _i298;
+import 'package:bluty/core/network/auth_interceptor.dart' as _i224;
+import 'package:bluty/features/auth/data/auth_repository.dart' as _i527;
+import 'package:bluty/features/auth/data/device_identity.dart' as _i829;
+import 'package:bluty/features/auth/data/session_store.dart' as _i364;
+import 'package:bluty/features/auth/presentation/login/login_cubit.dart'
+    as _i353;
+import 'package:bluty/features/auth/presentation/session/session_cubit.dart'
+    as _i979;
+import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
+import 'package:device_info_plus/device_info_plus.dart' as _i833;
+import 'package:dio/dio.dart' as _i361;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
+import 'package:get_it/get_it.dart' as _i174;
+import 'package:injectable/injectable.dart' as _i526;
+import 'package:talker_flutter/talker_flutter.dart' as _i207;
+
+extension GetItInjectableX on _i174.GetIt {
+  // initializes the registration of main-scope dependencies inside of GetIt
+  _i174.GetIt init({
+    String? environment,
+    _i526.EnvironmentFilter? environmentFilter,
+  }) {
+    final gh = _i526.GetItHelper(this, environment, environmentFilter);
+    final thirdPartyModule = _$ThirdPartyModule();
+    gh.lazySingleton<_i701.AppConfig>(() => thirdPartyModule.config);
+    gh.lazySingleton<_i207.Talker>(() => thirdPartyModule.talker);
+    gh.lazySingleton<_i558.FlutterSecureStorage>(
+      () => thirdPartyModule.secureStorage,
+    );
+    gh.lazySingleton<_i833.DeviceInfoPlugin>(() => thirdPartyModule.deviceInfo);
+    gh.lazySingleton<_i76.AndroidId>(() => thirdPartyModule.androidId);
+    gh.lazySingleton<_i364.SessionStore>(
+      () => _i364.SessionStore(gh<_i558.FlutterSecureStorage>()),
+    );
+    gh.lazySingleton<_i829.DeviceIdentity>(
+      () => _i829.DeviceIdentity(
+        gh<_i76.AndroidId>(),
+        gh<_i833.DeviceInfoPlugin>(),
+        gh<_i558.FlutterSecureStorage>(),
+      ),
+    );
+    gh.lazySingleton<_i224.AuthInterceptor>(
+      () => _i224.AuthInterceptor(
+        gh<_i364.SessionStore>(),
+        gh<_i829.DeviceIdentity>(),
+        gh<_i701.AppConfig>(),
+      ),
+    );
+    gh.lazySingleton<_i361.Dio>(
+      () => thirdPartyModule.dio(
+        gh<_i701.AppConfig>(),
+        gh<_i224.AuthInterceptor>(),
+        gh<_i207.Talker>(),
+      ),
+    );
+    gh.lazySingleton<_i574.BlutyApi>(
+      () => thirdPartyModule.api(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i527.AuthRepository>(
+      () => _i527.AuthRepository(
+        gh<_i574.BlutyApi>(),
+        gh<_i364.SessionStore>(),
+        gh<_i829.DeviceIdentity>(),
+      ),
+    );
+    gh.lazySingleton<_i979.SessionCubit>(
+      () => _i979.SessionCubit(gh<_i527.AuthRepository>()),
+    );
+    gh.factory<_i353.LoginCubit>(
+      () => _i353.LoginCubit(gh<_i527.AuthRepository>()),
+    );
+    gh.factory<_i189.ProfileCubit>(
+      () => _i189.ProfileCubit(gh<_i527.AuthRepository>()),
+    );
+    return this;
+  }
+}
+
+class _$ThirdPartyModule extends _i298.ThirdPartyModule {}

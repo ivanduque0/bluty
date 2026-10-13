@@ -1,0 +1,46 @@
+import 'package:bluty/app/router.dart';
+import 'package:bluty/core/di/injection.dart';
+import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+class BlutyApp extends StatefulWidget {
+  const BlutyApp({super.key});
+
+  @override
+  State<BlutyApp> createState() => _BlutyAppState();
+}
+
+class _BlutyAppState extends State<BlutyApp> {
+  final SessionCubit _session = getIt<SessionCubit>();
+  late final GoRouter _router = createRouter(_session);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocProvider.value(
+    value: _session,
+    child: MaterialApp.router(
+      onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+      routerConfig: _router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+    ),
+  );
+
+  /// Indigo, like the CMS.
+  ThemeData _theme(Brightness brightness) => ThemeData(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: Colors.indigo,
+      brightness: brightness,
+    ),
+  );
+}

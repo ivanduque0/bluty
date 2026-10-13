@@ -1,0 +1,25 @@
+# Strict rules from Very Good Ventures, with the generated code left out.
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - lib/api/generated/**
+    - '**/*.g.dart'
+    - '**/*.freezed.dart'
+    - '**/*.config.dart'
+    - build/**
+    - android/**
+    - ios/**
+  errors:
+    # freezed and json_serializable annotations on constructor parameters.
+    invalid_annotation_target: ignore
+
+linter:
+  rules:
+    # The app is not a published package: no need to document every public member.
+    public_member_api_docs: false
+    # pubspec.yaml is grouped by purpose, with comments, not alphabetically.
+    sort_pub_dependencies: false
+    # Prefers the new `new(...)` constructor syntax (Dart 3.13); kept on the familiar
+    # `ClassName(...)` form, which every Flutter reader knows.
+    unnecessary_type_name_in_constructor: false

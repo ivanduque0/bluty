@@ -1,0 +1,9 @@
+# App icon of the prod flavor: dart run flutter_launcher_icons (all flavors at once).
+# Source images: assets/icon (placeholder door until there is a logo).
+flutter_launcher_icons:
+  image_path: assets/icon/icon-prod.png
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: '#3F51B5'
+  adaptive_icon_foreground: assets/icon/foreground-prod.png

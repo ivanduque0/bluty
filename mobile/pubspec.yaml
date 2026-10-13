@@ -1,0 +1,135 @@
+name: bluty
+description: "Bluty: open your building's gates from your phone, over Bluetooth even without internet."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # ── State ────────────────────────────────────────────────────────────────
+  # Blocs and Cubits for every screen and background flow (sync, BLE, event queue).
+  flutter_bloc: ^9.1.1
+  # How a bloc handles events: e.g. droppable() so a second tap on "Open" is ignored
+  # while the first is in progress.
+  bloc_concurrency: ^0.3.0
+
+  # ── Immutable classes and JSON ───────────────────────────────────────────
+  # @freezed: bloc states and events, domain models, and the generated API models.
+  freezed_annotation: ^3.1.0
+  # @JsonSerializable / @JsonKey: JSON for the API models and local data.
+  json_annotation: ^4.12.0
+
+  # ── Dependency injection ─────────────────────────────────────────────────
+  # The container: repositories and services are registered once and passed to blocs
+  # through their constructors.
+  get_it: ^9.3.0
+  # @injectable, @lazySingleton, @Environment: generates the registrations, and swaps
+  # the real Bluetooth for a fake one in integration tests.
+  injectable: ^3.0.0
+
+  # ── Navigation ───────────────────────────────────────────────────────────
+  # Routes, redirects driven by the session (login, released phone) and tabs.
+  go_router: ^18.0.2
+
+  # ── API ──────────────────────────────────────────────────────────────────
+  # HTTP client, with interceptors for the access token and its automatic renewal.
+  dio: ^5.11.1
+  # @RestApi, @GET, @POST: the API client, generated from backend/openapi.json.
+  retrofit: ^4.10.0
+
+  # ── Local data ───────────────────────────────────────────────────────────
+  # Typed SQLite: the synced data to open gates without internet (7 days) and the
+  # queue of access events waiting to be uploaded. The single source of truth offline.
+  drift: ^2.35.2
+  # Opens the Drift database on Android and iOS (bundles SQLite, finds the folder).
+  drift_flutter: ^0.3.1
+  # Keychain (iOS) / Keystore (Android): tokens, controller secrets and the iOS device
+  # UUID. Never in plain preferences.
+  flutter_secure_storage: ^11.2.0
+
+  # ── Device and Bluetooth ─────────────────────────────────────────────────
+  # Bluetooth LE with the ESP32 controllers: scan, connect, challenge–response.
+  # BSD-3 and maintained (flutter_blue_plus 2.x needs a paid licence for commercial
+  # use); also runs on macOS, to test against an ESP32 without a phone.
+  universal_ble: ^2.3.0
+  # HMAC-SHA256 for the controller's challenge (ADR-0004).
+  crypto: ^3.0.7
+  # ANDROID_ID: the phone's identifier on Android, which the login is bound to (ADR-0007).
+  android_id: ^0.6.0
+  # The device UUID generated on iOS (kept in the Keychain), and each event's id.
+  uuid: ^4.6.0
+  # Phone name and platform, shown in the CMS ("iPhone 15 de María").
+  device_info_plus: ^13.3.0
+  # Bluetooth permissions (and location on older Android).
+  permission_handler: ^13.0.2
+  # Optional fingerprint / Face ID before opening; off by default, set per user.
+  local_auth: ^3.0.2
+  # Trigger: upload the event queue as soon as the network is back.
+  # Pinned to 7.3.1: 7.3.2 needs a dbus (Linux only) that universal_ble's bluez
+  # can't use. Lift the pin once either side updates.
+  connectivity_plus: 7.3.1
+
+  # ── Languages ────────────────────────────────────────────────────────────
+  # Spanish and English: Flutter's own texts (dates, system widgets)…
+  flutter_localizations:
+    sdk: flutter
+  # …and date and number formats; used by the generated translations (gen-l10n).
+  intl: ^0.20.2
+
+  # ── Logs ─────────────────────────────────────────────────────────────────
+  # Logs with an in-app viewer, to debug Bluetooth with an ESP32 in the field (dev
+  # builds only, never with tokens or secrets).
+  talker_flutter: ^5.1.20
+  # Logs every bloc event and state change.
+  talker_bloc_logger: ^5.1.20
+  # Logs every API request and response (with the Authorization header hidden).
+  talker_dio_logger: ^5.1.20
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Integration tests on a device or emulator, with the fake Bluetooth.
+  integration_test:
+    sdk: flutter
+
+  # ── Code generation (all at once: dart run build_runner build) ───────────
+  build_runner: ^2.16.1
+  # Generates the @freezed classes (.freezed.dart).
+  freezed: ^4.0.1
+  # Generates fromJson / toJson (.g.dart).
+  json_serializable: ^6.14.1
+  # Generates the get_it registrations from the @injectable annotations.
+  injectable_generator: ^3.1.3
+  # Generates typed routes for go_router.
+  go_router_builder: ^4.5.0
+  # Generates the retrofit API client.
+  retrofit_generator: ^10.2.11
+  # Generates the Drift database and its queries.
+  drift_dev: ^2.35.1
+  # Reads backend/openapi.json and writes the retrofit client and freezed models.
+  swagger_parser: ^1.45.0
+
+  # ── Flavors, icon and splash (run once / when the assets change) ─────────
+  # Native setup of the dev, staging and prod flavors (app ids, names, Xcode schemes).
+  flutter_flavorizr: ^2.5.0
+  # App icons per flavor (DEV / STG badges).
+  flutter_launcher_icons: ^0.14.4
+  # Splash screen per flavor.
+  flutter_native_splash: ^2.4.7
+
+  # ── Quality and tests ────────────────────────────────────────────────────
+  # Strict lint rules (replaces flutter_lints).
+  very_good_analysis: ^11.0.0
+  # Tests for blocs and cubits: given events, expect these states.
+  bloc_test: ^10.0.0
+  # Mocks for repositories and services, without code generation.
+  mocktail: ^1.0.5
+
+flutter:
+  uses-material-design: true
+  # Generates the translations from the .arb files (lib/l10n).
+  generate: true

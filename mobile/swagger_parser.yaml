@@ -1,0 +1,19 @@
+# The API client is generated from the backend's contract, like the CMS's typed client:
+# when the API changes, the app stops compiling instead of failing in production.
+#   dart run swagger_parser && dart run build_runner build -d
+swagger_parser:
+  schema_path: ../backend/openapi.json
+  output_directory: lib/api/generated
+  language: dart
+  json_serializer: freezed
+  use_freezed3: true
+  root_client: true
+  root_client_name: BlutyApi
+  put_clients_in_folder: true
+  # Only what the app calls: the CMS routes stay out of the app.
+  include_tags:
+    - App auth
+    - 'App: sync'
+    - 'App: access events'
+    - 'App: unit members'
+    - 'App: member restrictions'

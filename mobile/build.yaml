@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      # Model JSON keys come from the API as they are (camelCase).
+      json_serializable:
+        options:
+          explicit_to_json: true
