@@ -26,10 +26,12 @@ export async function actionApi(): Promise<Api | null> {
   if (access) return apiWithToken(access, ipHeaders);
 
   const refresh = store.get(REFRESH_COOKIE)?.value;
-  const tokens = refresh ? await refreshSession(refresh, forwardedFor) : null;
-  if (!tokens) return null;
-  writeSession(store, tokens);
-  return apiWithToken(tokens.accessToken, ipHeaders);
+  const result = refresh ? await refreshSession(refresh, forwardedFor) : null;
+  // A race with another request also ends here: an action can't reload with the cookies
+  // the winner set, and two expired requests at once from a form are rare.
+  if (result?.status !== 'renewed') return null;
+  writeSession(store, result.tokens);
+  return apiWithToken(result.tokens.accessToken, ipHeaders);
 }
 
 /**

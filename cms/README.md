@@ -27,7 +27,7 @@ Browser ──► Next.js server (this app) ──► Bluty API
 ```
 
 - **Login / logout** are Server Actions that call `/cms/auth/*` and keep the access and refresh tokens in `httpOnly` cookies.
-- **Session renewal:** the access cookie expires with its token (15 minutes). The [proxy](src/proxy.ts) renews it with the refresh token before rendering, since pages can't write cookies; Server Actions renew it themselves ([action-api](src/lib/api/action-api.ts)).
+- **Session renewal:** the access cookie expires with its token (15 minutes). The [proxy](src/proxy.ts) renews it with the refresh token before rendering, since pages can't write cookies; Server Actions renew it themselves ([action-api](src/lib/api/action-api.ts)). If two requests renew at once, the one that loses the race keeps the cookies and reloads the page with those the winner set, instead of logging the user out.
 - **Typed API client:** `src/lib/api/schema.d.ts` is generated from the backend's `openapi.json` (`npm run api:types`), and `openapi-fetch` checks every call against it. A breaking API change fails `npm run typecheck`.
 - **Cache Components:** page shells (sidebar, headers) prerender and show instantly; anything that reads the session streams in behind `<Suspense>`.
 - **Browser IP:** every call reaches the API from this server, so for login limits it tells the API which browser is calling ([client-ip](src/lib/api/client-ip.ts)), proven with `CMS_PROXY_SECRET`.
