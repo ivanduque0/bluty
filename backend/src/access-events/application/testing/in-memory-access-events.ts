@@ -60,6 +60,7 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
         gateId: event.gateId,
         membershipId: event.membershipId,
         channel: 'ble',
+        direction: event.direction,
         result: event.result,
         reason: event.reason,
         occurredAt: event.occurredAt,
@@ -82,6 +83,7 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
       ...existing,
       reportedByApp: true,
       snapshotFromApp: true,
+      direction: existing.direction ?? event.direction,
       snapshot: event.snapshot,
     });
     return Promise.resolve({
@@ -100,6 +102,7 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
         this.gates.get(e.gateId) === contractId &&
         (!filters.gateId || e.gateId === filters.gateId) &&
         (!filters.result || e.result === filters.result) &&
+        (!filters.direction || e.direction === filters.direction) &&
         (!filters.search || matchesSearch(e, filters.search)),
       page,
     );

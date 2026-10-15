@@ -31,14 +31,14 @@ sequenceDiagram
     App->>ESP: BLE connect
     ESP->>ESP: generate random nonce (hardware RNG)
     ESP-->>App: nonce
-    App->>ESP: {gateId, membershipId, deviceIdentifier, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
+    App->>ESP: {gateId, membershipId, deviceIdentifier, direction, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
     ESP->>ESP: compute the same HMAC, constant-time compare
     ESP->>ESP: match → forward to the gate's actuator (ADR-0006); discard nonce
 ```
 
   - The nonce is single-use and expires after a few seconds, so a captured answer is useless.
   - The app says **which gate** to open: one controller can drive several gates.
-  - The request carries everything the backend needs to log the open: `gateId`, `membershipId` (user + unit), `deviceIdentifier` (which phone), `occurredAt` (phone clock, UTC, since controllers have no clock) and `eventId`.
+  - The request carries everything the backend needs to log the open: `gateId`, `membershipId` (user + unit), `deviceIdentifier` (which phone), `direction` (entry or exit, as the person chose), `occurredAt` (phone clock, UTC, since controllers have no clock) and `eventId`.
   - All fields are covered by the HMAC: a captured answer can't be altered to open another gate, attribute the open to someone else or change its time, and the event ID can't be swapped ([ADR-0003](0003-client-generated-event-ids.md)).
   - The controller forwards these fields in its event report; the backend matches them against the membership and the user's devices, so the log is complete even if the controller reports before the app.
   - The comparison is constant-time to avoid timing attacks.

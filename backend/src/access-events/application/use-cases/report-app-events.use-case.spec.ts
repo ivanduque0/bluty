@@ -12,6 +12,7 @@ describe('ReportAppEventsUseCase', () => {
     id: EVENT,
     gateId: 'main',
     membershipId: 'm1',
+    direction: 'entry',
     result: 'granted',
     reason: null,
     occurredAt: new Date('2026-10-10T08:00:00Z'),
@@ -63,6 +64,15 @@ describe('ReportAppEventsUseCase', () => {
     });
   });
 
+  it('stores whether the person was entering or leaving, as chosen in the app', async () => {
+    const exit = '00000000-0000-4000-8000-000000000009';
+
+    await report([event(), event({ id: exit, direction: 'exit' })]);
+
+    expect(kit.events.rows.get(EVENT)?.direction).toBe('entry');
+    expect(kit.events.rows.get(exit)?.direction).toBe('exit');
+  });
+
   it('keeps valid events when others in the batch are rejected', async () => {
     const ids = [1, 2, 3, 4, 5, 6].map(
       (n) => `00000000-0000-4000-8000-00000000000${n}`,
@@ -105,11 +115,12 @@ describe('ReportAppEventsUseCase', () => {
     expect(kit.events.rows.get(EVENT)?.membershipId).toBe('m1');
   });
 
-  it('on a repeated report only refreshes the names, keeping result and time', async () => {
+  it('on a repeated report only refreshes the names, keeping result, direction and time', async () => {
     await report([event({ result: 'failed', reason: 'timeout' })]);
 
     await report([
       event({
+        direction: 'exit',
         result: 'granted',
         reason: null,
         occurredAt: new Date('2026-10-10T09:00:00Z'),
@@ -119,6 +130,7 @@ describe('ReportAppEventsUseCase', () => {
 
     expect(kit.events.rows.get(EVENT)).toMatchObject({
       result: 'failed',
+      direction: 'entry',
       occurredAt: new Date('2026-10-10T08:00:00Z'),
       snapshot: { gateName: 'Main gate (north)' },
     });

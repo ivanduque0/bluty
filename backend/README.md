@@ -194,9 +194,10 @@ The access log ([ADR-0003](../docs/adr/0003-client-generated-event-ids.md)). Eve
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/app/events/batch` | App + `X-Device-Identifier` | Upload up to 100 queued BLE attempts (granted, denied with reason, failed) |
+| `POST` | `/app/events/batch` | App + `X-Device-Identifier` | Upload up to 100 queued BLE attempts (granted, denied with reason, failed), each with its `direction` (`entry` or `exit`, as chosen in the app) |
 | `GET` | `/app/events` | App | The user's own history, newest first |
-| `GET` | `/cms/contracts/:contractId/events` | CMS | The building's log, filtered by gate, unit, member, result, dates and `search` (the person's name, ignoring accents and case, or phone) |
+| `GET` | `/app/contracts/:contractId/units/:unitId/events` | App (active primary of the unit) | The unit's log: every member's attempts, with the CMS filters except unit; anyone else gets 403 `NOT_PRIMARY_OF_UNIT` |
+| `GET` | `/cms/contracts/:contractId/events` | CMS | The building's log, filtered by gate, unit, member, result, `direction`, dates and `search` (the person's name, ignoring accents and case, or phone) |
 
 - Each uploaded event gets its own result (`stored`, `duplicate` or `rejected` with a reason), so valid events are kept and the app can empty its queue. Rejected: not the user's membership, gate of another building, a reason that doesn't fit the result, more than 5 minutes in the future or more than 30 days old.
 - Ingestion is one `INSERT … ON CONFLICT` that applies the ADR's merge rules: a repeated report only refreshes the names the app showed; result and time keep their stored values. An id that belongs to another member or gate is never overwritten (`event_id_conflict`).

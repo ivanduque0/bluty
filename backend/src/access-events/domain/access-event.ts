@@ -6,6 +6,10 @@ import type {
 export const ACCESS_RESULTS = ['granted', 'denied', 'failed'] as const;
 export type AccessResult = (typeof ACCESS_RESULTS)[number];
 
+/** Whether the person was entering or leaving, as they chose in the app. */
+export const ACCESS_DIRECTIONS = ['entry', 'exit'] as const;
+export type AccessDirection = (typeof ACCESS_DIRECTIONS)[number];
+
 /** Why the app refused a BLE open: the checks it runs on synced data, plus an expired sync. */
 export const APP_DENY_REASONS = [
   'membership_suspended',
@@ -48,6 +52,8 @@ export interface AccessEvent {
   gateId: string;
   membershipId: string;
   channel: AccessChannel;
+  /** Null only for events recorded before the app sent it. */
+  direction: AccessDirection | null;
   result: AccessResult;
   reason: string | null;
   /** Phone clock at the moment of the attempt. */
@@ -64,6 +70,7 @@ export interface ReportedEvent {
   id: string;
   gateId: string;
   membershipId: string;
+  direction: AccessDirection;
   result: AccessResult;
   reason: AppEventReason | null;
   occurredAt: Date;

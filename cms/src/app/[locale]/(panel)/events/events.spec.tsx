@@ -23,6 +23,7 @@ function event(
     gateId: 'g1',
     membershipId: 'm1',
     channel: 'ble' as const,
+    direction: 'entry' as const,
     result: 'granted' as const,
     reason: null,
     // 02:30 UTC: 11:30 on the 12th in Tokyo, but 22:30 on the 11th in Caracas.

@@ -1038,6 +1038,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/app/contracts/{contractId}/units/{unitId}/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The unit's access log, newest first, for its primary members: every attempt of its
+     *     members, with the same filters as the CMS log.
+     */
+    get: operations['AppUnitEvents_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/cms/contracts/{contractId}/events': {
     parameters: {
       query?: never;
@@ -1854,6 +1874,11 @@ export interface components {
       gateName: string;
     };
     ReportedEventDto: {
+      /**
+       * @description Whether the person chose Enter or Leave in the app.
+       * @enum {string}
+       */
+      direction: 'entry' | 'exit';
       /** @enum {string} */
       result: 'granted' | 'denied' | 'failed';
       /**
@@ -1915,6 +1940,11 @@ export interface components {
     AccessEventDto: {
       /** @enum {string} */
       channel: 'remote' | 'ble';
+      /**
+       * @description Entering or leaving, as chosen in the app. Null for events recorded before it was sent.
+       * @enum {string|null}
+       */
+      direction: 'entry' | 'exit' | null;
       /** @enum {string} */
       result: 'granted' | 'denied' | 'failed';
       id: string;
@@ -5541,10 +5571,75 @@ export interface operations {
       };
     };
   };
+  AppUnitEvents_list: {
+    parameters: {
+      query?: {
+        result?: 'granted' | 'denied' | 'failed';
+        direction?: 'entry' | 'exit';
+        /** @description From the previous page's `nextCursor`. */
+        cursor?: string;
+        limit?: number;
+        gateId?: string;
+        membershipId?: string;
+        /** @description Inclusive. */
+        from?: string;
+        /** @description Exclusive. */
+        to?: string;
+        /**
+         * @description Name or phone of the person, or part of it. Names match ignoring accents and case
+         *     ("maria" finds "María"); phones by their digits, in any format ("0412-123-4567").
+         */
+        search?: string;
+      };
+      header?: never;
+      path: {
+        contractId: string;
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventPageDto'];
+        };
+      };
+      /** @description Invalid filters, or INVALID_CURSOR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description NOT_PRIMARY_OF_UNIT: not an active primary member of this unit */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+    };
+  };
   CmsEvents_list: {
     parameters: {
       query?: {
         result?: 'granted' | 'denied' | 'failed';
+        direction?: 'entry' | 'exit';
         gateId?: string;
         unitId?: string;
         membershipId?: string;

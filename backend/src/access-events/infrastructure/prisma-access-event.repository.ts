@@ -41,8 +41,9 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
 
   /**
    * ADR-0003 merge rules in one statement. On an existing id for the same member and gate,
-   * only the snapshot texts are replaced (the app's names win) and reported_by_app is set;
-   * result and occurred_at keep their stored values. On an id that belongs to another member
+   * only the snapshot texts are replaced (the app's names win), reported_by_app is set and
+   * the direction is filled in if missing (only the app knows it); result, direction and
+   * occurred_at keep their stored values. On an id that belongs to another member
    * or gate, the WHERE skips the update and nothing is returned.
    */
   async ingestFromApp(event: NewAppEvent): Promise<IngestOutcome> {
@@ -51,13 +52,15 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
       { inserted: boolean; occurredAt: Date }[]
     >`
       INSERT INTO "access_event" (
-        "id", "gate_id", "membership_id", "channel", "result", "reason", "occurred_at",
+        "id", "gate_id", "membership_id", "channel", "direction", "result", "reason",
+        "occurred_at",
         "reported_by_app", "snapshot_from_app", "device_identifier",
         "user_full_name", "user_full_name_normalized", "user_phone", "unit_label",
         "contract_name", "gate_name"
       ) VALUES (
         ${event.id}::uuid, ${event.gateId}::uuid, ${event.membershipId}::uuid,
-        'ble'::"AccessChannel", ${event.result}::"AccessResult", ${event.reason},
+        'ble'::"AccessChannel", ${event.direction}::"AccessDirection",
+        ${event.result}::"AccessResult", ${event.reason},
         ${event.occurredAt}, true, true, ${event.deviceIdentifier},
         ${snapshot.userFullName}, ${normalizeText(snapshot.userFullName)},
         ${snapshot.userPhone}, ${snapshot.unitLabel}, ${snapshot.contractName},
@@ -66,6 +69,7 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
       ON CONFLICT ("id") DO UPDATE SET
         "reported_by_app" = true,
         "snapshot_from_app" = true,
+        "direction" = COALESCE("access_event"."direction", EXCLUDED."direction"),
         "user_full_name" = EXCLUDED."user_full_name",
         "user_full_name_normalized" = EXCLUDED."user_full_name_normalized",
         "user_phone" = EXCLUDED."user_phone",
@@ -94,6 +98,7 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
         gateId: filters.gateId,
         membershipId: filters.membershipId,
         result: filters.result,
+        direction: filters.direction,
         ...(filters.unitId && { membership: { unitId: filters.unitId } }),
         occurredAt: { gte: filters.from, lt: filters.to },
         ...(filters.search && searchWhere(filters.search)),
@@ -160,6 +165,7 @@ function toDomain(row: AccessEventRow): AccessEvent {
     gateId: row.gateId,
     membershipId: row.membershipId,
     channel: row.channel,
+    direction: row.direction,
     result: row.result,
     reason: row.reason,
     occurredAt: row.occurredAt,

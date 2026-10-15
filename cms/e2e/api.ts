@@ -81,6 +81,8 @@ export async function reportEvents(
   events: {
     gateId: string;
     membershipId: string;
+    /** Entering by default. */
+    direction?: 'entry' | 'exit';
     result: 'granted' | 'denied';
     reason?: string;
     snapshot: {
@@ -111,6 +113,7 @@ export async function reportEvents(
       events: events.map((event) => ({
         eventId: randomUUID(),
         occurredAt: new Date(Date.now() - 60_000).toISOString(),
+        direction: 'entry',
         ...event,
       })),
     },

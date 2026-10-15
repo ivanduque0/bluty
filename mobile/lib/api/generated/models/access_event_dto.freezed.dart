@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AccessEventDto {
 
- AccessEventDtoChannel get channel; AccessEventDtoResult get result; String get id; String get gateId; String get membershipId; String? get reason;/// When it happened (phone clock).
+ AccessEventDtoChannel get channel;/// Entering or leaving, as chosen in the app. Null for events recorded before it was sent.
+ AccessEventDtoDirection? get direction; AccessEventDtoResult get result; String get id; String get gateId; String get membershipId; String? get reason;/// When it happened (phone clock).
  DateTime get occurredAt;/// When the backend got the first report.
  DateTime get receivedAt; bool get reportedByApp; bool get reportedByDevice;/// False while only the controller reported it: names were filled in by the backend.
  bool get snapshotFromApp; EventSnapshotDto get snapshot;
@@ -33,20 +34,20 @@ $AccessEventDtoCopyWith<AccessEventDto> get copyWith => _$AccessEventDtoCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as AccessEventDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AccessEventDto&&(identical(other.channel, _this.channel) || other.channel == _this.channel)&&(identical(other.result, _this.result) || other.result == _this.result)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.gateId, _this.gateId) || other.gateId == _this.gateId)&&(identical(other.membershipId, _this.membershipId) || other.membershipId == _this.membershipId)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.occurredAt, _this.occurredAt) || other.occurredAt == _this.occurredAt)&&(identical(other.receivedAt, _this.receivedAt) || other.receivedAt == _this.receivedAt)&&(identical(other.reportedByApp, _this.reportedByApp) || other.reportedByApp == _this.reportedByApp)&&(identical(other.reportedByDevice, _this.reportedByDevice) || other.reportedByDevice == _this.reportedByDevice)&&(identical(other.snapshotFromApp, _this.snapshotFromApp) || other.snapshotFromApp == _this.snapshotFromApp)&&(identical(other.snapshot, _this.snapshot) || other.snapshot == _this.snapshot));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AccessEventDto&&(identical(other.channel, _this.channel) || other.channel == _this.channel)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.result, _this.result) || other.result == _this.result)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.gateId, _this.gateId) || other.gateId == _this.gateId)&&(identical(other.membershipId, _this.membershipId) || other.membershipId == _this.membershipId)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.occurredAt, _this.occurredAt) || other.occurredAt == _this.occurredAt)&&(identical(other.receivedAt, _this.receivedAt) || other.receivedAt == _this.receivedAt)&&(identical(other.reportedByApp, _this.reportedByApp) || other.reportedByApp == _this.reportedByApp)&&(identical(other.reportedByDevice, _this.reportedByDevice) || other.reportedByDevice == _this.reportedByDevice)&&(identical(other.snapshotFromApp, _this.snapshotFromApp) || other.snapshotFromApp == _this.snapshotFromApp)&&(identical(other.snapshot, _this.snapshot) || other.snapshot == _this.snapshot));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AccessEventDto;
-  return Object.hash(runtimeType,_this.channel,_this.result,_this.id,_this.gateId,_this.membershipId,_this.reason,_this.occurredAt,_this.receivedAt,_this.reportedByApp,_this.reportedByDevice,_this.snapshotFromApp,_this.snapshot);
+  return Object.hash(runtimeType,_this.channel,_this.direction,_this.result,_this.id,_this.gateId,_this.membershipId,_this.reason,_this.occurredAt,_this.receivedAt,_this.reportedByApp,_this.reportedByDevice,_this.snapshotFromApp,_this.snapshot);
 }
 
 @override
 String toString() {
   final _this = this as AccessEventDto;
-  return 'AccessEventDto(channel: ${_this.channel}, result: ${_this.result}, id: ${_this.id}, gateId: ${_this.gateId}, membershipId: ${_this.membershipId}, reason: ${_this.reason}, occurredAt: ${_this.occurredAt}, receivedAt: ${_this.receivedAt}, reportedByApp: ${_this.reportedByApp}, reportedByDevice: ${_this.reportedByDevice}, snapshotFromApp: ${_this.snapshotFromApp}, snapshot: ${_this.snapshot})';
+  return 'AccessEventDto(channel: ${_this.channel}, direction: ${_this.direction}, result: ${_this.result}, id: ${_this.id}, gateId: ${_this.gateId}, membershipId: ${_this.membershipId}, reason: ${_this.reason}, occurredAt: ${_this.occurredAt}, receivedAt: ${_this.receivedAt}, reportedByApp: ${_this.reportedByApp}, reportedByDevice: ${_this.reportedByDevice}, snapshotFromApp: ${_this.snapshotFromApp}, snapshot: ${_this.snapshot})';
 }
 
 
@@ -57,7 +58,7 @@ abstract mixin class $AccessEventDtoCopyWith<$Res>  {
   factory $AccessEventDtoCopyWith(AccessEventDto value, $Res Function(AccessEventDto) _then) = _$AccessEventDtoCopyWithImpl;
 @useResult
 $Res call({
- AccessEventDtoChannel channel, AccessEventDtoResult result, String id, String gateId, String membershipId, String? reason, DateTime occurredAt, DateTime receivedAt, bool reportedByApp, bool reportedByDevice, bool snapshotFromApp, EventSnapshotDto snapshot
+ AccessEventDtoChannel channel, AccessEventDtoDirection? direction, AccessEventDtoResult result, String id, String gateId, String membershipId, String? reason, DateTime occurredAt, DateTime receivedAt, bool reportedByApp, bool reportedByDevice, bool snapshotFromApp, EventSnapshotDto snapshot
 });
 
 
@@ -74,10 +75,11 @@ class _$AccessEventDtoCopyWithImpl<$Res>
 
 /// Create a copy of AccessEventDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? channel = null,Object? result = null,Object? id = null,Object? gateId = null,Object? membershipId = null,Object? reason = freezed,Object? occurredAt = null,Object? receivedAt = null,Object? reportedByApp = null,Object? reportedByDevice = null,Object? snapshotFromApp = null,Object? snapshot = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? channel = null,Object? direction = freezed,Object? result = null,Object? id = null,Object? gateId = null,Object? membershipId = null,Object? reason = freezed,Object? occurredAt = null,Object? receivedAt = null,Object? reportedByApp = null,Object? reportedByDevice = null,Object? snapshotFromApp = null,Object? snapshot = null,}) {
   return _then(AccessEventDto(
 channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
-as AccessEventDtoChannel,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as AccessEventDtoChannel,direction: freezed == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
+as AccessEventDtoDirection?,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as AccessEventDtoResult,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,gateId: null == gateId ? _self.gateId : gateId // ignore: cast_nullable_to_non_nullable
 as String,membershipId: null == membershipId ? _self.membershipId : membershipId // ignore: cast_nullable_to_non_nullable
@@ -182,10 +184,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AccessEventDtoChannel channel,  AccessEventDtoResult result,  String id,  String gateId,  String membershipId,  String? reason,  DateTime occurredAt,  DateTime receivedAt,  bool reportedByApp,  bool reportedByDevice,  bool snapshotFromApp,  EventSnapshotDto snapshot)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AccessEventDtoChannel channel,  AccessEventDtoDirection? direction,  AccessEventDtoResult result,  String id,  String gateId,  String membershipId,  String? reason,  DateTime occurredAt,  DateTime receivedAt,  bool reportedByApp,  bool reportedByDevice,  bool snapshotFromApp,  EventSnapshotDto snapshot)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AccessEventDto() when $default != null:
-return $default(_that.channel,_that.result,_that.id,_that.gateId,_that.membershipId,_that.reason,_that.occurredAt,_that.receivedAt,_that.reportedByApp,_that.reportedByDevice,_that.snapshotFromApp,_that.snapshot);case _:
+return $default(_that.channel,_that.direction,_that.result,_that.id,_that.gateId,_that.membershipId,_that.reason,_that.occurredAt,_that.receivedAt,_that.reportedByApp,_that.reportedByDevice,_that.snapshotFromApp,_that.snapshot);case _:
   return orElse();
 
 }
@@ -203,10 +205,10 @@ return $default(_that.channel,_that.result,_that.id,_that.gateId,_that.membershi
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AccessEventDtoChannel channel,  AccessEventDtoResult result,  String id,  String gateId,  String membershipId,  String? reason,  DateTime occurredAt,  DateTime receivedAt,  bool reportedByApp,  bool reportedByDevice,  bool snapshotFromApp,  EventSnapshotDto snapshot)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AccessEventDtoChannel channel,  AccessEventDtoDirection? direction,  AccessEventDtoResult result,  String id,  String gateId,  String membershipId,  String? reason,  DateTime occurredAt,  DateTime receivedAt,  bool reportedByApp,  bool reportedByDevice,  bool snapshotFromApp,  EventSnapshotDto snapshot)  $default,) {final _that = this;
 switch (_that) {
 case _AccessEventDto():
-return $default(_that.channel,_that.result,_that.id,_that.gateId,_that.membershipId,_that.reason,_that.occurredAt,_that.receivedAt,_that.reportedByApp,_that.reportedByDevice,_that.snapshotFromApp,_that.snapshot);case _:
+return $default(_that.channel,_that.direction,_that.result,_that.id,_that.gateId,_that.membershipId,_that.reason,_that.occurredAt,_that.receivedAt,_that.reportedByApp,_that.reportedByDevice,_that.snapshotFromApp,_that.snapshot);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -223,10 +225,10 @@ return $default(_that.channel,_that.result,_that.id,_that.gateId,_that.membershi
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AccessEventDtoChannel channel,  AccessEventDtoResult result,  String id,  String gateId,  String membershipId,  String? reason,  DateTime occurredAt,  DateTime receivedAt,  bool reportedByApp,  bool reportedByDevice,  bool snapshotFromApp,  EventSnapshotDto snapshot)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AccessEventDtoChannel channel,  AccessEventDtoDirection? direction,  AccessEventDtoResult result,  String id,  String gateId,  String membershipId,  String? reason,  DateTime occurredAt,  DateTime receivedAt,  bool reportedByApp,  bool reportedByDevice,  bool snapshotFromApp,  EventSnapshotDto snapshot)?  $default,) {final _that = this;
 switch (_that) {
 case _AccessEventDto() when $default != null:
-return $default(_that.channel,_that.result,_that.id,_that.gateId,_that.membershipId,_that.reason,_that.occurredAt,_that.receivedAt,_that.reportedByApp,_that.reportedByDevice,_that.snapshotFromApp,_that.snapshot);case _:
+return $default(_that.channel,_that.direction,_that.result,_that.id,_that.gateId,_that.membershipId,_that.reason,_that.occurredAt,_that.receivedAt,_that.reportedByApp,_that.reportedByDevice,_that.snapshotFromApp,_that.snapshot);case _:
   return null;
 
 }
@@ -238,10 +240,12 @@ return $default(_that.channel,_that.result,_that.id,_that.gateId,_that.membershi
 @JsonSerializable()
 
 class _AccessEventDto implements AccessEventDto {
-  const _AccessEventDto({required this.channel, required this.result, required this.id, required this.gateId, required this.membershipId, required this.reason, required this.occurredAt, required this.receivedAt, required this.reportedByApp, required this.reportedByDevice, required this.snapshotFromApp, required this.snapshot});
+  const _AccessEventDto({required this.channel, required this.direction, required this.result, required this.id, required this.gateId, required this.membershipId, required this.reason, required this.occurredAt, required this.receivedAt, required this.reportedByApp, required this.reportedByDevice, required this.snapshotFromApp, required this.snapshot});
   factory _AccessEventDto.fromJson(Map<String, dynamic> json) => _$AccessEventDtoFromJson(json);
 
 @override final  AccessEventDtoChannel channel;
+/// Entering or leaving, as chosen in the app. Null for events recorded before it was sent.
+@override final  AccessEventDtoDirection? direction;
 @override final  AccessEventDtoResult result;
 @override final  String id;
 @override final  String gateId;
@@ -270,18 +274,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccessEventDto&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.result, result) || other.result == result)&&(identical(other.id, id) || other.id == id)&&(identical(other.gateId, gateId) || other.gateId == gateId)&&(identical(other.membershipId, membershipId) || other.membershipId == membershipId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.receivedAt, receivedAt) || other.receivedAt == receivedAt)&&(identical(other.reportedByApp, reportedByApp) || other.reportedByApp == reportedByApp)&&(identical(other.reportedByDevice, reportedByDevice) || other.reportedByDevice == reportedByDevice)&&(identical(other.snapshotFromApp, snapshotFromApp) || other.snapshotFromApp == snapshotFromApp)&&(identical(other.snapshot, snapshot) || other.snapshot == snapshot));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccessEventDto&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.result, result) || other.result == result)&&(identical(other.id, id) || other.id == id)&&(identical(other.gateId, gateId) || other.gateId == gateId)&&(identical(other.membershipId, membershipId) || other.membershipId == membershipId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.receivedAt, receivedAt) || other.receivedAt == receivedAt)&&(identical(other.reportedByApp, reportedByApp) || other.reportedByApp == reportedByApp)&&(identical(other.reportedByDevice, reportedByDevice) || other.reportedByDevice == reportedByDevice)&&(identical(other.snapshotFromApp, snapshotFromApp) || other.snapshotFromApp == snapshotFromApp)&&(identical(other.snapshot, snapshot) || other.snapshot == snapshot));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,channel,result,id,gateId,membershipId,reason,occurredAt,receivedAt,reportedByApp,reportedByDevice,snapshotFromApp,snapshot);
+    return Object.hash(runtimeType,channel,direction,result,id,gateId,membershipId,reason,occurredAt,receivedAt,reportedByApp,reportedByDevice,snapshotFromApp,snapshot);
 }
 
 @override
 String toString() {
-    return 'AccessEventDto(channel: $channel, result: $result, id: $id, gateId: $gateId, membershipId: $membershipId, reason: $reason, occurredAt: $occurredAt, receivedAt: $receivedAt, reportedByApp: $reportedByApp, reportedByDevice: $reportedByDevice, snapshotFromApp: $snapshotFromApp, snapshot: $snapshot)';
+    return 'AccessEventDto(channel: $channel, direction: $direction, result: $result, id: $id, gateId: $gateId, membershipId: $membershipId, reason: $reason, occurredAt: $occurredAt, receivedAt: $receivedAt, reportedByApp: $reportedByApp, reportedByDevice: $reportedByDevice, snapshotFromApp: $snapshotFromApp, snapshot: $snapshot)';
 }
 
 
@@ -292,7 +296,7 @@ abstract mixin class _$AccessEventDtoCopyWith<$Res> implements $AccessEventDtoCo
   factory _$AccessEventDtoCopyWith(_AccessEventDto value, $Res Function(_AccessEventDto) _then) = __$AccessEventDtoCopyWithImpl;
 @override @useResult
 $Res call({
- AccessEventDtoChannel channel, AccessEventDtoResult result, String id, String gateId, String membershipId, String? reason, DateTime occurredAt, DateTime receivedAt, bool reportedByApp, bool reportedByDevice, bool snapshotFromApp, EventSnapshotDto snapshot
+ AccessEventDtoChannel channel, AccessEventDtoDirection? direction, AccessEventDtoResult result, String id, String gateId, String membershipId, String? reason, DateTime occurredAt, DateTime receivedAt, bool reportedByApp, bool reportedByDevice, bool snapshotFromApp, EventSnapshotDto snapshot
 });
 
 
@@ -309,10 +313,11 @@ class __$AccessEventDtoCopyWithImpl<$Res>
 
 /// Create a copy of AccessEventDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? channel = null,Object? result = null,Object? id = null,Object? gateId = null,Object? membershipId = null,Object? reason = freezed,Object? occurredAt = null,Object? receivedAt = null,Object? reportedByApp = null,Object? reportedByDevice = null,Object? snapshotFromApp = null,Object? snapshot = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? channel = null,Object? direction = freezed,Object? result = null,Object? id = null,Object? gateId = null,Object? membershipId = null,Object? reason = freezed,Object? occurredAt = null,Object? receivedAt = null,Object? reportedByApp = null,Object? reportedByDevice = null,Object? snapshotFromApp = null,Object? snapshot = null,}) {
   return _then(_AccessEventDto(
 channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
-as AccessEventDtoChannel,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as AccessEventDtoChannel,direction: freezed == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
+as AccessEventDtoDirection?,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as AccessEventDtoResult,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,gateId: null == gateId ? _self.gateId : gateId // ignore: cast_nullable_to_non_nullable
 as String,membershipId: null == membershipId ? _self.membershipId : membershipId // ignore: cast_nullable_to_non_nullable

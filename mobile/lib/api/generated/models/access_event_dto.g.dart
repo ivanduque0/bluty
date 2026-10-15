@@ -9,6 +9,9 @@ part of 'access_event_dto.dart';
 _AccessEventDto _$AccessEventDtoFromJson(Map<String, dynamic> json) =>
     _AccessEventDto(
       channel: AccessEventDtoChannel.fromJson(json['channel'] as String),
+      direction: json['direction'] == null
+          ? null
+          : AccessEventDtoDirection.fromJson(json['direction'] as String),
       result: AccessEventDtoResult.fromJson(json['result'] as String),
       id: json['id'] as String,
       gateId: json['gateId'] as String,
@@ -27,6 +30,7 @@ _AccessEventDto _$AccessEventDtoFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$AccessEventDtoToJson(_AccessEventDto instance) =>
     <String, dynamic>{
       'channel': _$AccessEventDtoChannelEnumMap[instance.channel]!,
+      'direction': _$AccessEventDtoDirectionEnumMap[instance.direction],
       'result': _$AccessEventDtoResultEnumMap[instance.result]!,
       'id': instance.id,
       'gateId': instance.gateId,
@@ -44,6 +48,12 @@ const _$AccessEventDtoChannelEnumMap = {
   AccessEventDtoChannel.remote: 'remote',
   AccessEventDtoChannel.ble: 'ble',
   AccessEventDtoChannel.$unknown: r'$unknown',
+};
+
+const _$AccessEventDtoDirectionEnumMap = {
+  AccessEventDtoDirection.entry: 'entry',
+  AccessEventDtoDirection.exit: 'exit',
+  AccessEventDtoDirection.$unknown: r'$unknown',
 };
 
 const _$AccessEventDtoResultEnumMap = {

@@ -35,6 +35,7 @@ describe('Access events (e2e)', () => {
     eventId: randomUUID(),
     gateId,
     membershipId: mariaMembership,
+    direction: 'entry',
     result: 'granted',
     occurredAt: new Date(Date.now() - 60_000).toISOString(),
     snapshot: {
@@ -118,6 +119,7 @@ describe('Access events (e2e)', () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({
         channel: 'ble',
+        direction: 'entry',
         deviceIdentifier: 'maria-android-id',
         reportedByApp: true,
         reportedByDevice: false,
@@ -190,6 +192,10 @@ describe('Access events (e2e)', () => {
         .set('Authorization', `Bearer ${mariaToken}`)
         .send({ events: [event()] })
         .expect(400);
+      // The app always says whether the person was entering or leaving.
+      const { direction: _direction, ...withoutDirection } = event();
+      await upload([withoutDirection]).expect(400);
+      await upload([event({ direction: 'sideways' })]).expect(400);
     });
   });
 
@@ -205,7 +211,7 @@ describe('Access events (e2e)', () => {
           result: 'denied',
           reason: 'gate_restricted',
         }),
-        event({ occurredAt: at(3) }),
+        event({ occurredAt: at(3), direction: 'exit' }),
       ]).expect(200);
 
       const first = await cms(http().get(`${contract}/events?limit=2`)).expect(
@@ -219,6 +225,9 @@ describe('Access events (e2e)', () => {
       const denied = await cms(
         http().get(`${contract}/events?result=denied`),
       ).expect(200);
+      const exits = await cms(
+        http().get(`${contract}/events?direction=exit`),
+      ).expect(200);
 
       expect(
         first.body.items.map((e: { occurredAt: string }) => e.occurredAt),
@@ -227,6 +236,12 @@ describe('Access events (e2e)', () => {
         second.body.items.map((e: { occurredAt: string }) => e.occurredAt),
       ).toEqual([at(1)]);
       expect(second.body.nextCursor).toBeNull();
+      expect(
+        first.body.items.map((e: { direction: string }) => e.direction),
+      ).toEqual(['exit', 'entry']);
+      expect(
+        exits.body.items.map((e: { occurredAt: string }) => e.occurredAt),
+      ).toEqual([at(3)]);
       expect(denied.body.items).toHaveLength(1);
       expect(denied.body.items[0]).toMatchObject({
         reason: 'gate_restricted',
@@ -293,6 +308,60 @@ describe('Access events (e2e)', () => {
 
       expect(maria.body.items).toHaveLength(2);
       expect(pedro.body.items).toEqual([]);
+    });
+
+    it('shows a primary member the log of their own unit, and nobody else', async () => {
+      await created(http().post(`${unit}/members`), {
+        fullName: 'Ana Torres',
+        phone: '04141112233',
+        role: 'primary',
+      });
+      const anaToken = await appLogin('04141112233', 'ana-android-id');
+      const otherUnit = `${contract}/units/${
+        (await created(http().post(`${contract}/units`), { label: 'Apt 9C' }))
+          .id
+      }`;
+      const juanMembership = (
+        await created(http().post(`${otherUnit}/members`), {
+          fullName: 'Juan Rivas',
+          phone: '04165556677',
+          role: 'primary',
+        })
+      ).id;
+      const juanToken = await appLogin('04165556677', 'juan-android-id');
+      await upload([event(), event({ direction: 'exit' })]).expect(200);
+      await upload(
+        [event({ membershipId: juanMembership })],
+        juanToken,
+        'juan-android-id',
+      ).expect(200);
+      const unitLog = (path: string, token: string) =>
+        http()
+          .get(`${path.replace('/cms/', '/app/')}/events`)
+          .set('Authorization', `Bearer ${token}`);
+
+      const all = await unitLog(unit, anaToken).expect(200);
+      const exits = await unitLog(unit, anaToken)
+        .query({ direction: 'exit' })
+        .expect(200);
+
+      expect(
+        all.body.items.map((e: { membershipId: string }) => e.membershipId),
+      ).toEqual([mariaMembership, mariaMembership]);
+      expect(exits.body.items).toHaveLength(1);
+      // Only active primaries of the unit: not its employees, not other units' primaries.
+      const notPrimary = await unitLog(unit, mariaToken).expect(403);
+      expect(notPrimary.body.code).toBe('NOT_PRIMARY_OF_UNIT');
+      await unitLog(unit, juanToken).expect(403);
+      await unitLog(otherUnit, anaToken).expect(403);
+      // The unit must belong to the contract in the path…
+      await unitLog(
+        unit.replace(contract, `/cms/contracts/${randomUUID()}`),
+        anaToken,
+      ).expect(403);
+      // …and stop being readable once the administration deletes it.
+      await cms(http().delete(unit)).expect(204);
+      await unitLog(unit, anaToken).expect(403);
     });
   });
 });

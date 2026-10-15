@@ -85,6 +85,56 @@ class _AppAccessEventsClient implements AppAccessEventsClient {
     return _value;
   }
 
+  @override
+  Future<EventPageDto> appUnitEventsList({
+    required String contractId,
+    required String unitId,
+    Result? result,
+    Direction? direction,
+    String? cursor,
+    num? limit,
+    String? gateId,
+    String? membershipId,
+    DateTime? from,
+    DateTime? to,
+    String? search,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'result': result,
+      r'direction': direction,
+      r'cursor': cursor,
+      r'limit': limit,
+      r'gateId': gateId,
+      r'membershipId': membershipId,
+      r'from': from?.toIso8601String(),
+      r'to': to?.toIso8601String(),
+      r'search': search,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<EventPageDto>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/app/contracts/${contractId}/units/${unitId}/events',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late EventPageDto _value;
+    try {
+      _value = EventPageDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
   RequestOptions _setStreamType<T>(RequestOptions requestOptions) {
     if (T != dynamic &&
         !(requestOptions.responseType == ResponseType.bytes ||

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -18,9 +18,11 @@ import {
 } from 'class-validator';
 import type { AccessChannel } from '../../../access/domain/access-policy.js';
 import {
+  ACCESS_DIRECTIONS,
   ACCESS_RESULTS,
   APP_EVENT_REASONS,
   REJECTION_REASONS,
+  type AccessDirection,
   type AccessEvent,
   type AccessResult,
   type AppEventReason,
@@ -73,6 +75,11 @@ export class ReportedEventDto {
 
   @IsUUID()
   membershipId: string;
+
+  /** Whether the person chose Enter or Leave in the app. */
+  @ApiProperty({ enum: ACCESS_DIRECTIONS })
+  @IsIn(ACCESS_DIRECTIONS)
+  direction: AccessDirection;
 
   @ApiProperty({ enum: ACCESS_RESULTS })
   @IsIn(ACCESS_RESULTS)
@@ -137,6 +144,10 @@ export class AccessEventDto {
 
   @ApiProperty({ enum: ['remote', 'ble'] })
   channel: AccessChannel;
+
+  /** Entering or leaving, as chosen in the app. Null for events recorded before it was sent. */
+  @ApiProperty({ enum: ACCESS_DIRECTIONS, nullable: true, type: String })
+  direction: AccessDirection | null;
 
   @ApiProperty({ enum: ACCESS_RESULTS })
   result: AccessResult;
@@ -214,6 +225,11 @@ export class ContractEventsQueryDto extends PageQueryDto {
   @IsIn(ACCESS_RESULTS)
   result?: AccessResult;
 
+  @ApiProperty({ enum: ACCESS_DIRECTIONS, required: false })
+  @IsOptional()
+  @IsIn(ACCESS_DIRECTIONS)
+  direction?: AccessDirection;
+
   /** Inclusive. @example "2026-10-01T00:00:00Z" */
   @IsOptional()
   @Type(() => Date)
@@ -240,3 +256,8 @@ export class ContractEventsQueryDto extends PageQueryDto {
   @MaxLength(60)
   search?: string;
 }
+
+/** A unit's log in the app: the CMS filters, minus the unit (it's in the path). */
+export class UnitEventsQueryDto extends OmitType(ContractEventsQueryDto, [
+  'unitId',
+] as const) {}

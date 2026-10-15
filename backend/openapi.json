@@ -5023,6 +5023,171 @@
         ]
       }
     },
+    "/app/contracts/{contractId}/units/{unitId}/events": {
+      "get": {
+        "operationId": "AppUnitEvents_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "result",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "granted",
+                "denied",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "entry",
+                "exit"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "From the previous page's `nextCursor`.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "gateId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive.",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-10-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive.",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-11-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name or phone of the person, or part of it. Names match ignoring accents and case\n(\"maria\" finds \"María\"); phones by their digits, in any format (\"0412-123-4567\").",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 60,
+              "example": "María",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filters, or INVALID_CURSOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "NOT_PRIMARY_OF_UNIT: not an active primary member of this unit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "app": []
+          }
+        ],
+        "summary": "The unit's access log, newest first, for its primary members: every attempt of its\nmembers, with the same filters as the CMS log.",
+        "tags": [
+          "App: access events"
+        ]
+      }
+    },
     "/cms/contracts/{contractId}/events": {
       "get": {
         "operationId": "CmsEvents_list",
@@ -5045,6 +5210,18 @@
                 "granted",
                 "denied",
                 "failed"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "entry",
+                "exit"
               ]
             }
           },
@@ -7068,6 +7245,14 @@
       "ReportedEventDto": {
         "type": "object",
         "properties": {
+          "direction": {
+            "description": "Whether the person chose Enter or Leave in the app.",
+            "enum": [
+              "entry",
+              "exit"
+            ],
+            "type": "string"
+          },
           "result": {
             "enum": [
               "granted",
@@ -7115,6 +7300,7 @@
           }
         },
         "required": [
+          "direction",
           "result",
           "eventId",
           "gateId",
@@ -7196,6 +7382,15 @@
             ],
             "type": "string"
           },
+          "direction": {
+            "nullable": true,
+            "description": "Entering or leaving, as chosen in the app. Null for events recorded before it was sent.",
+            "enum": [
+              "entry",
+              "exit"
+            ],
+            "type": "string"
+          },
           "result": {
             "enum": [
               "granted",
@@ -7244,6 +7439,7 @@
         },
         "required": [
           "channel",
+          "direction",
           "result",
           "id",
           "gateId",

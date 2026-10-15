@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ResolveActingPrimaryUseCase } from '../../../memberships/application/use-cases/resolve-acting-primary.use-case.js';
 import { ContractRepository } from '../../../contracts/application/ports/contract.repository.js';
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import { InvalidCursorError } from '../../domain/access-event-errors.js';
@@ -41,6 +42,36 @@ export class ListContractEventsUseCase {
       throw new ContractNotFoundError();
     }
     return this.events.listForContract(contractId, filters, page);
+  }
+}
+
+/**
+ * The access log of one unit, newest first, for its primary members in the app: every
+ * attempt of its members (theirs included). Anyone else gets NOT_PRIMARY_OF_UNIT, whether
+ * or not the unit exists.
+ */
+@Injectable()
+export class ListUnitEventsUseCase {
+  constructor(
+    private readonly actingPrimary: ResolveActingPrimaryUseCase,
+    private readonly events: AccessEventRepository,
+  ) {}
+
+  async execute(
+    userId: string,
+    contractId: string,
+    unitId: string,
+    filters: Omit<EventFilters, 'unitId'>,
+    cursor?: string,
+    limit?: number,
+  ): Promise<EventPage> {
+    const page = pageRequest(cursor, limit);
+    await this.actingPrimary.execute(userId, contractId, unitId);
+    return this.events.listForContract(
+      contractId,
+      { ...filters, unitId },
+      page,
+    );
   }
 }
 

@@ -5,6 +5,12 @@ enum AccessChannel {
   ble
 }
 
+/// Chosen by the person in the app (Enter / Leave) and sent with the event.
+enum AccessDirection {
+  entry
+  exit
+}
+
 enum AccessResult {
   granted
   denied
@@ -17,6 +23,8 @@ model AccessEvent {
   gateId           String        @map("gate_id") @db.Uuid
   membershipId     String        @map("membership_id") @db.Uuid
   channel          AccessChannel
+  /// Null only for events recorded before the app sent it.
+  direction        AccessDirection?
   result           AccessResult
   reason           String?
   /// Phone clock (UTC) at the moment of the open; sent by the app. Controllers have no clock.

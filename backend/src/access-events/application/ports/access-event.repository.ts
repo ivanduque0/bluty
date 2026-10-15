@@ -1,4 +1,5 @@
 import type {
+  AccessDirection,
   AccessEvent,
   AccessResult,
   ReportedEvent,
@@ -13,7 +14,8 @@ export interface NewAppEvent extends ReportedEvent {
 /**
  * - stored: first report of this event.
  * - duplicate: already known (from the app or the controller); the app's snapshot texts
- *   were applied and every other field kept (ADR-0003).
+ *   were applied, the direction filled in if it was missing, and every other field kept
+ *   (ADR-0003).
  * - conflict: the id exists for another member or gate; nothing was changed.
  */
 export type IngestOutcome =
@@ -26,6 +28,7 @@ export interface EventFilters {
   unitId?: string;
   membershipId?: string;
   result?: AccessResult;
+  direction?: AccessDirection;
   /** Inclusive. */
   from?: Date;
   /** Exclusive. */

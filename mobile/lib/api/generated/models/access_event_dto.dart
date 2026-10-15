@@ -5,6 +5,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'access_event_dto_channel.dart';
+import 'access_event_dto_direction.dart';
 import 'access_event_dto_result.dart';
 import 'event_snapshot_dto.dart';
 
@@ -15,6 +16,9 @@ part 'access_event_dto.g.dart';
 abstract class AccessEventDto with _$AccessEventDto {
   const factory AccessEventDto({
     required AccessEventDtoChannel channel,
+
+    /// Entering or leaving, as chosen in the app. Null for events recorded before it was sent.
+    required AccessEventDtoDirection? direction,
     required AccessEventDtoResult result,
     required String id,
     required String gateId,
