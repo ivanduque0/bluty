@@ -91,7 +91,4 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get profileError => 'No se pudo cargar tu información.';
-
-  @override
-  String get logs => 'Logs';
 }

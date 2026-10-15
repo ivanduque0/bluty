@@ -16,6 +16,13 @@
   "signedOutDeviceReleased": "The administration released this phone. Log in again to bind it.",
   "signedOutNotRegistered": "You no longer have access to any building.",
   "homeGreeting": "Hi, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "myUnits": "My units",
   "noUnits": "You don't belong to any unit.",
   "suspended": "Suspended",
@@ -24,6 +31,5 @@
   "roleEmployee": "Employee",
   "logout": "Log out",
   "retry": "Retry",
-  "profileError": "Couldn't load your information.",
-  "logs": "Logs"
+  "profileError": "Couldn't load your information."
 }

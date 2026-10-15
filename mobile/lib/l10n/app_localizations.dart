@@ -100,159 +100,153 @@ abstract class AppLocalizations {
 
   /// No description provided for @appName.
   ///
-  /// In es, this message translates to:
+  /// In en, this message translates to:
   /// **'Bluty'**
   String get appName;
 
   /// No description provided for @loginTitle.
   ///
-  /// In es, this message translates to:
-  /// **'Entra con tu teléfono'**
+  /// In en, this message translates to:
+  /// **'Log in with your phone'**
   String get loginTitle;
 
   /// No description provided for @loginSubtitle.
   ///
-  /// In es, this message translates to:
-  /// **'El número con el que la administración de tu edificio te registró.'**
+  /// In en, this message translates to:
+  /// **'The number your building\'s administration registered you with.'**
   String get loginSubtitle;
 
   /// No description provided for @phoneLabel.
   ///
-  /// In es, this message translates to:
-  /// **'Teléfono'**
+  /// In en, this message translates to:
+  /// **'Phone'**
   String get phoneLabel;
 
   /// No description provided for @phoneHint.
   ///
-  /// In es, this message translates to:
+  /// In en, this message translates to:
   /// **'0412-123-4567'**
   String get phoneHint;
 
   /// No description provided for @loginButton.
   ///
-  /// In es, this message translates to:
-  /// **'Entrar'**
+  /// In en, this message translates to:
+  /// **'Log in'**
   String get loginButton;
 
   /// No description provided for @loginErrorInvalidPhone.
   ///
-  /// In es, this message translates to:
-  /// **'Ese número no es válido.'**
+  /// In en, this message translates to:
+  /// **'That number isn\'t valid.'**
   String get loginErrorInvalidPhone;
 
   /// No description provided for @loginErrorNotRegistered.
   ///
-  /// In es, this message translates to:
-  /// **'Este número no tiene acceso a ningún edificio. Pídele a la administración que te agregue.'**
+  /// In en, this message translates to:
+  /// **'This number has no access to any building. Ask the administration to add you.'**
   String get loginErrorNotRegistered;
 
   /// No description provided for @loginErrorDeviceMismatch.
   ///
-  /// In es, this message translates to:
-  /// **'Tu cuenta está activa en otro teléfono. Pídele a la administración que lo libere para usar este.'**
+  /// In en, this message translates to:
+  /// **'Your account is active on another phone. Ask the administration to release it to use this one.'**
   String get loginErrorDeviceMismatch;
 
   /// No description provided for @loginErrorTooManyAttempts.
   ///
-  /// In es, this message translates to:
-  /// **'Demasiados intentos. Espera un minuto e intenta de nuevo.'**
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute and try again.'**
   String get loginErrorTooManyAttempts;
 
   /// No description provided for @loginErrorOffline.
   ///
-  /// In es, this message translates to:
-  /// **'No hay conexión con el servidor. Revisa tu internet.'**
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check your internet connection.'**
   String get loginErrorOffline;
 
   /// No description provided for @loginErrorUnknown.
   ///
-  /// In es, this message translates to:
-  /// **'No se pudo entrar. Intenta de nuevo.'**
+  /// In en, this message translates to:
+  /// **'Couldn\'t log in. Please try again.'**
   String get loginErrorUnknown;
 
   /// No description provided for @signedOutExpired.
   ///
-  /// In es, this message translates to:
-  /// **'Tu sesión terminó. Vuelve a entrar.'**
+  /// In en, this message translates to:
+  /// **'Your session ended. Please log in again.'**
   String get signedOutExpired;
 
   /// No description provided for @signedOutDeviceReleased.
   ///
-  /// In es, this message translates to:
-  /// **'La administración liberó este teléfono. Vuelve a entrar para vincularlo.'**
+  /// In en, this message translates to:
+  /// **'The administration released this phone. Log in again to bind it.'**
   String get signedOutDeviceReleased;
 
   /// No description provided for @signedOutNotRegistered.
   ///
-  /// In es, this message translates to:
-  /// **'Ya no tienes acceso a ningún edificio.'**
+  /// In en, this message translates to:
+  /// **'You no longer have access to any building.'**
   String get signedOutNotRegistered;
 
   /// No description provided for @homeGreeting.
   ///
-  /// In es, this message translates to:
-  /// **'Hola, {name}'**
+  /// In en, this message translates to:
+  /// **'Hi, {name}'**
   String homeGreeting(String name);
 
   /// No description provided for @myUnits.
   ///
-  /// In es, this message translates to:
-  /// **'Mis unidades'**
+  /// In en, this message translates to:
+  /// **'My units'**
   String get myUnits;
 
   /// No description provided for @noUnits.
   ///
-  /// In es, this message translates to:
-  /// **'No perteneces a ninguna unidad.'**
+  /// In en, this message translates to:
+  /// **'You don\'t belong to any unit.'**
   String get noUnits;
 
   /// No description provided for @suspended.
   ///
-  /// In es, this message translates to:
-  /// **'Suspendido'**
+  /// In en, this message translates to:
+  /// **'Suspended'**
   String get suspended;
 
   /// No description provided for @rolePrimary.
   ///
-  /// In es, this message translates to:
-  /// **'Principal'**
+  /// In en, this message translates to:
+  /// **'Primary'**
   String get rolePrimary;
 
   /// No description provided for @roleSecondary.
   ///
-  /// In es, this message translates to:
-  /// **'Secundario'**
+  /// In en, this message translates to:
+  /// **'Secondary'**
   String get roleSecondary;
 
   /// No description provided for @roleEmployee.
   ///
-  /// In es, this message translates to:
-  /// **'Empleado'**
+  /// In en, this message translates to:
+  /// **'Employee'**
   String get roleEmployee;
 
   /// No description provided for @logout.
   ///
-  /// In es, this message translates to:
-  /// **'Cerrar sesión'**
+  /// In en, this message translates to:
+  /// **'Log out'**
   String get logout;
 
   /// No description provided for @retry.
   ///
-  /// In es, this message translates to:
-  /// **'Reintentar'**
+  /// In en, this message translates to:
+  /// **'Retry'**
   String get retry;
 
   /// No description provided for @profileError.
   ///
-  /// In es, this message translates to:
-  /// **'No se pudo cargar tu información.'**
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your information.'**
   String get profileError;
-
-  /// No description provided for @logs.
-  ///
-  /// In es, this message translates to:
-  /// **'Logs'**
-  String get logs;
 }
 
 class _AppLocalizationsDelegate

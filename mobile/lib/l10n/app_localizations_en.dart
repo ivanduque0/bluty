@@ -92,7 +92,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileError => 'Couldn\'t load your information.';
-
-  @override
-  String get logs => 'Logs';
 }
