@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Clock } from '../../../shared/application/ports/clock.js';
-import { InvalidRefreshTokenError } from '../../domain/cms-auth-errors.js';
+import {
+  InvalidRefreshTokenError,
+  RefreshTokenJustRotatedError,
+} from '../../domain/cms-auth-errors.js';
 import {
   parseRefreshToken,
   refreshSecretMatches,
@@ -15,8 +18,9 @@ import { SessionIssuer, type CmsSessionTokens } from '../session-issuer.js';
 /**
  * Rotates a refresh token: the presented one is revoked and a new session is issued.
  * Presenting a token that was already rotated means it was copied (likely stolen), so
- * every session of that user is revoked. A token ended otherwise (logout, password
- * change) is just refused.
+ * every session of that user is revoked, unless it was rotated seconds ago: then two
+ * requests of the same browser raced to renew, and the loser is told so without ending
+ * anything. A token ended otherwise (logout, password change) is just refused.
  */
 @Injectable()
 export class RefreshSessionUseCase {
@@ -39,6 +43,7 @@ export class RefreshSessionUseCase {
 
     const now = this.clock.now();
     const status = refreshTokenStatus(stored, now);
+    if (status === 'just_rotated') throw new RefreshTokenJustRotatedError();
     if (status === 'reused') {
       await this.refreshTokens.revokeAllForUser(stored.cmsUserId, now);
       throw new InvalidRefreshTokenError();
@@ -58,7 +63,7 @@ export class RefreshSessionUseCase {
         now,
         replacementId,
       );
-      if (!rotated) throw new InvalidRefreshTokenError();
+      if (!rotated) throw new RefreshTokenJustRotatedError();
 
       return this.sessions.start(account, refreshTokens, replacementId);
     });

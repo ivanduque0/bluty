@@ -9,6 +9,18 @@ export class InvalidCredentialsError extends DomainError {
   }
 }
 
+/**
+ * Another request of the same client renewed this session a moment ago (a race). Nothing
+ * was revoked: the client should use the tokens that request received.
+ */
+export class RefreshTokenJustRotatedError extends DomainError {
+  readonly code = 'REFRESH_TOKEN_JUST_ROTATED';
+
+  constructor() {
+    super('This refresh token was renewed by another request a moment ago');
+  }
+}
+
 export class InvalidRefreshTokenError extends DomainError {
   readonly code = 'INVALID_REFRESH_TOKEN';
 

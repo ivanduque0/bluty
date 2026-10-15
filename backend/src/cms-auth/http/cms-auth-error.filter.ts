@@ -8,6 +8,7 @@ import {
   CmsAccountNotFoundError,
   InvalidCredentialsError,
   InvalidRefreshTokenError,
+  RefreshTokenJustRotatedError,
 } from '../domain/cms-auth-errors.js';
 
 @Catch(DomainError)
@@ -15,6 +16,7 @@ export class CmsAuthErrorFilter extends DomainErrorFilter {
   protected readonly statuses = new Map<DomainErrorType, HttpStatus>([
     [InvalidCredentialsError, HttpStatus.UNAUTHORIZED],
     [InvalidRefreshTokenError, HttpStatus.UNAUTHORIZED],
+    [RefreshTokenJustRotatedError, HttpStatus.UNAUTHORIZED],
     [CmsAccountNotFoundError, HttpStatus.NOT_FOUND],
   ]);
 }

@@ -50,6 +50,8 @@ export class RefreshAppSessionUseCase {
 
     const now = this.clock.now();
     const status = refreshTokenStatus(stored, now);
+    // A race between two renewals: refused, but the session that won is kept.
+    if (status === 'just_rotated') throw new InvalidAppRefreshTokenError();
     if (status === 'reused') {
       await this.refreshTokens.revokeAllForDevice(stored.userDeviceId, now);
       throw new InvalidAppRefreshTokenError();

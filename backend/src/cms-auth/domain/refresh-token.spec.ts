@@ -1,4 +1,5 @@
 import {
+  REFRESH_REUSE_GRACE_MS,
   formatRefreshToken,
   generateRefreshSecret,
   hashRefreshSecret,
@@ -82,12 +83,33 @@ describe('refreshTokenStatus', () => {
     );
   });
 
+  it('was just rotated within seconds of its rotation: a race, not a copy', () => {
+    const rotated = { ...token, replacedById: 'newer-token' };
+    const at = (ms: number) => new Date(now.getTime() - ms);
+
+    expect(refreshTokenStatus({ ...rotated, revokedAt: now }, now)).toBe(
+      'just_rotated',
+    );
+    expect(
+      refreshTokenStatus(
+        { ...rotated, revokedAt: at(REFRESH_REUSE_GRACE_MS - 1) },
+        now,
+      ),
+    ).toBe('just_rotated');
+    expect(
+      refreshTokenStatus(
+        { ...rotated, revokedAt: at(REFRESH_REUSE_GRACE_MS) },
+        now,
+      ),
+    ).toBe('reused');
+  });
+
   it('is reused when it was already rotated, even if also expired', () => {
     expect(
       refreshTokenStatus(
         {
           ...token,
-          revokedAt: now,
+          revokedAt: new Date(now.getTime() - REFRESH_REUSE_GRACE_MS),
           replacedById: 'newer-token',
           expiresAt: new Date(0),
         },

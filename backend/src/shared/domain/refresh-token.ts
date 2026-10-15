@@ -49,11 +49,22 @@ export function refreshSecretMatches(
   );
 }
 
-export type RefreshTokenStatus = 'active' | 'reused' | 'revoked' | 'expired';
+export type RefreshTokenStatus =
+  'active' | 'just_rotated' | 'reused' | 'revoked' | 'expired';
 
 /**
- * - `reused`: it was rotated (replaced by a newer token) and is presented again, so it was
- *   copied, likely stolen: the caller revokes every session.
+ * How long after its rotation a token presented again counts as a race between two
+ * requests of the same client (e.g. a page and a prefetch both renewing an expired access
+ * token), not as a copy.
+ */
+export const REFRESH_REUSE_GRACE_MS = 10_000;
+
+/**
+ * - `just_rotated`: rotated less than REFRESH_REUSE_GRACE_MS ago and presented again: two
+ *   requests raced to renew. Refused, but nothing is revoked: the request that won holds
+ *   the new token.
+ * - `reused`: rotated earlier and presented again, so it was copied, likely stolen: the
+ *   caller revokes every session.
  * - `revoked`: ended without a replacement (logout, password change, account deletion,
  *   device release). Presenting it again is normal, e.g. another browser still holding it,
  *   and must not end the sessions started since.
@@ -66,7 +77,12 @@ export function refreshTokenStatus(
   },
   now: Date,
 ): RefreshTokenStatus {
-  if (token.revokedAt) return token.replacedById ? 'reused' : 'revoked';
+  if (token.revokedAt) {
+    if (!token.replacedById) return 'revoked';
+    return now.getTime() - token.revokedAt.getTime() < REFRESH_REUSE_GRACE_MS
+      ? 'just_rotated'
+      : 'reused';
+  }
   if (token.expiresAt <= now) return 'expired';
   return 'active';
 }

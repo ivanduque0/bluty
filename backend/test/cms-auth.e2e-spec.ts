@@ -229,6 +229,11 @@ describe('CMS authentication (e2e)', () => {
           .send({ refreshToken: first.refreshToken })
           .expect(200)
       ).body as { refreshToken: string };
+      // Long enough ago not to be a race between two requests of the same browser.
+      await ctx.prisma.cmsRefreshToken.update({
+        where: { id: first.refreshToken.split('.')[0] },
+        data: { revokedAt: new Date(Date.now() - 60_000) },
+      });
 
       // An attacker replays the old token...
       await http()
@@ -241,6 +246,27 @@ describe('CMS authentication (e2e)', () => {
         .post('/cms/auth/refresh')
         .send({ refreshToken: second.refreshToken })
         .expect(401);
+    });
+
+    it('lets one of two simultaneous renewals win, ending no session', async () => {
+      const admin = await seedCmsUser(ctx, 'super_admin');
+      const first = await loginAs(ctx, admin);
+      const renew = (refreshToken: string) =>
+        http().post('/cms/auth/refresh').send({ refreshToken });
+
+      const [a, b] = await Promise.all([
+        renew(first.refreshToken),
+        renew(first.refreshToken),
+      ]);
+      // And a late retry of the same request, still seconds after the rotation.
+      const late = await renew(first.refreshToken).expect(401);
+
+      const winner = [a, b].find((r) => r.status === 200);
+      const loser = [a, b].find((r) => r.status === 401);
+      expect(winner).toBeDefined();
+      expect(loser?.body.code).toBe('REFRESH_TOKEN_JUST_ROTATED');
+      expect(late.body.code).toBe('REFRESH_TOKEN_JUST_ROTATED');
+      await renew(winner!.body.refreshToken).expect(200);
     });
 
     it('rejects malformed and unknown tokens', async () => {

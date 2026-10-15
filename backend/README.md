@@ -107,7 +107,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | `POST` | `/cms/auth/login` | — | Email + password → access token (JWT) + refresh token. Rate-limited |
-| `POST` | `/cms/auth/refresh` | — | Rotates the refresh token. Reusing a rotated token revokes all sessions; one ended otherwise (logout, password change) is just refused. Rate-limited |
+| `POST` | `/cms/auth/refresh` | — | Rotates the refresh token. Reusing a rotated token revokes all sessions, unless it was rotated less than 10 s ago (a race between two requests): then 401 `REFRESH_TOKEN_JUST_ROTATED` and nothing is revoked. One ended otherwise (logout, password change) is just refused. Rate-limited |
 | `POST` | `/cms/auth/logout` | — | Revokes a refresh token |
 | `GET` | `/cms/auth/me` | CMS | Current CMS user |
 | `GET` | `/cms/users` | CMS | List CMS users |

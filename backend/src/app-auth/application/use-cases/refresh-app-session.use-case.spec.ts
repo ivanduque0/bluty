@@ -10,6 +10,7 @@ import {
   REFRESH_TOKEN_TTL_DAYS,
   type AppAuthTestKit,
 } from '../testing/in-memory-app-auth.js';
+import { REFRESH_REUSE_GRACE_MS } from '../../../shared/domain/refresh-token.js';
 import { AppLoginUseCase } from './app-login.use-case.js';
 import { AppLogoutUseCase } from './app-logout.use-case.js';
 import { RefreshAppSessionUseCase } from './refresh-app-session.use-case.js';
@@ -78,6 +79,7 @@ describe('app sessions', () => {
 
     it('ends every session of the device when a rotated token is reused', async () => {
       const next = await refresh.execute(refreshToken, DEVICE);
+      kit.clock.advanceBy(REFRESH_REUSE_GRACE_MS);
 
       await expect(
         refresh.execute(refreshToken, DEVICE),
@@ -85,6 +87,18 @@ describe('app sessions', () => {
       await expect(
         refresh.execute(next.refreshToken, DEVICE),
       ).rejects.toBeInstanceOf(InvalidAppRefreshTokenError);
+    });
+
+    it('refuses a token rotated seconds ago without ending the session (a race)', async () => {
+      const next = await refresh.execute(refreshToken, DEVICE);
+      kit.clock.advanceBy(REFRESH_REUSE_GRACE_MS - 1);
+
+      await expect(
+        refresh.execute(refreshToken, DEVICE),
+      ).rejects.toBeInstanceOf(InvalidAppRefreshTokenError);
+      await expect(
+        refresh.execute(next.refreshToken, DEVICE),
+      ).resolves.toBeDefined();
     });
 
     it('requires the identifier of the bound device', async () => {

@@ -1,4 +1,8 @@
-import { InvalidRefreshTokenError } from '../../domain/cms-auth-errors.js';
+import {
+  InvalidRefreshTokenError,
+  RefreshTokenJustRotatedError,
+} from '../../domain/cms-auth-errors.js';
+import { REFRESH_REUSE_GRACE_MS } from '../../domain/refresh-token.js';
 import type { CmsAccount } from '../ports/cms-account.repository.js';
 import {
   createCmsAuthTestKit,
@@ -47,6 +51,7 @@ describe('RefreshSessionUseCase', () => {
     const first = await startSession();
     const otherDevice = await startSession();
     const second = await refresh.execute(first);
+    kit.clock.advanceBy(REFRESH_REUSE_GRACE_MS);
 
     await expect(refresh.execute(first)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
@@ -59,6 +64,21 @@ describe('RefreshSessionUseCase', () => {
     await expect(refresh.execute(otherDevice)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
+  });
+
+  it('takes a token rotated seconds ago for a race between two requests, ending nothing', async () => {
+    const first = await startSession();
+    const otherDevice = await startSession();
+    const winner = await refresh.execute(first);
+    kit.clock.advanceBy(REFRESH_REUSE_GRACE_MS - 1);
+
+    await expect(refresh.execute(first)).rejects.toBeInstanceOf(
+      RefreshTokenJustRotatedError,
+    );
+
+    // The request that won keeps the session, and nothing else was touched.
+    await expect(refresh.execute(winner.refreshToken)).resolves.toBeDefined();
+    await expect(refresh.execute(otherDevice)).resolves.toBeDefined();
   });
 
   it('refuses a token ended without replacement, keeping the sessions started since', async () => {

@@ -159,9 +159,19 @@ describe('App auth (e2e)', () => {
     ).body as AppTokens;
     await bearer(http().get('/app/me'), second.accessToken).expect(200);
 
-    // Reusing the rotated token revokes the new one too.
+    // Seconds later it's a race between two renewals: refused, nothing revoked.
     await refresh(first.refreshToken, 'android-id-maria').expect(401);
-    await refresh(second.refreshToken, 'android-id-maria').expect(401);
+    const third = (
+      await refresh(second.refreshToken, 'android-id-maria').expect(200)
+    ).body as AppTokens;
+
+    // Later, reusing the rotated token means it was copied: the new one is revoked too.
+    await ctx.prisma.appRefreshToken.update({
+      where: { id: first.refreshToken.split('.')[0] },
+      data: { revokedAt: new Date(Date.now() - 60_000) },
+    });
+    await refresh(first.refreshToken, 'android-id-maria').expect(401);
+    await refresh(third.refreshToken, 'android-id-maria').expect(401);
   });
 
   it('lets suspended members in, and keeps out removed ones and unknown numbers', async () => {
