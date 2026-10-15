@@ -4,9 +4,14 @@ import { dayRange, isDay } from '@/lib/zoned-date';
 export const RESULTS = ['granted', 'denied', 'failed'] as const;
 export type AccessResult = (typeof RESULTS)[number];
 
+export const DIRECTIONS = ['entry', 'exit'] as const;
+export type AccessDirection = (typeof DIRECTIONS)[number];
+
 /** What the access log is narrowed to. Lives in the URL, so it can be shared or reloaded. */
 export interface EventFilters {
   result?: AccessResult;
+  /** Whether the person was coming in or going out, as chosen in the app. */
+  direction?: AccessDirection;
   gateId?: string;
   unitId?: string;
   /** Whole days in the contract's time zone, "YYYY-MM-DD", both inclusive. */
@@ -19,6 +24,7 @@ export interface EventFilters {
 /** The URL's names for each filter. */
 export const PARAMS = {
   result: 'result',
+  direction: 'direction',
   gateId: 'gate',
   unitId: 'unit',
   fromDay: 'from',
@@ -47,12 +53,16 @@ export function parseFilters(
     return value && uuid.safeParse(value).success ? value : undefined;
   };
   const result = get(PARAMS.result);
+  const direction = get(PARAMS.direction);
   const fromDay = get(PARAMS.fromDay);
   const toDay = get(PARAMS.toDay);
   const search = get(PARAMS.search)?.trim();
   return {
     result: RESULTS.includes(result as AccessResult)
       ? (result as AccessResult)
+      : undefined,
+    direction: DIRECTIONS.includes(direction as AccessDirection)
+      ? (direction as AccessDirection)
       : undefined,
     gateId: id(PARAMS.gateId),
     unitId: id(PARAMS.unitId),
@@ -74,6 +84,7 @@ export function toApiQuery(
   const { from, to } = dayRange(timeZone, filters.fromDay, filters.toDay);
   return {
     result: filters.result,
+    direction: filters.direction,
     gateId: filters.gateId,
     unitId: filters.unitId,
     from,

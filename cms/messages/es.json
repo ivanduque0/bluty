@@ -721,10 +721,15 @@
     "person": "Persona",
     "gate": "Puerta",
     "channel": "Vía",
+    "direction": "Sentido",
     "result": "Resultado",
     "channels": {
       "ble": "Bluetooth",
       "remote": "Remota"
+    },
+    "directions": {
+      "entry": "Entrada",
+      "exit": "Salida"
     },
     "results": {
       "granted": "Permitido",
@@ -763,6 +768,12 @@
         "granted": "Permitidos",
         "denied": "Negados",
         "failed": "Fallidos"
+      },
+      "direction": "Sentido",
+      "directions": {
+        "all": "Todos",
+        "entry": "Entradas",
+        "exit": "Salidas"
       },
       "gate": "Puerta",
       "allGates": "Todas las puertas",

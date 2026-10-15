@@ -61,6 +61,7 @@ test("shows a building's access log and narrows it by person", async ({
     {
       gateId: b.gateId,
       membershipId: b.membershipId,
+      direction: 'exit',
       result: 'denied',
       reason: 'outside_schedule',
       snapshot,
@@ -70,6 +71,7 @@ test("shows a building's access log and narrows it by person", async ({
   await page.goto(`/events?contract=${b.contractId}`);
   await expect(page.getByText('2 accesos')).toBeVisible();
   await expect(page.getByText('Fuera de su horario')).toBeVisible();
+  await expect(page.getByText('Salida', { exact: true })).toBeVisible();
 
   await page.getByRole('radio', { name: 'Negados' }).click();
   await expect(page.getByText('1 acceso')).toBeVisible();

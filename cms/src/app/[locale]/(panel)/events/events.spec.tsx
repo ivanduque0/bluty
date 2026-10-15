@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import { loadMoreEvents, type EventPage } from './actions';
@@ -81,6 +87,30 @@ describe('EventsTable', () => {
     expect(screen.getByText('brand_new_reason')).toBeInTheDocument();
   });
 
+  it('shows whether each access was an entry or an exit, and a dash when unknown', () => {
+    renderWithIntl(
+      <EventsTable
+        contract={contract}
+        filters={{}}
+        firstPage={{
+          items: [
+            event('e1', { direction: 'entry' }),
+            event('e2', { direction: 'exit' }),
+            event('e3', { direction: null }),
+          ],
+          nextCursor: null,
+        }}
+      />,
+    );
+
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(screen.getByRole('columnheader', { name: 'Sentido' })).toBeVisible();
+    expect(within(rows[0]).getByText('Entrada')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Salida')).toBeInTheDocument();
+    expect(within(rows[2]).getByText('—')).toBeInTheDocument();
+    expect(within(rows[2]).queryByText(/Entrada|Salida/)).toBeNull();
+  });
+
   it('loads the next page with the same filters and appends it', async () => {
     vi.mocked(loadMoreEvents).mockResolvedValue({
       page: {
@@ -136,6 +166,53 @@ describe('EventsFilters', () => {
     expect(replace).toHaveBeenCalledWith({
       pathname: '/events',
       query: { contract: 'c1', result: 'denied', from: '2026-10-01' },
+    });
+  });
+
+  const directionGroup = () =>
+    screen.getByRole('radiogroup', { name: 'Sentido' });
+
+  it('filters by direction', () => {
+    renderWithIntl(
+      <EventsFilters
+        contractId="c1"
+        filters={{ result: 'denied' }}
+        gates={[]}
+        units={[]}
+      />,
+    );
+
+    fireEvent.click(
+      within(directionGroup()).getByRole('radio', { name: 'Salidas' }),
+    );
+
+    expect(replace).toHaveBeenCalledWith({
+      pathname: '/events',
+      query: { contract: 'c1', result: 'denied', direction: 'exit' },
+    });
+  });
+
+  it('marks the chosen direction, and goes back to all of them', () => {
+    renderWithIntl(
+      <EventsFilters
+        contractId="c1"
+        filters={{ result: 'denied', direction: 'exit' }}
+        gates={[]}
+        units={[]}
+      />,
+    );
+
+    expect(
+      within(directionGroup()).getByRole('radio', { name: 'Salidas' }),
+    ).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(
+      within(directionGroup()).getByRole('radio', { name: 'Todos' }),
+    );
+
+    expect(replace).toHaveBeenCalledWith({
+      pathname: '/events',
+      query: { contract: 'c1', result: 'denied' },
     });
   });
 

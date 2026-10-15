@@ -9,12 +9,14 @@ describe('parseFilters', () => {
       parseFilters({
         contract: 'ignored here',
         result: 'denied',
+        direction: 'exit',
         gate,
         from: '2026-10-01',
         to: '2026-10-31',
       }),
     ).toEqual({
       result: 'denied',
+      direction: 'exit',
       gateId: gate,
       unitId: undefined,
       fromDay: '2026-10-01',
@@ -31,6 +33,7 @@ describe('parseFilters', () => {
   it('drops malformed values instead of failing', () => {
     const filters = parseFilters({
       result: 'maybe',
+      direction: 'sideways',
       gate: 'not-a-uuid',
       unit: ['two', 'values'],
       from: '2026-02-30',
@@ -46,6 +49,7 @@ describe('toApiQuery', () => {
       toApiQuery(
         {
           result: 'granted',
+          direction: 'entry',
           fromDay: '2026-10-11',
           toDay: '2026-10-11',
           search: 'maría',
@@ -55,6 +59,7 @@ describe('toApiQuery', () => {
       ),
     ).toEqual({
       result: 'granted',
+      direction: 'entry',
       gateId: undefined,
       unitId: undefined,
       from: '2026-10-11T04:00:00.000Z',

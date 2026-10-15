@@ -11,6 +11,7 @@ import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
+  DIRECTIONS,
   hasFilters,
   PARAMS,
   RESULTS,
@@ -80,32 +81,20 @@ export function EventsFilters({
             />
           </div>
         </div>
-        <div className="space-y-1.5">
-          <Label>{t('result')}</Label>
-          <div
-            role="radiogroup"
-            aria-label={t('result')}
-            className="bg-muted inline-flex rounded-lg p-0.5"
-          >
-            {[undefined, ...RESULTS].map((result) => (
-              <button
-                key={result ?? 'all'}
-                type="button"
-                role="radio"
-                aria-checked={filters.result === result}
-                onClick={() => set('result', result ?? '')}
-                className={cn(
-                  'rounded-md px-3 py-1 text-sm transition-colors',
-                  filters.result === result
-                    ? 'bg-background shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {t(`results.${result ?? 'all'}`)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Segmented
+          label={t('result')}
+          options={RESULTS}
+          value={filters.result}
+          onChange={(result) => set('result', result ?? '')}
+          optionLabel={(result) => t(`results.${result ?? 'all'}`)}
+        />
+        <Segmented
+          label={t('direction')}
+          options={DIRECTIONS}
+          value={filters.direction}
+          onChange={(direction) => set('direction', direction ?? '')}
+          optionLabel={(direction) => t(`directions.${direction ?? 'all'}`)}
+        />
         <div className="w-48 space-y-1.5">
           <Label htmlFor="events-gate">{t('gate')}</Label>
           <SearchableSelect
@@ -167,6 +156,50 @@ export function EventsFilters({
         {pending && (
           <Loader2Icon className="text-muted-foreground mb-2 size-4 animate-spin" />
         )}
+      </div>
+    </div>
+  );
+}
+
+/** One choice out of a few, plus "all" (undefined), as a row of radio buttons. */
+function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  optionLabel,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T | undefined;
+  onChange: (value: T | undefined) => void;
+  optionLabel: (value: T | undefined) => string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="bg-muted inline-flex rounded-lg p-0.5"
+      >
+        {[undefined, ...options].map((option) => (
+          <button
+            key={option ?? 'all'}
+            type="button"
+            role="radio"
+            aria-checked={value === option}
+            onClick={() => onChange(option)}
+            className={cn(
+              'rounded-md px-3 py-1 text-sm transition-colors',
+              value === option
+                ? 'bg-background shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {optionLabel(option)}
+          </button>
+        ))}
       </div>
     </div>
   );

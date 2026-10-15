@@ -721,10 +721,15 @@
     "person": "Person",
     "gate": "Gate",
     "channel": "Channel",
+    "direction": "Direction",
     "result": "Result",
     "channels": {
       "ble": "Bluetooth",
       "remote": "Remote"
+    },
+    "directions": {
+      "entry": "Entry",
+      "exit": "Exit"
     },
     "results": {
       "granted": "Granted",
@@ -763,6 +768,12 @@
         "granted": "Granted",
         "denied": "Denied",
         "failed": "Failed"
+      },
+      "direction": "Direction",
+      "directions": {
+        "all": "All",
+        "entry": "Entries",
+        "exit": "Exits"
       },
       "gate": "Gate",
       "allGates": "All gates",

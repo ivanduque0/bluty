@@ -8,7 +8,7 @@ Web administration panel for Bluty: buildings, units, gates, members, schedules,
 | ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Contracts  | `/contracts` | Buildings: details, member limits per unit, gates and contract-level restrictions                                                                                |
 | Units      | `/units`     | A contract's units; each unit's page has its members (add by phone, role, weekly schedule, suspend, remove, restrictions, app phone) and unit-level restrictions |
-| Access log | `/events`    | Every opening attempt of a contract, filtered by result, gate, unit, dates and person (name or phone)                                                            |
+| Access log | `/events`    | Every opening attempt of a contract, filtered by result, direction (entry or exit), gate, unit, dates and person (name or phone)                                 |
 | App users  | `/app-users` | People who use the app, one row per membership, by name or phone and by contract; lists nothing until one of them is given                                       |
 | Devices    | `/devices`   | Controllers, actuators, their links, and one-time secrets and keys. **Super admins only**                                                                        |
 | CMS users  | `/cms-users` | Admin accounts. Everyone sees them; super admins create, delete and set passwords                                                                                |

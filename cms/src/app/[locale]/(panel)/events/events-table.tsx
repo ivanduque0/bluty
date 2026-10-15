@@ -5,6 +5,8 @@ import {
   GlobeIcon,
   HistoryIcon,
   Loader2Icon,
+  LogInIcon,
+  LogOutIcon,
 } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
@@ -30,6 +32,8 @@ const RESULT_DOT: Record<AccessEvent['result'], string> = {
   denied: 'bg-warning',
   failed: 'bg-muted-foreground',
 };
+
+const DIRECTION_ICON = { entry: LogInIcon, exit: LogOutIcon } as const;
 
 /**
  * The access log, newest first, with "Load more" following the API's cursor. Times are
@@ -82,6 +86,7 @@ export function EventsTable({
               <TableHead>{t('person')}</TableHead>
               <TableHead>{t('gate')}</TableHead>
               <TableHead>{t('channel')}</TableHead>
+              <TableHead>{t('direction')}</TableHead>
               <TableHead className="pr-4">{t('result')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -121,6 +126,7 @@ function EventRow({
   const t = useTranslations('events');
   const format = useFormatter();
   const ChannelIcon = event.channel === 'ble' ? BluetoothIcon : GlobeIcon;
+  const DirectionIcon = event.direction && DIRECTION_ICON[event.direction];
 
   return (
     <TableRow>
@@ -143,6 +149,17 @@ function EventRow({
           <ChannelIcon className="size-3.5" />
           {t(`channels.${event.channel}`)}
         </span>
+      </TableCell>
+      <TableCell>
+        {/* Older events were logged before the app asked for it. */}
+        {event.direction && DirectionIcon ? (
+          <span className="inline-flex items-center gap-1.5 text-sm">
+            <DirectionIcon className="text-muted-foreground size-3.5" />
+            {t(`directions.${event.direction}`)}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
       </TableCell>
       <TableCell className="pr-4">
         <Badge variant="outline">
