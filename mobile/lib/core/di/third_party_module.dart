@@ -40,7 +40,7 @@ abstract class ThirdPartyModule {
       ),
     );
     dio.interceptors.add(auth);
-    if (config.isDev) {
+    if (config.hasDebugTools) {
       dio.interceptors.add(
         TalkerDioLogger(
           talker: talker,

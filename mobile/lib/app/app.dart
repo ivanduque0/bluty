@@ -1,10 +1,15 @@
+import 'dart:async';
+
+import 'package:bluty/app/debug_logs_button.dart';
 import 'package:bluty/app/router.dart';
+import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:talker_flutter/talker_flutter.dart';
 
 class BlutyApp extends StatefulWidget {
   const BlutyApp({super.key});
@@ -33,6 +38,14 @@ class _BlutyAppState extends State<BlutyApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
+      builder: (context, child) => DebugLogsOverlay(
+        enabled: getIt<AppConfig>().hasDebugTools,
+        onOpen: () {
+          final talker = getIt<Talker>();
+          unawaited(_router.push(LogsRoute(talker).location, extra: talker));
+        },
+        child: child!,
+      ),
     ),
   );
 

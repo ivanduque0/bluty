@@ -25,7 +25,8 @@ class LoginRoute extends GoRouteData with $LoginRoute {
   Widget build(BuildContext context, GoRouterState state) => const LoginPage();
 }
 
-/// The in-app log viewer, to debug in the field. Only reachable in dev builds.
+/// The in-app log viewer, to debug in the field. Only reachable in builds with
+/// debugging tools (dev and staging).
 @TypedGoRoute<LogsRoute>(path: '/logs')
 class LogsRoute extends GoRouteData with $LogsRoute {
   const LogsRoute(this.$extra);

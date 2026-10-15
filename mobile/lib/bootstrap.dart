@@ -14,7 +14,7 @@ Future<void> bootstrap() async {
   configureDependencies();
 
   final talker = getIt<Talker>();
-  if (getIt<AppConfig>().isDev) {
+  if (getIt<AppConfig>().hasDebugTools) {
     // Events and states only: their contents could hold personal data.
     Bloc.observer = TalkerBlocObserver(
       talker: talker,

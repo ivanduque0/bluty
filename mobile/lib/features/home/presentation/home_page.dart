@@ -2,15 +2,12 @@ import 'dart:async';
 
 import 'package:bluty/api/generated/models/app_membership_dto.dart';
 import 'package:bluty/api/generated/models/app_membership_dto_role.dart';
-import 'package:bluty/app/router.dart';
-import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:talker_flutter/talker_flutter.dart';
 
 /// Who is logged in and their units. Stage 2 adds the gates and opening them.
 class HomePage extends StatelessWidget {
@@ -33,18 +30,10 @@ class _HomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDev = getIt<AppConfig>().isDev;
-
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appName),
         actions: [
-          if (isDev)
-            IconButton(
-              tooltip: l10n.logs,
-              icon: const Icon(Icons.bug_report_outlined),
-              onPressed: () => LogsRoute(getIt<Talker>()).push<void>(context),
-            ),
           IconButton(
             tooltip: l10n.logout,
             icon: const Icon(Icons.logout),

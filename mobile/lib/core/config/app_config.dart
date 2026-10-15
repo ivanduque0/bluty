@@ -24,7 +24,9 @@ class AppConfig {
   /// Base URL of the Bluty API, without a trailing slash.
   final String apiUrl;
 
-  bool get isDev => flavor == Flavor.dev;
+  /// Log viewer and verbose logs: dev and staging (field tests with an ESP32),
+  /// never prod.
+  bool get hasDebugTools => flavor != Flavor.prod;
 
   /// The API on your machine: the Android emulator reaches it at 10.0.2.2, the
   /// iOS simulator at localhost. A physical phone needs the machine's IP in
