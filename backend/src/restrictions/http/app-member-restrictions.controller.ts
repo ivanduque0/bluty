@@ -81,7 +81,11 @@ export class AppMemberRestrictionsController {
     @Param('unitId', uuid()) unitId: string,
     @Param('membershipId', uuid()) membershipId: string,
   ): Promise<RestrictionsAtLevelDto> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     return RestrictionsAtLevelDto.from(
       await this.listRestrictions.execute(
         { contractId, unitId, membershipId },
@@ -100,7 +104,11 @@ export class AppMemberRestrictionsController {
     @Param('membershipId', uuid()) membershipId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     await this.restrictGate.execute(
       actor,
       path(contractId, unitId, membershipId),
@@ -118,7 +126,11 @@ export class AppMemberRestrictionsController {
     @Param('membershipId', uuid()) membershipId: string,
     @Param('gateId', uuid()) gateId: string,
   ): Promise<void> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     await this.liftGateRestriction.execute(
       actor,
       path(contractId, unitId, membershipId),
@@ -137,7 +149,11 @@ export class AppMemberRestrictionsController {
     @Param('membershipId', uuid()) membershipId: string,
     @Param('service', new ParseEnumPipe(SERVICE_ENUM)) service: Service,
   ): Promise<void> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     await this.restrictService.execute(
       actor,
       path(contractId, unitId, membershipId),
@@ -156,7 +172,11 @@ export class AppMemberRestrictionsController {
     @Param('membershipId', uuid()) membershipId: string,
     @Param('service', new ParseEnumPipe(SERVICE_ENUM)) service: Service,
   ): Promise<void> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     await this.liftServiceRestriction.execute(
       actor,
       path(contractId, unitId, membershipId),

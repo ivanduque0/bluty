@@ -93,7 +93,7 @@ export class AppMembersController {
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
   ): Promise<MemberResponseDto[]> {
-    await this.actingPrimary.execute(principal.userId, unitId);
+    await this.actingPrimary.execute(principal.userId, contractId, unitId);
     return (await this.listMembers.execute(contractId, unitId)).map(
       MemberResponseDto.from,
     );
@@ -118,7 +118,11 @@ export class AppMembersController {
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Query() query: PhoneLookupQueryDto,
   ): Promise<PhoneLookupResponseDto> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     return PhoneLookupResponseDto.partial(
       await this.lookupPhone.execute(actor, contractId, unitId, query.phone),
     );
@@ -141,7 +145,11 @@ export class AppMembersController {
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Body() body: AddMemberDto,
   ): Promise<MemberResponseDto> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     return MemberResponseDto.from(
       await this.addMember.execute(actor, contractId, unitId, body),
     );
@@ -160,7 +168,11 @@ export class AppMembersController {
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
     @Body() body: UpdateMemberDto,
   ): Promise<MemberResponseDto> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     return MemberResponseDto.from(
       await this.updateMember.execute(
         actor,
@@ -185,7 +197,11 @@ export class AppMembersController {
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ): Promise<MemberResponseDto> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     return MemberResponseDto.from(
       await this.suspendMember.execute(actor, contractId, unitId, membershipId),
     );
@@ -204,7 +220,11 @@ export class AppMembersController {
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ): Promise<MemberResponseDto> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     return MemberResponseDto.from(
       await this.reactivateMember.execute(
         actor,
@@ -224,7 +244,11 @@ export class AppMembersController {
     @Param('unitId', new ParseUUIDPipe()) unitId: string,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ): Promise<void> {
-    const actor = await this.actingPrimary.execute(principal.userId, unitId);
+    const actor = await this.actingPrimary.execute(
+      principal.userId,
+      contractId,
+      unitId,
+    );
     await this.removeMember.execute(actor, contractId, unitId, membershipId);
   }
 }

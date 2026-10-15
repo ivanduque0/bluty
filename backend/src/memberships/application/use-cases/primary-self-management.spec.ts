@@ -39,6 +39,8 @@ describe('self-management by primary members', () => {
     role: 'employee',
     ...overrides,
   });
+  const resolver = () =>
+    new ResolveActingPrimaryUseCase(kit.memberships, kit.contracts, kit.units);
   const addAs = (actor: Actor, command: AddMemberCommand) =>
     add.execute(actor, kit.contract.id, kit.unit.id, command);
 
@@ -49,8 +51,9 @@ describe('self-management by primary members', () => {
       admin,
       person({ fullName: 'Ana Ruiz', role: 'primary' }),
     );
-    asOwner = await new ResolveActingPrimaryUseCase(kit.memberships).execute(
+    asOwner = await resolver().execute(
       owner.userId,
+      kit.contract.id,
       kit.unit.id,
     );
   });
@@ -74,13 +77,13 @@ describe('self-management by primary members', () => {
   describe('who can act', () => {
     it('rejects secondary members, suspended primaries and other units', async () => {
       const secondary = await addAs(admin, person({ role: 'secondary' }));
-      const resolve = new ResolveActingPrimaryUseCase(kit.memberships);
+      const resolve = resolver();
 
       await expect(
-        resolve.execute(secondary.userId, kit.unit.id),
+        resolve.execute(secondary.userId, kit.contract.id, kit.unit.id),
       ).rejects.toBeInstanceOf(NotPrimaryOfUnitError);
       await expect(
-        resolve.execute(owner.userId, 'another-unit'),
+        resolve.execute(owner.userId, kit.contract.id, 'another-unit'),
       ).rejects.toBeInstanceOf(NotPrimaryOfUnitError);
 
       await new SuspendMemberUseCase(kit.unitOfWork, kit.clock).execute(
@@ -90,7 +93,28 @@ describe('self-management by primary members', () => {
         owner.id,
       );
       await expect(
-        resolve.execute(owner.userId, kit.unit.id),
+        resolve.execute(owner.userId, kit.contract.id, kit.unit.id),
+      ).rejects.toBeInstanceOf(NotPrimaryOfUnitError);
+    });
+
+    it('rejects a unit of another contract, a deleted unit and a deleted contract', async () => {
+      const resolve = resolver();
+
+      await expect(
+        resolve.execute(owner.userId, 'another-contract', kit.unit.id),
+      ).rejects.toBeInstanceOf(NotPrimaryOfUnitError);
+
+      await kit.units.softDelete(kit.unit.id, kit.clock.now());
+      await expect(
+        resolve.execute(owner.userId, kit.contract.id, kit.unit.id),
+      ).rejects.toBeInstanceOf(NotPrimaryOfUnitError);
+    });
+
+    it('rejects the primaries of a deleted contract', async () => {
+      await kit.contracts.softDelete(kit.contract.id, kit.clock.now());
+
+      await expect(
+        resolver().execute(owner.userId, kit.contract.id, kit.unit.id),
       ).rejects.toBeInstanceOf(NotPrimaryOfUnitError);
     });
 
