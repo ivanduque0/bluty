@@ -1,5 +1,6 @@
 'use server';
 
+import { routing } from '@/i18n/routing';
 import { cookies } from 'next/headers';
 import { actionApi, endSession } from '@/lib/api/action-api';
 import { newPasswordProblem, type NewPasswordProblem } from '@/lib/password';
@@ -23,7 +24,7 @@ export async function changeOwnPassword(
   _previous: ChangePasswordState,
   form: FormData,
 ): Promise<ChangePasswordState> {
-  const locale = String(form.get('locale') ?? 'es');
+  const locale = String(form.get('locale') ?? routing.defaultLocale);
   const currentPassword = String(form.get('currentPassword') ?? '');
   const newPassword = String(form.get('newPassword') ?? '');
   const problem = newPasswordProblem(

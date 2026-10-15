@@ -1,5 +1,6 @@
 'use server';
 
+import { routing } from '@/i18n/routing';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -60,7 +61,7 @@ export async function login(
   }
 
   writeSession(await cookies(), (await response.json()) as SessionTokens);
-  const prefix = locale && locale !== 'es' ? `/${locale}` : '';
+  const prefix = locale && locale !== routing.defaultLocale ? `/${locale}` : '';
   redirect(`${prefix}${next ?? '/'}`);
 }
 
@@ -78,5 +79,9 @@ export async function logout(form: FormData): Promise<void> {
   }
   clearSession(store);
   const locale = form.get('locale');
-  redirect(locale && locale !== 'es' ? `/${String(locale)}/login` : '/login');
+  redirect(
+    locale && locale !== routing.defaultLocale
+      ? `/${String(locale)}/login`
+      : '/login',
+  );
 }

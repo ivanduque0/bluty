@@ -1,5 +1,6 @@
 'use server';
 
+import { routing } from '@/i18n/routing';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { actionApi, endSession } from '@/lib/api/action-api';
@@ -77,7 +78,7 @@ export async function addMember(
   _previous: AddMemberState,
   form: FormData,
 ): Promise<AddMemberState> {
-  const locale = String(form.get('locale') ?? 'es');
+  const locale = String(form.get('locale') ?? routing.defaultLocale);
   const contractId = String(form.get('contractId') ?? '');
   const unitId = String(form.get('unitId') ?? '');
   const parsed = addSchema.safeParse({
@@ -134,7 +135,7 @@ export async function changeRole(
   _previous: ChangeRoleState,
   form: FormData,
 ): Promise<ChangeRoleState> {
-  const locale = String(form.get('locale') ?? 'es');
+  const locale = String(form.get('locale') ?? routing.defaultLocale);
   const contractId = String(form.get('contractId') ?? '');
   const unitId = String(form.get('unitId') ?? '');
   const membershipId = String(form.get('membershipId') ?? '');

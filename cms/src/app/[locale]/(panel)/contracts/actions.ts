@@ -1,5 +1,6 @@
 'use server';
 
+import { routing } from '@/i18n/routing';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { actionApi, endSession } from '@/lib/api/action-api';
@@ -38,7 +39,11 @@ function readForm(form: FormData) {
   const values = Object.fromEntries(
     [...form.entries()].map(([key, value]) => [key, String(value)]),
   );
-  return { values, locale: values.locale ?? 'es', contractId: values.id };
+  return {
+    values,
+    locale: values.locale ?? routing.defaultLocale,
+    contractId: values.id,
+  };
 }
 
 async function withApi(locale: string): Promise<Api> {

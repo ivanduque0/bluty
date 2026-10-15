@@ -1,5 +1,6 @@
 'use server';
 
+import { routing } from '@/i18n/routing';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { actionApi, endSession } from '@/lib/api/action-api';
@@ -43,7 +44,7 @@ export async function saveController(
   _previous: ControllerFormState,
   form: FormData,
 ): Promise<ControllerFormState> {
-  const locale = field(form, 'locale') || 'es';
+  const locale = field(form, 'locale') || routing.defaultLocale;
   const contractId = field(form, 'contractId');
   const controllerId = field(form, 'controllerId') || undefined;
   const parsed = controllerSchema.safeParse({
@@ -235,7 +236,7 @@ export async function saveActuator(
   _previous: ActuatorFormState,
   form: FormData,
 ): Promise<ActuatorFormState> {
-  const locale = field(form, 'locale') || 'es';
+  const locale = field(form, 'locale') || routing.defaultLocale;
   const contractId = field(form, 'contractId');
   const actuatorId = field(form, 'actuatorId') || undefined;
   const ipAddress = field(form, 'ipAddress').trim();

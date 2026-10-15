@@ -1,5 +1,6 @@
 'use server';
 
+import { routing } from '@/i18n/routing';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { actionApi, endSession } from '@/lib/api/action-api';
@@ -33,7 +34,7 @@ export async function createCmsUser(
   _previous: CreateUserState,
   form: FormData,
 ): Promise<CreateUserState> {
-  const locale = String(form.get('locale') ?? 'es');
+  const locale = String(form.get('locale') ?? routing.defaultLocale);
   const parsed = userSchema.safeParse({
     fullName: form.get('fullName') ?? '',
     email: String(form.get('email') ?? '')
@@ -104,7 +105,7 @@ export async function setCmsUserPassword(
   _previous: SetPasswordState,
   form: FormData,
 ): Promise<SetPasswordState> {
-  const locale = String(form.get('locale') ?? 'es');
+  const locale = String(form.get('locale') ?? routing.defaultLocale);
   const id = String(form.get('id') ?? '');
   const newPassword = String(form.get('newPassword') ?? '');
   const problem = newPasswordProblem(

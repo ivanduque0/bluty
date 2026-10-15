@@ -34,7 +34,7 @@ Browser ──► Next.js server (this app) ──► Bluty API
 
 ## Languages
 
-Spanish (default, `/contracts`) and English (`/en/contracts`) with [next-intl](https://next-intl.dev). Texts are in [`messages/`](messages).
+English (default, `/contracts`) and Spanish (`/es/contracts`) with [next-intl](https://next-intl.dev). A browser set to Spanish is sent to the Spanish pages on its first visit. Texts are in [`messages/`](messages).
 
 ## Running it
 

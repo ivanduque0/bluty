@@ -1,5 +1,6 @@
 'use server';
 
+import { routing } from '@/i18n/routing';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import type { NameFormState } from '@/components/page/name-form-dialog';
@@ -12,7 +13,7 @@ export async function saveGate(
   _previous: NameFormState,
   form: FormData,
 ): Promise<NameFormState> {
-  const locale = String(form.get('locale') ?? 'es');
+  const locale = String(form.get('locale') ?? routing.defaultLocale);
   const contractId = String(form.get('contractId') ?? '');
   const gateId = form.get('gateId') ? String(form.get('gateId')) : undefined;
   const name = String(form.get('name') ?? '');

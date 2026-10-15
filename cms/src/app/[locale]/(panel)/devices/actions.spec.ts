@@ -119,6 +119,14 @@ describe('saveController', () => {
     await expect(saveController({}, formData(controller))).rejects.toThrow();
     expect(endSession).toHaveBeenCalledWith('es');
   });
+
+  it('falls back to English, the default language, when the form has no locale', async () => {
+    apiAnswering(reply(401));
+    await expect(
+      saveController({}, formData({ ...controller, locale: '' })),
+    ).rejects.toThrow();
+    expect(endSession).toHaveBeenCalledWith('en');
+  });
 });
 
 describe('controller secrets and links', () => {
