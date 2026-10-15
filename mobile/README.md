@@ -1,18 +1,33 @@
 # Bluty app
 
-The Flutter app for residents and employees: log in with your phone number on your own phone, see your units and, in the next stages, open their gates remotely or over Bluetooth without internet. Spanish and English. Stack and reasons: [ADR-0010](../docs/adr/0010-mobile-app-stack.md).
+The Flutter app for residents and employees: log in with your phone number on your own phone, see your contracts and units, and open their gates over Bluetooth (without internet) or remotely. Primary members also manage their unit and read its access log. Spanish and English. Stack and reasons: [ADR-0010](../docs/adr/0010-mobile-app-stack.md); design: [`design/bluty-app.fig`](design/bluty-app.fig) (OpenPencil).
+
+## How the app is organised
+
+Two tabs, the same for every role: **Inicio** and **Abrir**.
+
+- **Inicio** shows a card per section:
+  - **Active contract**: the building being viewed, with the person's unit and role. "Change contract" lists every contract they belong to (suspended memberships included, marked as such) and switches the active one. The choice is kept on the phone.
+  - **My unit**: only for active primary members of the active contract's unit. *Users* (secondary members and employees, by role) and *Accesses* (the unit's access log: every member's attempts, filtered by person, date, result, gate and direction; each one says whether it was opened over Bluetooth or the internet).
+  - **My profile**: details, the phone the account is bound to, the person's own access history, the optional fingerprint / Face ID before opening (off by default), logout.
+- **Abrir** has the Bluetooth / Internet switch (the choice is kept on the phone) and two buttons, **Enter** and **Leave**. The choice is the event's `direction`: the app sends it to the controller (inside the HMAC) and in its own event report. It doesn't change which gates are offered; it only records whether the person was entering or leaving.
+  - **Bluetooth:** the app scans and shows **only the gates of the controllers it detects** that belong to the person's contracts (`/app/sync` → `controllers[].gateIds`), grouped by controller and crossed with the gates the person may use (restricted ones are shown locked, with the reason). Any contract counts, not only the active one: the scan tells where the person is. **If no controller is detected, no gate is shown**: only "no accesses nearby", *Search again* and *Open over the internet*.
+  - **Internet:** the gates of the active contract (needs the device link, M2).
+- Results (opened, denied with the reason, e.g. outside the schedule) are full screens, not dialogs.
+- In dev and staging builds a floating bug button, bottom right on every screen, opens the log viewer.
 
 ## Status
 
 | Stage | What | |
 |---|---|---|
 | 1 | Flavors, login bound to the phone, session renewal, profile with units | ✅ |
-| 2 | Sync (`/app/sync`) into a local database; units and gates offline for 7 days | ⏳ |
-| 3 | Opening over Bluetooth (fake first, then the ESP32), optional fingerprint / Face ID | ⏳ |
-| 4 | Queue of access events, uploaded when the network is back; history | ⏳ |
-| 5 | Primary members manage their unit's members | ⏳ |
+| 2 | The design's theme (palette, type, shared widgets) applied; sync (`/app/sync`) into a local database, valid offline for 7 days and wiped on sign-out; **Inicio**: active contract and switching it, profile | ⏳ |
+| 3 | **Abrir** over Bluetooth: Enter / Leave, scan, gates of the detected controllers, nothing shown when none is found; fake BLE first, then the ESP32; permissions; optional fingerprint / Face ID | ⏳ |
+| 4 | Queue of access events (with their direction), uploaded when the network is back; the person's own history (in *My profile*) | ⏳ |
+| 5 | **My unit** for primary members: users (add, edit, schedules, restrictions, suspend) and the unit's access log | ⏳ |
+| 6 | **Abrir** over the internet | waits for the device link (M2) |
 
-Remote opening waits for the device link (M2).
+The backend already serves stages 2 to 5: `/app/sync`, `/app/events/batch` (with `direction`), `/app/events`, the unit's members and restrictions, and `/app/contracts/:contractId/units/:unitId/events`.
 
 ## How login works
 
@@ -50,7 +65,7 @@ fvm flutter run --flavor dev --dart-define-from-file=config/dev.json
 
 On a physical phone set `API_URL` in `config/dev.json` to your machine's IP (e.g. `http://192.168.1.20:3000`). To log in, the phone number must be a member of some unit (add it from the CMS).
 
-In dev builds the bug icon on the home screen opens the **log viewer** (requests, state changes, errors), meant for debugging in the field. Tokens, keys and request bodies are never logged.
+In dev and staging builds a floating bug button (bottom right, on every screen) opens the **log viewer** (requests, state changes, errors), meant for debugging with an ESP32 in the field. Prod has neither the button nor those logs. Tokens, keys and request bodies are never logged.
 
 ## Generated code
 
@@ -86,7 +101,7 @@ lib/
 ├── features/
 │   ├── auth/                   # login, session, device identity
 │   └── home/                   # profile and units
-└── l10n/                       # Spanish (template) and English texts
+└── l10n/                       # English (template, and the fallback) and Spanish texts
 ```
 
 Each feature is split into `data` (API, storage), `domain` (types it exposes) and `presentation` (cubits and screens).

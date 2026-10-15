@@ -149,14 +149,14 @@ sequenceDiagram
     participant Act as ESP-01
 
     App->>App: generate eventId (UUID v4)
-    App->>API: POST /gates/{id}/open {eventId}
+    App->>API: POST /gates/{id}/open {eventId, direction}
     API->>API: check JWT + membership + role + schedule
-    API->>Broker: publish cmd/open {eventId, gateId, expiresAt}
+    API->>Broker: publish cmd/open {eventId, gateId, direction, expiresAt}
     Broker->>ESP: deliver (QoS 1)
     ESP->>ESP: check expiresAt, look up the gate's actuator
     ESP->>Act: challenge–response over the local network (ADR-0006)
     Act->>Act: HMAC valid + from controller IP → relay
-    ESP->>Broker: publish events/access {eventId, result}
+    ESP->>Broker: publish events/access {eventId, direction, result}
     Broker->>API: deliver
     API->>API: INSERT ... ON CONFLICT (id) merge "reported_by" flags
     API-->>App: result (sync wait with timeout, or push)
@@ -185,11 +185,11 @@ sequenceDiagram
     App->>App: evaluate access rules (role, schedule, restrictions)
     App->>ESP: BLE connect to the gate's controller
     ESP-->>App: nonce (random, single-use)
-    App->>ESP: {gateId, membershipId, deviceIdentifier, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
+    App->>ESP: {gateId, membershipId, deviceIdentifier, direction, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
     ESP->>ESP: HMAC matches → look up the gate's actuator
     ESP->>Act: challenge–response over the local network (ADR-0006)
     Act->>Act: HMAC valid + from controller IP → relay
-    App->>App: store event {eventId, gateId, occurredAt} in local queue
+    App->>App: store event {eventId, gateId, direction, occurredAt} in local queue
 
     Note over App,API: Later, when the phone is back online
     App->>API: POST /app/events/batch [events]
@@ -199,6 +199,7 @@ sequenceDiagram
 - **Restrictions arrive already combined** (contract, unit and member levels): the rule lives only in the backend, so remote and BLE opens can't disagree. The app only evaluates the **schedule**, which depends on the time of the open. Controller secrets are only sent for buildings where the user has a membership that isn't suspended.
 - **The app makes the decision and says which gate to open**; the ESP32 only checks that the app knows its secret, through a challenge–response that never sends the secret over BLE. The `gateId` is part of the HMAC, so a captured answer can't be altered to open a different gate. Details and accepted risks: [ADR-0004](adr/0004-ble-challenge-response.md).
 - **Sync window:** if the app hasn't synced for more than **7 days**, it refuses BLE opens until it syncs again. This is how removals and suspensions reach users who stop connecting.
+- **Entry or exit:** the person chooses *Enter* or *Leave* in the app before opening. The app sends that `direction` to the controller with the open request (covered by the HMAC, so it can't be altered on the way) and in its own event report; the controller forwards it in its report too. The gate opens the same way in both directions: the direction is only recorded. Both reports carry the same value; the first one stored wins.
 - **Access log:** BLE opens are reported by the app. `online` devices also report them via MQTT; the shared `eventId` avoids duplicates ([ADR-0003](adr/0003-client-generated-event-ids.md)).
 
 ### 4.3 Administration (CMS)
@@ -222,6 +223,7 @@ Primary members manage the **secondary members and employees of their own unit**
 | Add or remove gate and service restrictions **for a secondary member or employee** | ✅ (membership level only; only gates of their contract) |
 | Add restrictions at **unit** or **contract** level | ❌ (CMS only) |
 | Delete (remove from the unit) | ✅ |
+| See the unit's access log (every member's attempts, theirs included) | ✅ (only their own unit; same filters as the CMS log) |
 | Manage members of **other** units | ❌ |
 | Create, edit or delete **other primary** members | ❌ (CMS only) |
 | Lift a restriction or suspension set by an **admin** | ❌ (see below) |
@@ -235,7 +237,16 @@ Rules:
 - Restrictions and suspensions record **who created them** (admin or member). A primary member cannot remove a restriction or suspension created by an admin, so admins keep the final say.
 - Changes made from the app go to the same audit log as CMS changes, with the primary's **membership** as the actor (it tells in which unit and with which role they acted).
 
-### 4.5 App login (one device per user)
+### 4.5 The app's opening flow
+
+The app has two tabs, *Inicio* (active contract, *My unit* for primaries, profile) and *Abrir*; details in [mobile/README.md](../mobile/README.md#how-the-app-is-organised).
+
+- The person chooses **Bluetooth or internet** (a switch on the *Abrir* tab, kept on the phone) and then **Enter or Leave**. That `direction` is recorded with the event (see 4.2); it doesn't change which gates are offered.
+- **Bluetooth:** the app scans for controllers by their `bleName` and offers only the gates of the controllers it detects (`gateIds` from `/app/sync`), from any of the person's contracts, crossed with what the person may use. If no controller is detected, no gate is offered.
+- **Internet:** the app offers the gates of the **active contract**, chosen by the person among their memberships (kept on the phone).
+- Primary members read their unit's access log in the app (`GET /app/contracts/{contractId}/units/{unitId}/events`), with the same filters as the CMS log.
+
+### 4.6 App login (one device per user)
 
 App users log in with **only their phone number**. The account is bound to **one phone**: the app sends a device identifier with every login and sync. Decision and trade-offs: [ADR-0007](adr/0007-device-bound-app-login.md).
 
@@ -250,7 +261,7 @@ App users log in with **only their phone number**. The account is bound to **one
 - **Every sync** sends the device identifier; if it no longer matches the active device, the app logs out and wipes its local data (including controller secrets).
 - Controller secrets for BLE opening are only sent to the bound device.
 
-### 4.6 CMS login
+### 4.7 CMS login
 
 CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has no sign-up, the first super admin is created from the command line.
 
@@ -259,7 +270,7 @@ CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has
 - Login, refresh and password changes have two rate limits: **5/minute per account** (login per email, refresh per session, password change per user), so one person's mistakes don't block others; and **20/minute per browser IP**, so trying one password on many accounts is still stopped. The CMS calls the API from its own server (BFF), so it forwards the browser's IP in `X-Client-IP`, which the API believes only next to a secret shared with the CMS (`CMS_PROXY_SECRET`); a client calling the API directly can't make one up. The CMS reads that IP from the entries its own trusted proxies add to `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`), never from what the browser sends.
 - Creating or deleting CMS users is restricted to `super_admin` and written to the audit log. Deleting a user revokes all their sessions.
 
-### 4.7 Device health
+### 4.8 Device health
 - Controllers publish a **heartbeat** every 60 s and use an MQTT **Last Will** message to report unexpected disconnection.
 - The backend marks a device as offline after 3 missed heartbeats; the CMS shows device status per gate.
 
@@ -396,6 +407,7 @@ erDiagram
         uuid gate_id FK
         uuid membership_id FK "required"
         string channel "remote | ble"
+        string direction "entry | exit, chosen in the app; null on older events"
         string result "granted | denied | failed"
         string reason "nullable, e.g. outside_schedule"
         timestamptz occurred_at "device/app clock"
@@ -440,7 +452,7 @@ Notes:
 - New contracts default to **2 primary, 2 secondary and 2 employee** members per unit.
 - `access_event.id` is generated at the origin (app or device), never by the database — see [ADR-0003](adr/0003-client-generated-event-ids.md).
 - `occurred_at` and `received_at` are kept separately because offline events arrive late and device clocks drift.
-- Every access event belongs to a membership (no membership means no access to device data). Events store a **snapshot** of the user's name and phone, the unit, the contract and the gate name **as the app showed them** at the time; if the controller reports first, the backend fills them provisionally and the app's values replace them later ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app includes `membershipId`, `deviceIdentifier` and `occurredAt` in the BLE request (covered by the HMAC); the controller forwards them, and the backend matches them against the membership and the user's devices, so the log is complete even when the controller reports before the app. The log stays accurate even if those change or the membership is deleted later; the foreign keys are still used for filtering and joins.
+- Every access event belongs to a membership (no membership means no access to device data). Events store a **snapshot** of the user's name and phone, the unit, the contract and the gate name **as the app showed them** at the time; if the controller reports first, the backend fills them provisionally and the app's values replace them later ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app includes `membershipId`, `deviceIdentifier`, `direction` and `occurredAt` in the BLE request (covered by the HMAC); the controller forwards them, and the backend matches them against the membership and the user's devices, so the log is complete even when the controller reports before the app. The log stays accurate even if those change or the membership is deleted later; the foreign keys are still used for filtering and joins.
 - **Controllers and actuators are separate tables** ([ADR-0006](adr/0006-controller-and-actuator-devices.md)): every column is `NOT NULL` where it must be, and foreign keys guarantee an actuator is only linked to controllers.
 - **`controller_actuator`** is a many-to-many link: a controller can drive several gates and a gate can be opened from several controllers. Each pair has its own **local key**, so one controller can be removed or re-keyed without touching the others.
 - The actuator's contract comes from its gate; the API validates that linked controllers belong to the same contract.
@@ -469,7 +481,7 @@ Each controller may only publish/subscribe under its own `{deviceId}` (enforced 
 | Concern | Measure |
 |---|---|
 | App authentication | Phone number + bound device identifier; one active device per user, released only from the CMS (ADR-0007); JWT access + refresh tokens tied to the device |
-| CMS authentication | Email + password (Argon2id); 15-min JWT with its own audience and secret; rotating refresh tokens with reuse detection; rate-limited login (see 4.6) |
+| CMS authentication | Email + password (Argon2id); 15-min JWT with its own audience and secret; rotating refresh tokens with reuse detection; rate-limited login (see 4.7) |
 | Authorisation | Membership, role, schedule and restrictions checked by the backend (remote opens) and by the app (BLE opens) |
 | Member self-management | Primary members can only act on secondary/employee memberships of their own unit; ownership checked in the API on every request (protects against IDOR) |
 | CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts and manage devices; enforced by a single permission guard |
