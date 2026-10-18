@@ -39,7 +39,7 @@ void main() {
   setUp(() {
     cubit = _MockProfileCubit();
     when(() => cubit.watch()).thenReturn(null);
-    when(() => cubit.choose(any())).thenAnswer((_) async {});
+    when(() => cubit.choose(any())).thenAnswer((_) async => true);
     when(() => cubit.state).thenReturn(ProfileState.loaded(three));
     getIt.registerFactory<ProfileCubit>(() => cubit);
   });
@@ -117,5 +117,16 @@ void main() {
 
     verify(() => cubit.choose('m2')).called(1);
     expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('if it cannot be kept, says so and stays', (tester) async {
+    when(() => cubit.choose(any())).thenAnswer((_) async => false);
+    final l10n = await pumpContracts(tester);
+
+    await tester.tap(find.text('Oficinas Chacao'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.contractChangeError), findsOneWidget);
+    expect(find.byType(ContractsPage), findsOneWidget);
   });
 }

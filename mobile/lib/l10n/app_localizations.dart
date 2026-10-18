@@ -266,6 +266,12 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get back;
 
+  /// No description provided for @contractChangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change the contract. Try again.'**
+  String get contractChangeError;
+
   /// No description provided for @dataValid.
   ///
   /// In en, this message translates to:

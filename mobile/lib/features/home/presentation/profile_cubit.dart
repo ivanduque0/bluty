@@ -41,9 +41,18 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
   }
 
-  /// Shows [membershipId]'s contract; the stored profile then updates.
-  Future<void> choose(String membershipId) =>
-      _profiles.setActiveMembership(membershipId);
+  /// Shows [membershipId]'s contract; the stored profile then updates. False
+  /// if the phone couldn't keep the choice.
+  Future<bool> choose(String membershipId) async {
+    try {
+      await _profiles.setActiveMembership(membershipId);
+      return true;
+      // Any storage error: the page tells the person and stays.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   Future<void> close() async {

@@ -28,6 +28,7 @@
   "myContractsSubtitle": "Elige cuál quieres ver",
   "contractsBluetoothHint": "Con Bluetooth puedes abrir en cualquiera de tus contratos: la app detecta en cuál estás.",
   "back": "Volver",
+  "contractChangeError": "No se pudo cambiar el contrato. Inténtalo de nuevo.",
   "dataValid": "{days, plural, =0{Datos al día · válidos menos de un día más sin internet} =1{Datos al día · válidos 1 día más sin internet} other{Datos al día · válidos {days} días más sin internet}}",
   "dataExpired": "Tus datos vencieron · conéctate a internet para actualizarlos",
   "noUnits": "No perteneces a ninguna unidad.",

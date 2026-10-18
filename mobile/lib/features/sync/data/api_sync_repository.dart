@@ -69,13 +69,10 @@ class ApiSyncRepository implements SyncRepository {
 
   Future<Result<void, SyncFailure>> _sync() async {
     final SyncResponseDto response;
-    final AppProfileUserDto user;
     try {
       response = await _api.appSync.appSyncSync(
         xDeviceIdentifier: await _device.identifier,
       );
-      // Who is logged in isn't in the sync; Inicio needs it offline too.
-      user = (await _api.appAuth.appAuthMe()).user;
     } on DioException catch (error) {
       return _failed(switch (error) {
         _ when error.isOffline => SyncFailure.offline,
@@ -87,6 +84,7 @@ class ApiSyncRepository implements SyncRepository {
     } catch (error) {
       return _failed(SyncFailure.unknown, error);
     }
+    final user = await _currentUser();
     try {
       await _store(response, user);
       return const Result.ok(null);
@@ -94,6 +92,20 @@ class ApiSyncRepository implements SyncRepository {
       // ignore: avoid_catches_without_on_clauses
     } catch (error) {
       return _failed(SyncFailure.unknown, error);
+    }
+  }
+
+  /// Who is logged in isn't in the sync, and Inicio needs it offline too. If it
+  /// can't be read, null: the sync is stored anyway (its permissions and
+  /// validity matter more) and the person from before stays.
+  Future<AppProfileUserDto?> _currentUser() async {
+    try {
+      return (await _api.appAuth.appAuthMe()).user;
+      // Any failure (network, unreadable answer) only skips the refresh.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (error) {
+      _talker.warning('Profile not refreshed (${error.runtimeType})');
+      return null;
     }
   }
 
@@ -128,18 +140,25 @@ class ApiSyncRepository implements SyncRepository {
 
   /// All or nothing: the secrets go last, inside the transaction, so the sync
   /// is recorded only if they were saved too.
-  Future<void> _store(SyncResponseDto response, AppProfileUserDto user) =>
+  Future<void> _store(SyncResponseDto response, AppProfileUserDto? user) =>
       _db.transaction(() async {
+        final previousUser = user == null
+            ? await _db.select(_db.users).getSingleOrNull()
+            : null;
         await _db.deleteSyncedData();
         await _db.batch((batch) {
-          batch.insert(
-            _db.users,
-            UsersCompanion.insert(
-              id: user.id,
-              fullName: user.fullName,
-              phone: user.phone,
-            ),
-          );
+          if (user != null) {
+            batch.insert(
+              _db.users,
+              UsersCompanion.insert(
+                id: user.id,
+                fullName: user.fullName,
+                phone: user.phone,
+              ),
+            );
+          } else if (previousUser != null) {
+            batch.insert(_db.users, previousUser);
+          }
           for (final (position, membership) in response.memberships.indexed) {
             _insertMembership(batch, membership, position);
           }

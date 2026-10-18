@@ -104,6 +104,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get back => 'Back';
 
   @override
+  String get contractChangeError => 'Couldn\'t change the contract. Try again.';
+
+  @override
   String dataValid(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,

@@ -160,6 +160,33 @@ void main() {
     expect(find.text(l10n.dataExpired), findsOneWidget);
   });
 
+  testWidgets('turns to expired when the time comes, while Inicio stays open', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(
+          validity: SyncValidity(
+            syncedAt: DateTime.now()
+                .subtract(const Duration(days: 7))
+                .add(const Duration(seconds: 1)),
+            validityDays: 7,
+          ),
+        ),
+      ),
+    );
+    final l10n = await pumpHome(tester);
+    expect(find.text(l10n.dataValid(0)), findsOneWidget);
+
+    // Real time passes; then the line's timer fires.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 1500)),
+    );
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.text(l10n.dataExpired), findsOneWidget);
+  });
+
   testWidgets('says when there are no units', (tester) async {
     when(() => cubit.state)
         .thenReturn(ProfileState.loaded(fresh.copyWith(memberships: [])));

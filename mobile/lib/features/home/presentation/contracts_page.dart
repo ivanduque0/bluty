@@ -62,8 +62,17 @@ class _ContractsView extends StatelessWidget {
                     membership: membership,
                     active: membership == profile.activeMembership,
                     onTap: () async {
-                      await context.read<ProfileCubit>().choose(membership.id);
-                      if (context.mounted) context.pop();
+                      final kept = await context.read<ProfileCubit>().choose(
+                        membership.id,
+                      );
+                      if (!context.mounted) return;
+                      if (kept) {
+                        context.pop();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.contractChangeError)),
+                        );
+                      }
                     },
                   ),
                   const SizedBox(height: 10),

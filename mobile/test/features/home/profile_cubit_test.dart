@@ -69,9 +69,18 @@ void main() {
   test('choosing a contract keeps it on the phone', () async {
     final cubit = ProfileCubit(profiles);
 
-    await cubit.choose('m2');
+    expect(await cubit.choose('m2'), isTrue);
 
     verify(() => profiles.setActiveMembership('m2')).called(1);
+    await cubit.close();
+  });
+
+  test('says when the choice could not be kept', () async {
+    when(() => profiles.setActiveMembership(any()))
+        .thenThrow(StateError('disk'));
+    final cubit = ProfileCubit(profiles);
+
+    expect(await cubit.choose('m2'), isFalse);
     await cubit.close();
   });
 }

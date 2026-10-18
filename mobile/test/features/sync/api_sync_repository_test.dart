@@ -277,10 +277,18 @@ void main() {
       expect(await db.preference('active_membership_id'), 'm2');
     });
 
-    test('fails, keeping the previous sync, if who is logged in cannot be '
-        'read', () async {
+    test('stores the new sync even if who is logged in cannot be read, '
+        'keeping the person from before', () async {
       respond(_response);
       await repository.sync();
+      respond(
+        SyncResponseDto(
+          memberships: [_membership('m3')],
+          controllers: [_controller('ctl2', 'secret-2')],
+          syncedAt: _syncedAt.add(const Duration(days: 1)),
+          validityDays: 5,
+        ),
+      );
       when(authClient.appAuthMe).thenThrow(
         DioException.connectionError(
           requestOptions: RequestOptions(),
@@ -288,13 +296,32 @@ void main() {
         ),
       );
 
+      expect(await repository.sync(), const Result<void, SyncFailure>.ok(null));
+
+      expect((await db.select(db.users).getSingle()).fullName, 'María Pérez');
       expect(
-        await repository.sync(),
-        const Result<void, SyncFailure>.failure(SyncFailure.offline),
+        [for (final m in await db.select(db.memberships).get()) m.id],
+        ['m3'],
       );
-      expect(await db.select(db.users).get(), hasLength(1));
-      expect(await db.select(db.memberships).get(), hasLength(2));
+      expect((await db.syncState())?.validityDays, 5);
+      expect(await secrets.read('ctl2'), 'secret-2');
     });
+
+    test(
+      'a first sync without who is logged in still stores the rest',
+      () async {
+        respond(_response);
+        when(authClient.appAuthMe).thenThrow(_status(500));
+
+        expect(
+          await repository.sync(),
+          const Result<void, SyncFailure>.ok(null),
+        );
+
+        expect(await db.select(db.users).get(), isEmpty);
+        expect(await db.select(db.memberships).get(), hasLength(2));
+      },
+    );
 
     test('keeps the secrets in secure storage only', () async {
       respond(_response);

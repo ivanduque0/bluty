@@ -1,3 +1,4 @@
+import 'package:bluty/api/generated/models/sync_membership_dto_role.dart';
 import 'package:bluty/core/database/app_database.dart' hide Membership;
 import 'package:bluty/core/database/app_database.dart' as stored;
 import 'package:bluty/features/home/domain/profile.dart';
@@ -16,6 +17,10 @@ class LocalProfileRepository implements ProfileRepository {
 
   static const _activeMembershipKey = 'active_membership_id';
 
+  /// The query only signals: drift re-runs a watched query whenever a table in
+  /// `readsFrom` changes, and each time `_read` reads the whole profile.
+  /// `readsFrom` must list every table `_read` reads, or the profile stops
+  /// following it.
   @override
   Stream<Profile?> watchProfile() => _db
       .customSelect(
@@ -62,11 +67,13 @@ class LocalProfileRepository implements ProfileRepository {
 extension on stored.Membership {
   Membership toDomain() => Membership(
     id: id,
-    role: switch (role) {
-      'primary' => MemberRole.primary,
-      'secondary' => MemberRole.secondary,
-      'employee' => MemberRole.employee,
-      _ => MemberRole.unknown,
+    // Stored as the API's text (the sync writes the enum's `json`), so it is
+    // read back with the same enum.
+    role: switch (SyncMembershipDtoRole.fromJson(role)) {
+      SyncMembershipDtoRole.primary => MemberRole.primary,
+      SyncMembershipDtoRole.secondary => MemberRole.secondary,
+      SyncMembershipDtoRole.employee => MemberRole.employee,
+      SyncMembershipDtoRole.$unknown => MemberRole.unknown,
     },
     suspended: suspended,
     unitId: unitId,

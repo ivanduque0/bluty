@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
@@ -65,7 +67,7 @@ class _HomeView extends StatelessWidget {
                     if (profile.activeMembership case final active?)
                       _ActiveContractCard(
                         membership: active,
-                        contracts: profile.memberships.length,
+                        contractCount: profile.memberships.length,
                       )
                     else
                       Padding(
@@ -165,11 +167,11 @@ class _Header extends StatelessWidget {
 class _ActiveContractCard extends StatelessWidget {
   const _ActiveContractCard({
     required this.membership,
-    required this.contracts,
+    required this.contractCount,
   });
 
   final Membership membership;
-  final int contracts;
+  final int contractCount;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +229,7 @@ class _ActiveContractCard extends StatelessWidget {
                 ],
               ],
             ),
-            if (contracts > 1) ...[
+            if (contractCount > 1) ...[
               const SizedBox(height: 14),
               Material(
                 color: c.surfaceAlt,
@@ -244,7 +246,7 @@ class _ActiveContractCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            l10n.changeContract(contracts),
+                            l10n.changeContract(contractCount),
                             style: text.labelLarge?.copyWith(
                               color: c.primaryText,
                             ),
@@ -268,11 +270,63 @@ class _ActiveContractCard extends StatelessWidget {
   }
 }
 
-/// "Up to date · valid N more days offline", or that the data expired.
-class _ValidityLine extends StatelessWidget {
+/// "Up to date · valid N more days offline", or that the data expired. Kept
+/// current while Inicio stays open: redrawn when the day count changes and when
+/// the app comes back (timers may not run in the background).
+class _ValidityLine extends StatefulWidget {
   const _ValidityLine({required this.validity});
 
   final SyncValidity validity;
+
+  @override
+  State<_ValidityLine> createState() => _ValidityLineState();
+}
+
+class _ValidityLineState extends State<_ValidityLine> {
+  late final AppLifecycleListener _lifecycle;
+  Timer? _nextChange;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(_ValidityLine oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.validity != widget.validity) _schedule();
+  }
+
+  @override
+  void dispose() {
+    _nextChange?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    setState(() {});
+    _schedule();
+  }
+
+  /// The count drops when a whole day is used up, and the data expires at
+  /// `validUntil`; a second later, to be past it.
+  void _schedule() {
+    _nextChange?.cancel();
+    final now = DateTime.now();
+    final validity = widget.validity;
+    if (!validity.isValidAt(now)) return;
+    final change = validity.validUntil.subtract(
+      Duration(days: validity.daysLeftAt(now)),
+    );
+    _nextChange = Timer(
+      change.difference(now) + const Duration(seconds: 1),
+      _refresh,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +334,7 @@ class _ValidityLine extends StatelessWidget {
     final c = BlutyColors.of(context);
     final text = Theme.of(context).textTheme;
     final now = DateTime.now();
+    final validity = widget.validity;
     final valid = validity.isValidAt(now);
 
     return Padding(
