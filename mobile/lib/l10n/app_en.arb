@@ -1,11 +1,13 @@
 {
   "@@locale": "en",
   "appName": "Bluty",
-  "loginTitle": "Log in with your phone",
-  "loginSubtitle": "The number your building's administration registered you with.",
+  "loginTagline": "Your building, one tap away.",
+  "loginTitle": "Log in",
+  "loginSubtitle": "Use the phone your building's administration registered.",
   "phoneLabel": "Phone",
   "phoneHint": "0412-123-4567",
-  "loginButton": "Log in",
+  "loginBindingInfo": "Your account will be bound to this phone.",
+  "loginButton": "Continue",
   "loginErrorInvalidPhone": "That number isn't valid.",
   "loginErrorNotRegistered": "This number has no access to any building. Ask the administration to add you.",
   "loginErrorDeviceMismatch": "Your account is active on another phone. Ask the administration to release it to use this one.",
@@ -15,14 +17,9 @@
   "signedOutExpired": "Your session ended. Please log in again.",
   "signedOutDeviceReleased": "The administration released this phone. Log in again to bind it.",
   "signedOutNotRegistered": "You no longer have access to any building.",
-  "homeGreeting": "Hi, {name}",
-  "@homeGreeting": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "greetingMorning": "Good morning,",
+  "greetingAfternoon": "Good afternoon,",
+  "greetingEvening": "Good evening,",
   "myUnits": "My units",
   "noUnits": "You don't belong to any unit.",
   "suspended": "Suspended",

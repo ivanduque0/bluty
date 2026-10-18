@@ -13,11 +13,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appName => 'Bluty';
 
   @override
-  String get loginTitle => 'Entra con tu teléfono';
+  String get loginTagline => 'Tu edificio, a un toque.';
+
+  @override
+  String get loginTitle => 'Inicia sesión';
 
   @override
   String get loginSubtitle =>
-      'El número con el que la administración de tu edificio te registró.';
+      'Usa el teléfono que registró la administración de tu edificio.';
 
   @override
   String get phoneLabel => 'Teléfono';
@@ -26,7 +29,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get phoneHint => '0412-123-4567';
 
   @override
-  String get loginButton => 'Entrar';
+  String get loginBindingInfo => 'Tu cuenta quedará vinculada a este teléfono.';
+
+  @override
+  String get loginButton => 'Continuar';
 
   @override
   String get loginErrorInvalidPhone => 'Ese número no es válido.';
@@ -61,9 +67,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signedOutNotRegistered => 'Ya no tienes acceso a ningún edificio.';
 
   @override
-  String homeGreeting(String name) {
-    return 'Hola, $name';
-  }
+  String get greetingMorning => 'Buenos días,';
+
+  @override
+  String get greetingAfternoon => 'Buenas tardes,';
+
+  @override
+  String get greetingEvening => 'Buenas noches,';
 
   @override
   String get myUnits => 'Mis unidades';

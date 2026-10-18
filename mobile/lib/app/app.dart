@@ -4,6 +4,7 @@ import 'package:bluty/app/debug_logs_button.dart';
 import 'package:bluty/app/router.dart';
 import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/di/injection.dart';
+import 'package:bluty/core/theme/bluty_theme.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -36,8 +37,8 @@ class _BlutyAppState extends State<BlutyApp> {
       routerConfig: _router,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: BlutyTheme.light(),
+      darkTheme: BlutyTheme.dark(),
       builder: (context, child) => DebugLogsOverlay(
         enabled: getIt<AppConfig>().hasDebugTools,
         onOpen: () {
@@ -46,14 +47,6 @@ class _BlutyAppState extends State<BlutyApp> {
         },
         child: child!,
       ),
-    ),
-  );
-
-  /// Indigo, like the CMS.
-  ThemeData _theme(Brightness brightness) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.indigo,
-      brightness: brightness,
     ),
   );
 }

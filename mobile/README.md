@@ -21,7 +21,7 @@ Two tabs, the same for every role: **Inicio** and **Abrir**.
 | Stage | What | |
 |---|---|---|
 | 1 | Flavors, login bound to the phone, session renewal, profile with units | ✅ |
-| 2 | The design's theme (palette, type, shared widgets) applied; sync (`/app/sync`) into a local database, valid offline for 7 days and wiped on sign-out; **Inicio**: active contract and switching it, profile | ⏳ |
+| 2 | ✅ The design's theme (palette, type, shared widgets) applied to login and home. ⏳ Sync (`/app/sync`) into a local database, valid offline for 7 days and wiped on sign-out; **Inicio**: active contract and switching it, profile | ⏳ |
 | 3 | **Abrir** over Bluetooth: Enter / Leave, scan, gates of the detected controllers, nothing shown when none is found; fake BLE first, then the ESP32; permissions; optional fingerprint / Face ID | ⏳ |
 | 4 | Queue of access events (with their direction), uploaded when the network is back; the person's own history (in *My profile*) | ⏳ |
 | 5 | **My unit** for primary members: users (add, edit, schedules, restrictions, suspend) and the unit's access log | ⏳ |
@@ -88,15 +88,23 @@ fvm flutter analyze
 fvm flutter test
 ```
 
-Cubits with `bloc_test`, the repository with `mocktail`, the auth interceptor against a fake HTTP adapter (renewal, concurrent expiry, each way a session ends), and the login screen with widget tests.
+Cubits with `bloc_test`, the repository with `mocktail`, the auth interceptor against a fake HTTP adapter (renewal, concurrent expiry, each way a session ends), the theme's tokens, and the shared widgets, login and home screens with widget tests.
+
+## Theme
+
+The design's tokens live in [`BlutyColors`](lib/core/theme/bluty_colors.dart): "Laguna" in light mode and "Laguna oscuro" in dark mode, copied from the `00 Style guide` and `00b Dark palette` frames of the design. [`BlutyTheme`](lib/core/theme/bluty_theme.dart) builds Material's theme from them: the type scale, buttons (56 high, radius 18), fields (radius 16) and cards (radius 24). The app follows the phone's light or dark setting.
+
+- Colours that Material has no slot for (soft fills, warning, the header gradient) come from `BlutyColors.of(context)`. Never hardcode a hex value in a screen.
+- Plus Jakarta Sans is bundled in [`assets/fonts`](assets/fonts) (SIL Open Font License), not downloaded with `google_fonts`: the app must look right without internet.
+- Shared widgets in [`lib/core/widgets`](lib/core/widgets): `ActionTile` (the home's tiles), `InfoBanner` (info, warning and danger notices), `StatusChip` (roles, "Suspended") and `BrandMark` (the logo).
 
 ## Structure
 
 ```
 lib/
 ├── main.dart, bootstrap.dart   # one entry point for every flavor; DI, logs, session
-├── app/                        # MaterialApp, theme, routes and the session redirect
-├── core/                       # config, DI, network (auth interceptor), Result
+├── app/                        # MaterialApp, routes and the session redirect
+├── core/                       # config, DI, network (auth interceptor), Result, theme, shared widgets
 ├── api/generated/              # client generated from backend/openapi.json
 ├── features/
 │   ├── auth/                   # login, session, device identity

@@ -104,16 +104,22 @@ abstract class AppLocalizations {
   /// **'Bluty'**
   String get appName;
 
+  /// No description provided for @loginTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your building, one tap away.'**
+  String get loginTagline;
+
   /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:
-  /// **'Log in with your phone'**
+  /// **'Log in'**
   String get loginTitle;
 
   /// No description provided for @loginSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'The number your building\'s administration registered you with.'**
+  /// **'Use the phone your building\'s administration registered.'**
   String get loginSubtitle;
 
   /// No description provided for @phoneLabel.
@@ -128,10 +134,16 @@ abstract class AppLocalizations {
   /// **'0412-123-4567'**
   String get phoneHint;
 
+  /// No description provided for @loginBindingInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account will be bound to this phone.'**
+  String get loginBindingInfo;
+
   /// No description provided for @loginButton.
   ///
   /// In en, this message translates to:
-  /// **'Log in'**
+  /// **'Continue'**
   String get loginButton;
 
   /// No description provided for @loginErrorInvalidPhone.
@@ -188,11 +200,23 @@ abstract class AppLocalizations {
   /// **'You no longer have access to any building.'**
   String get signedOutNotRegistered;
 
-  /// No description provided for @homeGreeting.
+  /// No description provided for @greetingMorning.
   ///
   /// In en, this message translates to:
-  /// **'Hi, {name}'**
-  String homeGreeting(String name);
+  /// **'Good morning,'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon,'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening,'**
+  String get greetingEvening;
 
   /// No description provided for @myUnits.
   ///

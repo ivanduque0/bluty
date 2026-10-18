@@ -73,6 +73,31 @@ void main() {
     expect(find.text(l10n.signedOutDeviceReleased), findsOneWidget);
   });
 
+  testWidgets(
+    'shows a login error and why the session ended at the same time',
+    (tester) async {
+      when(() => login.state)
+          .thenReturn(const LoginState.failed(AuthFailure.notRegistered));
+      when(() => session.state).thenReturn(
+        const SessionState.unauthenticated(reason: SignedOutReason.expired),
+      );
+      await pumpLogin(tester);
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('es'));
+      expect(find.text(l10n.loginErrorNotRegistered), findsOneWidget);
+      expect(find.text(l10n.signedOutExpired), findsOneWidget);
+    },
+  );
+
+  testWidgets('says the account will be bound to this phone', (tester) async {
+    when(() => login.state).thenReturn(const LoginState.idle());
+    await pumpLogin(tester);
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('es'));
+    expect(find.text(l10n.loginBindingInfo), findsOneWidget);
+    expect(find.text(l10n.loginTagline), findsOneWidget);
+  });
+
   testWidgets('tells the session about a successful login', (tester) async {
     whenListen(
       login,

@@ -1,4 +1,7 @@
 import 'package:bluty/core/di/injection.dart';
+import 'package:bluty/core/theme/bluty_colors.dart';
+import 'package:bluty/core/widgets/brand_mark.dart';
+import 'package:bluty/core/widgets/info_banner.dart';
 import 'package:bluty/features/auth/data/session_store.dart';
 import 'package:bluty/features/auth/domain/auth_failure.dart';
 import 'package:bluty/features/auth/presentation/login/login_cubit.dart';
@@ -38,95 +41,127 @@ class _LoginViewState extends State<_LoginView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final c = BlutyColors.of(context);
+    final text = Theme.of(context).textTheme;
     final session = context.watch<SessionCubit>().state;
+    final signedOut = switch (session) {
+      Unauthenticated(:final reason) => _reasonText(l10n, reason),
+      _ => null,
+    };
 
     return BlocListener<LoginCubit, LoginState>(
       listener: (context, state) {
         if (state is LoginSucceeded) context.read<SessionCubit>().loggedIn();
       },
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: BlocBuilder<LoginCubit, LoginState>(
-                  builder: (context, state) {
-                    final submitting = state is LoginSubmitting;
-                    final error = switch (state) {
-                      LoginFailed(:final failure) => _failureText(
-                        l10n,
-                        failure,
-                      ),
-                      _ => switch (session) {
-                        Unauthenticated(:final reason) => _reasonText(
+        backgroundColor: c.heroBottom,
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [c.heroTop, c.heroBottom],
+            ),
+          ),
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _Hero(tagline: l10n.loginTagline)),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: c.background,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    32,
+                    24,
+                    24 + MediaQuery.viewPaddingOf(context).bottom,
+                  ),
+                  child: BlocBuilder<LoginCubit, LoginState>(
+                    builder: (context, state) {
+                      final submitting = state is LoginSubmitting;
+                      final error = switch (state) {
+                        LoginFailed(:final failure) => _failureText(
                           l10n,
-                          reason,
+                          failure,
                         ),
                         _ => null,
-                      },
-                    };
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Icon(
-                          Icons.door_front_door_outlined,
-                          size: 48,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          l10n.loginTitle,
-                          style: theme.textTheme.headlineSmall,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.loginSubtitle,
-                          style: theme.textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 32),
-                        TextField(
-                          controller: _phone,
-                          keyboardType: TextInputType.phone,
-                          autofillHints: const [AutofillHints.telephoneNumber],
-                          textInputAction: TextInputAction.done,
-                          enabled: !submitting,
-                          onSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: l10n.phoneLabel,
-                            hintText: l10n.phoneHint,
-                            border: const OutlineInputBorder(),
-                          ),
-                        ),
-                        if (error != null) ...[
-                          const SizedBox(height: 12),
+                      };
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.loginTitle, style: text.headlineSmall),
+                          const SizedBox(height: 6),
                           Text(
-                            error,
-                            style: TextStyle(color: theme.colorScheme.error),
+                            l10n.loginSubtitle,
+                            style: text.bodyMedium?.copyWith(color: c.inkSoft),
+                          ),
+                          const SizedBox(height: 20),
+                          Text(l10n.phoneLabel, style: text.labelMedium),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            autofillHints: const [
+                              AutofillHints.telephoneNumber,
+                            ],
+                            textInputAction: TextInputAction.done,
+                            enabled: !submitting,
+                            onSubmitted: (_) => _submit(),
+                            style: text.bodyLarge,
+                            decoration: InputDecoration(
+                              hintText: l10n.phoneHint,
+                              error: error == null ? null : _FieldError(error),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          if (signedOut != null) ...[
+                            InfoBanner(
+                              tone: BannerTone.warning,
+                              message: signedOut,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          InfoBanner(
+                            tone: BannerTone.info,
+                            message: l10n.loginBindingInfo,
+                          ),
+                          const Spacer(),
+                          const SizedBox(height: 24),
+                          FilledButton(
+                            onPressed: submitting ? null : _submit,
+                            child: submitting
+                                ? SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: c.onPrimary,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(l10n.loginButton),
+                                      const SizedBox(width: 8),
+                                      const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 20,
+                                      ),
+                                    ],
+                                  ),
                           ),
                         ],
-                        const SizedBox(height: 24),
-                        FilledButton(
-                          onPressed: submitting ? null : _submit,
-                          child: submitting
-                              ? const SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(l10n.loginButton),
-                        ),
-                      ],
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -151,4 +186,70 @@ class _LoginViewState extends State<_LoginView> {
         SignedOutReason.deviceReleased => l10n.signedOutDeviceReleased,
         SignedOutReason.notRegistered => l10n.signedOutNotRegistered,
       };
+}
+
+/// The logo, the name and the tagline over the gradient.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.tagline});
+
+  final String tagline;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BlutyColors.of(context);
+    final text = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        top: MediaQuery.viewPaddingOf(context).top + 48,
+        bottom: 40,
+      ),
+      child: Column(
+        children: [
+          const BrandMark(),
+          const SizedBox(height: 16),
+          Text(
+            'bluty',
+            style: text.displaySmall?.copyWith(fontSize: 36, color: c.onHero),
+          ),
+          const SizedBox(height: 8),
+          Text(tagline, style: text.bodyMedium?.copyWith(color: c.onHeroSoft)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Under the phone field, in red, with an icon.
+class _FieldError extends StatelessWidget {
+  const _FieldError(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BlutyColors.of(context);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(
+            Icons.error_outline_rounded,
+            size: 16,
+            color: c.dangerText,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            message,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: c.dangerText),
+          ),
+        ),
+      ],
+    );
+  }
 }
