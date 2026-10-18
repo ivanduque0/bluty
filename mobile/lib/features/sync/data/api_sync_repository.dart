@@ -14,44 +14,102 @@ import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
+import 'package:talker_flutter/talker_flutter.dart';
 
 /// `GET /app/sync` into the local database, and the secrets into secure
 /// storage.
 @LazySingleton(as: SyncRepository)
 class ApiSyncRepository implements SyncRepository {
-  ApiSyncRepository(this._api, this._device, this._db, this._secrets);
+  ApiSyncRepository(
+    this._api,
+    this._device,
+    this._db,
+    this._secrets,
+    this._talker,
+  );
 
   final BlutyApi _api;
   final DeviceIdentity _device;
   final AppDatabase _db;
   final ControllerSecretStore _secrets;
+  final Talker _talker;
+
+  /// Syncs and clears run one after the other, in the order they're asked.
+  Future<void> _queue = Future.value();
+  Future<Result<void, SyncFailure>>? _running;
 
   @override
-  Future<Result<void, SyncFailure>> sync() async {
+  Future<Result<void, SyncFailure>> sync() {
+    if (_running case final running?) return running;
+    late final Future<Result<void, SyncFailure>> started;
+    started = _serially(_sync).whenComplete(() {
+      // Unless a wipe already let a newer one start.
+      if (identical(_running, started)) _running = null;
+    });
+    return _running = started;
+  }
+
+  @override
+  Future<void> clear() {
+    // A sync asked from now on is for the next session: it must run after
+    // the wipe, not join the one the wipe is waiting for.
+    _running = null;
+    return _serially(() async {
+      await _db.clear();
+      await _secrets.clear();
+    });
+  }
+
+  Future<T> _serially<T>(Future<T> Function() task) {
+    final result = _queue.then((_) => task());
+    _queue = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<Result<void, SyncFailure>> _sync() async {
     final SyncResponseDto response;
     try {
       response = await _api.appSync.appSyncSync(
         xDeviceIdentifier: await _device.identifier,
       );
     } on DioException catch (error) {
-      return Result.failure(switch (error) {
+      return _failed(switch (error) {
         _ when error.isOffline => SyncFailure.offline,
-        _ when error.response?.statusCode == 409 => SyncFailure.deviceMismatch,
+        _ when _isDeviceMismatch(error) => SyncFailure.deviceMismatch,
         _ => SyncFailure.unknown,
-      });
+      }, error);
       // An answer it can't read: syncing again is the only way out.
       // ignore: avoid_catches_without_on_clauses
-    } catch (_) {
-      return const Result.failure(SyncFailure.unknown);
+    } catch (error) {
+      return _failed(SyncFailure.unknown, error);
     }
     try {
       await _store(response);
       return const Result.ok(null);
       // Rolled back: the previous sync is still there.
       // ignore: avoid_catches_without_on_clauses
-    } catch (_) {
-      return const Result.failure(SyncFailure.unknown);
+    } catch (error) {
+      return _failed(SyncFailure.unknown, error);
     }
+  }
+
+  /// Only the error's type: its text may quote the answer, secrets included.
+  Result<void, SyncFailure> _failed(SyncFailure failure, Object error) {
+    final status = error is DioException
+        ? ' ${error.response?.statusCode}'
+        : '';
+    _talker.warning(
+      'Sync failed: ${failure.name} (${error.runtimeType}$status)',
+    );
+    return Result.failure(failure);
+  }
+
+  /// Any other conflict the API may add must not sign the person out.
+  static bool _isDeviceMismatch(DioException error) {
+    final body = error.response?.data;
+    return error.response?.statusCode == 409 &&
+        body is Map &&
+        body['code'] == 'DEVICE_MISMATCH';
   }
 
   @override

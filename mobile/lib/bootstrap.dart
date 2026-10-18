@@ -2,6 +2,7 @@ import 'package:bluty/app/app.dart';
 import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/sync/presentation/sync_scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:talker_bloc_logger/talker_bloc_logger.dart';
@@ -28,5 +29,6 @@ Future<void> bootstrap() async {
       talker.handle(details.exception, details.stack);
 
   await getIt<SessionCubit>().restore();
+  getIt<SyncScheduler>().start();
   runApp(const BlutyApp());
 }

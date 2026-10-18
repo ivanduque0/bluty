@@ -6,6 +6,7 @@ import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_theme.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/sync/presentation/sync_scheduler.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
@@ -23,9 +24,19 @@ class BlutyApp extends StatefulWidget {
 class _BlutyAppState extends State<BlutyApp> {
   final SessionCubit _session = getIt<SessionCubit>();
   late final GoRouter _router = createRouter(_session);
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: getIt<SyncScheduler>().appResumed,
+    );
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _router.dispose();
     super.dispose();
   }

@@ -31,6 +31,8 @@ import 'package:bluty/features/sync/data/api_sync_repository.dart' as _i740;
 import 'package:bluty/features/sync/data/controller_secret_store.dart'
     as _i1044;
 import 'package:bluty/features/sync/domain/sync_repository.dart' as _i298;
+import 'package:bluty/features/sync/presentation/sync_scheduler.dart' as _i539;
+import 'package:connectivity_plus/connectivity_plus.dart' as _i895;
 import 'package:device_info_plus/device_info_plus.dart' as _i833;
 import 'package:dio/dio.dart' as _i361;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
@@ -53,6 +55,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i833.DeviceInfoPlugin>(() => thirdPartyModule.deviceInfo);
     gh.lazySingleton<_i76.AndroidId>(() => thirdPartyModule.androidId);
+    gh.lazySingleton<_i895.Connectivity>(() => thirdPartyModule.connectivity);
     gh.lazySingleton<_i230.AppDatabase>(() => thirdPartyModule.database());
     gh.lazySingleton<_i364.SessionStore>(
       () => _i364.SessionStore(gh<_i558.FlutterSecureStorage>()),
@@ -94,22 +97,32 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i829.DeviceIdentity>(),
       ),
     );
+    gh.factory<_i189.ProfileCubit>(
+      () => _i189.ProfileCubit(gh<_i424.ProfileRepository>()),
+    );
     gh.lazySingleton<_i298.SyncRepository>(
       () => _i740.ApiSyncRepository(
         gh<_i574.BlutyApi>(),
         gh<_i829.DeviceIdentity>(),
         gh<_i230.AppDatabase>(),
         gh<_i1044.ControllerSecretStore>(),
+        gh<_i207.Talker>(),
       ),
-    );
-    gh.factory<_i189.ProfileCubit>(
-      () => _i189.ProfileCubit(gh<_i424.ProfileRepository>()),
     );
     gh.lazySingleton<_i979.SessionCubit>(
       () => _i979.SessionCubit(gh<_i60.AuthRepository>()),
     );
     gh.factory<_i353.LoginCubit>(
       () => _i353.LoginCubit(gh<_i60.AuthRepository>()),
+    );
+    gh.lazySingleton<_i539.SyncScheduler>(
+      () => _i539.SyncScheduler(
+        gh<_i298.SyncRepository>(),
+        gh<_i60.AuthRepository>(),
+        gh<_i979.SessionCubit>(),
+        gh<_i895.Connectivity>(),
+        gh<_i207.Talker>(),
+      ),
     );
     return this;
   }

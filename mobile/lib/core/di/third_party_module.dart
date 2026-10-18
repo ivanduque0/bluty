@@ -3,6 +3,7 @@ import 'package:bluty/api/generated/bluty_api.dart';
 import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/database/app_database.dart';
 import 'package:bluty/core/network/auth_interceptor.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -29,6 +30,10 @@ abstract class ThirdPartyModule {
 
   @lazySingleton
   AndroidId get androidId => const AndroidId();
+
+  /// Tells when the network comes back, to sync then.
+  @lazySingleton
+  Connectivity get connectivity => Connectivity();
 
   /// The API client: every request carries the access token, renewed when it
   /// expires.

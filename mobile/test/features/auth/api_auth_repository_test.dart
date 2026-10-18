@@ -158,4 +158,16 @@ void main() {
       verify(() => session.clear(SignedOutReason.none)).called(1);
     });
   });
+
+  group('signOut', () {
+    test(
+      'forgets the session here, with why, without asking the server',
+      () async {
+        await repository.signOut(SignedOutReason.deviceReleased);
+
+        verify(() => session.clear(SignedOutReason.deviceReleased)).called(1);
+        verifyNever(() => client.appAuthLogout(body: any(named: 'body')));
+      },
+    );
+  });
 }

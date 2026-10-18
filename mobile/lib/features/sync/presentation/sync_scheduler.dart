@@ -1,0 +1,84 @@
+import 'dart:async';
+
+import 'package:bluty/core/result.dart';
+import 'package:bluty/features/auth/domain/auth_repository.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
+import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/sync/domain/sync_failure.dart';
+import 'package:bluty/features/sync/domain/sync_repository.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:injectable/injectable.dart';
+import 'package:talker_flutter/talker_flutter.dart';
+
+/// When the app syncs: as the session starts (app start or login), when the
+/// app comes back to the foreground and when the network comes back. When the
+/// session ends, the local data goes with it.
+@lazySingleton
+class SyncScheduler {
+  SyncScheduler(
+    this._sync,
+    this._auth,
+    this._session,
+    this._connectivity,
+    this._talker,
+  );
+
+  final SyncRepository _sync;
+  final AuthRepository _auth;
+  final SessionCubit _session;
+  final Connectivity _connectivity;
+  final Talker _talker;
+
+  StreamSubscription<SessionState>? _sessionChanges;
+  StreamSubscription<List<ConnectivityResult>>? _networkChanges;
+
+  /// Null until the first report: that one is how things are, not a change.
+  bool? _online;
+
+  /// Call once the stored session was read.
+  void start() {
+    _onSession(_session.state);
+    _sessionChanges = _session.stream.listen(_onSession);
+    _networkChanges = _connectivity.onConnectivityChanged.listen(_onNetwork);
+  }
+
+  void appResumed() {
+    if (_signedIn) _inBackground(_run);
+  }
+
+  Future<void> dispose() async {
+    await _sessionChanges?.cancel();
+    await _networkChanges?.cancel();
+  }
+
+  bool get _signedIn => _session.state is Authenticated;
+
+  void _onSession(SessionState state) => switch (state) {
+    Authenticated() => _inBackground(_run),
+    // Also at startup: covers an app closed before a wipe finished.
+    Unauthenticated() => _inBackground(_sync.clear),
+    SessionUnknown() => null,
+  };
+
+  void _onNetwork(List<ConnectivityResult> results) {
+    final online = results.any((result) => result != ConnectivityResult.none);
+    final cameBack = _online == false && online;
+    _online = online;
+    if (cameBack && _signedIn) _inBackground(_run);
+  }
+
+  Future<void> _run() async {
+    final result = await _sync.sync();
+    if (result case Failure(failure: SyncFailure.deviceMismatch)) {
+      await _auth.signOut(SignedOutReason.deviceReleased);
+    }
+  }
+
+  /// Nobody waits for these: an error is logged (its type only, as it may
+  /// quote stored data), never left uncaught.
+  void _inBackground(Future<void> Function() task) => unawaited(
+    Future<void>.sync(task).catchError((Object error) {
+      _talker.warning('Sync task failed (${error.runtimeType})');
+    }),
+  );
+}

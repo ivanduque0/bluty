@@ -111,7 +111,8 @@ lib/
 ├── features/
 │   ├── auth/                   # login, session, device identity
 │   ├── home/                   # profile and units
-│   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline
+│   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline;
+│                               # syncs on login/start, on resume and when the network returns; wiped on sign-out
 └── l10n/                       # English (template, and the fallback) and Spanish texts
 ```
 

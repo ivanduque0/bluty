@@ -17,4 +17,8 @@ abstract interface class AuthRepository {
   /// Revokes the session on the server (best effort) and forgets it here. The
   /// phone stays bound to the account.
   Future<void> logout();
+
+  /// Ends the session here only, telling the app why: the server already
+  /// refused it (e.g. the number is bound to another phone).
+  Future<void> signOut(SignedOutReason reason);
 }

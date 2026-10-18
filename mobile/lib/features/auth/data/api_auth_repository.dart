@@ -65,6 +65,9 @@ class ApiAuthRepository implements AuthRepository {
     await _session.clear(SignedOutReason.none);
   }
 
+  @override
+  Future<void> signOut(SignedOutReason reason) => _session.clear(reason);
+
   AuthFailure _loginFailure(DioException error) {
     if (error.isOffline) return AuthFailure.offline;
     return switch (error.response?.statusCode) {

@@ -1,0 +1,203 @@
+import 'dart:async';
+
+import 'package:bluty/core/result.dart';
+import 'package:bluty/features/auth/domain/auth_repository.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
+import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/sync/domain/sync_failure.dart';
+import 'package:bluty/features/sync/domain/sync_repository.dart';
+import 'package:bluty/features/sync/presentation/sync_scheduler.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:talker_flutter/talker_flutter.dart';
+
+class _MockAuth extends Mock implements AuthRepository;
+
+class _MockSync extends Mock implements SyncRepository;
+
+class _MockConnectivity extends Mock implements Connectivity;
+
+void main() {
+  late _MockAuth auth;
+  late _MockSync sync;
+  late _MockConnectivity connectivity;
+  late StreamController<SignedOutReason> signedOut;
+  late StreamController<List<ConnectivityResult>> network;
+  late SessionCubit session;
+  late Talker talker;
+  late SyncScheduler scheduler;
+
+  setUpAll(() => registerFallbackValue(SignedOutReason.none));
+
+  setUp(() {
+    auth = _MockAuth();
+    sync = _MockSync();
+    connectivity = _MockConnectivity();
+    signedOut = StreamController<SignedOutReason>.broadcast();
+    network = StreamController<List<ConnectivityResult>>.broadcast();
+    when(() => auth.signedOut).thenAnswer((_) => signedOut.stream);
+    when(() => auth.signOut(any())).thenAnswer((_) async {});
+    when(sync.sync).thenAnswer((_) async => const Result.ok(null));
+    when(sync.clear).thenAnswer((_) async {});
+    when(() => connectivity.onConnectivityChanged)
+        .thenAnswer((_) => network.stream);
+    session = SessionCubit(auth);
+    talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
+    scheduler = SyncScheduler(sync, auth, session, connectivity, talker);
+  });
+
+  tearDown(() async {
+    await scheduler.dispose();
+    await session.close();
+    await signedOut.close();
+    await network.close();
+  });
+
+  Future<void> signedIn() async {
+    when(() => auth.hasSession).thenAnswer((_) async => true);
+    await session.restore();
+  }
+
+  Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+  group('syncs', () {
+    test('when the app starts with a session', () async {
+      await signedIn();
+
+      scheduler.start();
+      await settle();
+
+      verify(sync.sync).called(1);
+    });
+
+    test('when the person logs in', () async {
+      when(() => auth.hasSession).thenAnswer((_) async => false);
+      await session.restore();
+      scheduler.start();
+      await settle();
+
+      session.loggedIn();
+      await settle();
+
+      verify(sync.sync).called(1);
+    });
+
+    test('when the app comes back to the foreground', () async {
+      await signedIn();
+      scheduler.start();
+      await settle();
+      clearInteractions(sync);
+
+      scheduler.appResumed();
+      await settle();
+
+      verify(sync.sync).called(1);
+    });
+
+    test('when the network comes back', () async {
+      await signedIn();
+      scheduler.start();
+      await settle();
+      network.add([ConnectivityResult.none]);
+      await settle();
+      clearInteractions(sync);
+
+      network.add([ConnectivityResult.wifi]);
+      await settle();
+
+      verify(sync.sync).called(1);
+    });
+  });
+
+  group('does not sync', () {
+    test('without a session', () async {
+      when(() => auth.hasSession).thenAnswer((_) async => false);
+      await session.restore();
+      scheduler.start();
+      await settle();
+
+      scheduler.appResumed();
+      network
+        ..add([ConnectivityResult.none])
+        ..add([ConnectivityResult.mobile]);
+      await settle();
+
+      verifyNever(sync.sync);
+    });
+
+    test('when the network was already there', () async {
+      await signedIn();
+      scheduler.start();
+      await settle();
+      clearInteractions(sync);
+
+      // The first report is how things are, not a change.
+      network.add([ConnectivityResult.wifi]);
+      await settle();
+      network.add([ConnectivityResult.mobile, ConnectivityResult.wifi]);
+      await settle();
+
+      verifyNever(sync.sync);
+    });
+  });
+
+  group('wipes the local data', () {
+    test('when the person logs out or is signed out', () async {
+      await signedIn();
+      scheduler.start();
+      await settle();
+
+      signedOut.add(SignedOutReason.expired);
+      await settle();
+
+      verify(sync.clear).called(1);
+    });
+
+    test('when the app starts without a session', () async {
+      when(() => auth.hasSession).thenAnswer((_) async => false);
+      await session.restore();
+
+      scheduler.start();
+      await settle();
+
+      verify(sync.clear).called(1);
+      verifyNever(sync.sync);
+    });
+  });
+
+  test('signs out when the number is bound to another phone', () async {
+    when(
+      sync.sync,
+    ).thenAnswer((_) async => const Result.failure(SyncFailure.deviceMismatch));
+    await signedIn();
+
+    scheduler.start();
+    await settle();
+
+    verify(() => auth.signOut(SignedOutReason.deviceReleased)).called(1);
+  });
+
+  test('an error while wiping is logged, not left uncaught', () async {
+    when(sync.clear).thenThrow(StateError('keystore'));
+    when(() => auth.hasSession).thenAnswer((_) async => false);
+    await session.restore();
+
+    scheduler.start();
+    await settle();
+
+    expect(talker.history, isNotEmpty);
+  });
+
+  test('other failures keep the session and the data', () async {
+    when(sync.sync)
+        .thenAnswer((_) async => const Result.failure(SyncFailure.offline));
+    await signedIn();
+
+    scheduler.start();
+    await settle();
+
+    verifyNever(() => auth.signOut(any()));
+    verifyNever(sync.clear);
+  });
+}

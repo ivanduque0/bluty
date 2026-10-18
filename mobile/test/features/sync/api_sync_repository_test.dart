@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bluty/api/generated/bluty_api.dart';
 import 'package:bluty/api/generated/clients/app_sync_client.dart';
 import 'package:bluty/api/generated/models/effective_access_dto.dart';
@@ -29,6 +31,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:talker_flutter/talker_flutter.dart';
 
 class _MockApi extends Mock implements BlutyApi;
 
@@ -124,16 +127,21 @@ final _response = SyncResponseDto(
   validityDays: 7,
 );
 
-DioException _status(int code) => DioException.badResponse(
+DioException _status(int code, {Object? body}) => DioException.badResponse(
   statusCode: code,
   requestOptions: RequestOptions(),
-  response: Response(requestOptions: RequestOptions(), statusCode: code),
+  response: Response(
+    requestOptions: RequestOptions(),
+    statusCode: code,
+    data: body,
+  ),
 );
 
 void main() {
   late _MockSyncClient client;
   late AppDatabase db;
   late ControllerSecretStore secrets;
+  late Talker talker;
   late ApiSyncRepository repository;
 
   setUp(() {
@@ -145,7 +153,8 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     FlutterSecureStorage.setMockInitialValues({});
     secrets = ControllerSecretStore(const FlutterSecureStorage());
-    repository = ApiSyncRepository(api, device, db, secrets);
+    talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
+    repository = ApiSyncRepository(api, device, db, secrets, talker);
   });
   tearDown(() => db.close());
 
@@ -324,7 +333,7 @@ void main() {
       when(() => device.identifier).thenAnswer((_) async => 'device-1');
 
       expect(
-        await ApiSyncRepository(api, device, db, failing).sync(),
+        await ApiSyncRepository(api, device, db, failing, talker).sync(),
         const Result<void, SyncFailure>.failure(SyncFailure.unknown),
       );
       expect(
@@ -363,12 +372,62 @@ void main() {
     });
 
     test('says when the number is bound to another phone', () async {
-      fail(_status(409));
+      fail(_status(409, body: {'code': 'DEVICE_MISMATCH'}));
 
       expect(
         await repository.sync(),
         const Result<void, SyncFailure>.failure(SyncFailure.deviceMismatch),
       );
+    });
+
+    test('a conflict that is not JSON is unknown', () async {
+      fail(_status(409, body: '<html>Conflict</html>'));
+
+      expect(
+        await repository.sync(),
+        const Result<void, SyncFailure>.failure(SyncFailure.unknown),
+      );
+    });
+
+    test('another conflict is not taken for a device mismatch', () async {
+      fail(_status(409, body: {'code': 'SOMETHING_ELSE'}));
+
+      expect(
+        await repository.sync(),
+        const Result<void, SyncFailure>.failure(SyncFailure.unknown),
+      );
+    });
+
+    test('logs why it failed, never what the API sent', () async {
+      // An error whose text carries a secret from the answer.
+      fail(StateError('bad controller {"secret": "secret-1"}'));
+
+      await repository.sync();
+
+      final logs = talker.history.map((log) => log.generateTextMessage());
+      expect(logs, isNotEmpty);
+      expect(logs.join('\n'), isNot(contains('secret-1')));
+    });
+
+    test('one sync at a time: a second call joins the running one', () async {
+      final answer = Completer<SyncResponseDto>();
+      when(
+        () => client.appSyncSync(
+          xDeviceIdentifier: any(named: 'xDeviceIdentifier'),
+        ),
+      ).thenAnswer((_) => answer.future);
+
+      final first = repository.sync();
+      final second = repository.sync();
+      answer.complete(_response);
+
+      expect(await first, const Result<void, SyncFailure>.ok(null));
+      expect(await second, const Result<void, SyncFailure>.ok(null));
+      verify(
+        () => client.appSyncSync(
+          xDeviceIdentifier: any(named: 'xDeviceIdentifier'),
+        ),
+      ).called(1);
     });
 
     test('any other error is unknown', () async {
@@ -435,6 +494,63 @@ void main() {
         (service.service, service.allowed, service.restrictedAt),
         ('ble_open', false, 'unknown'),
       );
+    });
+  });
+
+  group('clear', () {
+    test('forgets the stored data and the secrets', () async {
+      respond(_response);
+      await repository.sync();
+
+      await repository.clear();
+
+      for (final table in db.allTables) {
+        expect(
+          await db.select(table).get(),
+          isEmpty,
+          reason: table.actualTableName,
+        );
+      }
+      expect(await secrets.read('ctl1'), isNull);
+      expect(await repository.validity(), isNull);
+    });
+
+    test('a sync still running cannot write after it', () async {
+      final answer = Completer<SyncResponseDto>();
+      when(
+        () => client.appSyncSync(
+          xDeviceIdentifier: any(named: 'xDeviceIdentifier'),
+        ),
+      ).thenAnswer((_) => answer.future);
+
+      final sync = repository.sync();
+      final clear = repository.clear();
+      answer.complete(_response);
+      await Future.wait<void>([sync, clear]);
+
+      expect(await db.select(db.memberships).get(), isEmpty);
+      expect(await secrets.read('ctl1'), isNull);
+      expect(await repository.validity(), isNull);
+    });
+
+    test('a sync asked after it starts anew instead of joining the old one '
+        '(logging out and in again)', () async {
+      final oldAnswer = Completer<SyncResponseDto>();
+      when(
+        () => client.appSyncSync(
+          xDeviceIdentifier: any(named: 'xDeviceIdentifier'),
+        ),
+      ).thenAnswer((_) => oldAnswer.future);
+      final old = repository.sync();
+      final clear = repository.clear();
+
+      respond(_response);
+      final fresh = repository.sync();
+      oldAnswer.complete(_response);
+      await Future.wait<void>([old, clear, fresh]);
+
+      expect(await db.select(db.memberships).get(), hasLength(2));
+      expect(await secrets.read('ctl1'), 'secret-1');
     });
   });
 
