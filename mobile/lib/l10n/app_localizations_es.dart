@@ -109,6 +109,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get myProfileSubtitle => 'Huella / Face ID, idioma y sesión';
 
   @override
+  String get biometrics => 'Huella / Face ID para abrir';
+
+  @override
+  String get biometricsSubtitle => 'Pide tu huella antes de cada apertura';
+
+  @override
+  String get biometricsUnavailable =>
+      'Tu teléfono no tiene huella ni Face ID configurados';
+
+  @override
+  String get biometricsReason =>
+      'Confirma que eres tú para cambiar este ajuste';
+
+  @override
   String get language => 'Idioma';
 
   @override

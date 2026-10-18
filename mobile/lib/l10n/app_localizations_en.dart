@@ -110,6 +110,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myProfileSubtitle => 'Fingerprint / Face ID, language and session';
 
   @override
+  String get biometrics => 'Fingerprint / Face ID to open';
+
+  @override
+  String get biometricsSubtitle =>
+      'Asks for your fingerprint before each opening';
+
+  @override
+  String get biometricsUnavailable =>
+      'Your phone has no fingerprint or Face ID set up';
+
+  @override
+  String get biometricsReason => 'Confirm it\'s you to change this setting';
+
+  @override
   String get language => 'Language';
 
   @override

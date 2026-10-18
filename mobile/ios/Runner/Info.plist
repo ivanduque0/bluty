@@ -66,6 +66,8 @@
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
+		<key>NSFaceIDUsageDescription</key>
+		<string>Bluty asks for your Face ID before opening a gate, if you turn it on.</string>
 		<!-- Plain HTTP only to local addresses (the API on your machine in dev); HTTPS everywhere else. -->
 		<key>NSAppTransportSecurity</key>
 		<dict>

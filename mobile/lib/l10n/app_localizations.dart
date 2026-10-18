@@ -278,6 +278,30 @@ abstract class AppLocalizations {
   /// **'Fingerprint / Face ID, language and session'**
   String get myProfileSubtitle;
 
+  /// No description provided for @biometrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint / Face ID to open'**
+  String get biometrics;
+
+  /// No description provided for @biometricsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks for your fingerprint before each opening'**
+  String get biometricsSubtitle;
+
+  /// No description provided for @biometricsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone has no fingerprint or Face ID set up'**
+  String get biometricsUnavailable;
+
+  /// No description provided for @biometricsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to change this setting'**
+  String get biometricsReason;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:

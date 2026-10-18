@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:talker_dio_logger/talker_dio_logger.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
@@ -30,6 +31,10 @@ abstract class ThirdPartyModule {
 
   @lazySingleton
   AndroidId get androidId => const AndroidId();
+
+  /// The fingerprint / Face ID prompt.
+  @lazySingleton
+  LocalAuthentication get localAuth => LocalAuthentication();
 
   /// Tells when the network comes back, to sync then.
   @lazySingleton

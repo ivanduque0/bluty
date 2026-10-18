@@ -6,6 +6,7 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/settings/domain/app_language.dart';
+import 'package:bluty/features/settings/presentation/biometric_cubit.dart';
 import 'package:bluty/features/settings/presentation/language_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +63,7 @@ class _ProfileView extends StatelessWidget {
                           rows: [
                             if (profile.device case final device?)
                               _BoundPhoneRow(device: device),
+                            const _BiometricsRow(),
                             const _LanguageRow(),
                           ],
                         ),
@@ -183,6 +185,42 @@ class _BoundPhoneRow extends StatelessWidget {
       },
     );
   }
+}
+
+/// "Huella / Face ID para abrir": the switch, disabled (saying why) on a phone
+/// without either set up.
+class _BiometricsRow extends StatelessWidget {
+  const _BiometricsRow();
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) {
+      final cubit = getIt<BiometricCubit>();
+      unawaited(cubit.load());
+      return cubit;
+    },
+    child: BlocBuilder<BiometricCubit, BiometricState>(
+      builder: (context, state) {
+        final l10n = AppLocalizations.of(context);
+        final canChange = state.loaded && state.available;
+        return _SettingRow(
+          icon: Icons.fingerprint_rounded,
+          title: l10n.biometrics,
+          subtitle: state.loaded && !state.available
+              ? l10n.biometricsUnavailable
+              : l10n.biometricsSubtitle,
+          trailing: Switch(
+            value: state.enabled,
+            onChanged: canChange
+                ? (_) => context.read<BiometricCubit>().toggle(
+                    l10n.biometricsReason,
+                  )
+                : null,
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// "Idioma": the language the app is in (chosen, or the phone's), and a list

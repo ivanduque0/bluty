@@ -7,6 +7,7 @@ import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/features/settings/domain/app_language.dart';
+import 'package:bluty/features/settings/presentation/biometric_cubit.dart';
 import 'package:bluty/features/settings/presentation/language_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -24,10 +25,14 @@ class _MockSessionCubit extends MockCubit<SessionState> implements SessionCubit;
 class _MockLanguageCubit extends MockCubit<AppLanguage?>
     implements LanguageCubit;
 
+class _MockBiometricCubit extends MockCubit<BiometricState>
+    implements BiometricCubit;
+
 void main() {
   late _MockProfileCubit cubit;
   late _MockSessionCubit session;
   late _MockLanguageCubit language;
+  late _MockBiometricCubit biometrics;
 
   setUpAll(() => registerFallbackValue(AppLanguage.spanish));
 
@@ -36,6 +41,12 @@ void main() {
     language = _MockLanguageCubit();
     when(() => language.state).thenReturn(null);
     when(() => language.choose(any())).thenAnswer((_) async {});
+    biometrics = _MockBiometricCubit();
+    when(() => biometrics.load()).thenAnswer((_) async {});
+    when(() => biometrics.toggle(any())).thenAnswer((_) async {});
+    when(() => biometrics.state)
+        .thenReturn(const BiometricState(available: true, loaded: true));
+    getIt.registerFactory<BiometricCubit>(() => biometrics);
     session = _MockSessionCubit();
     when(() => cubit.watch()).thenReturn(null);
     when(() => cubit.state).thenReturn(ProfileState.loaded(profile));
@@ -142,6 +153,38 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => language.choose(AppLanguage.english)).called(1);
+  });
+
+  testWidgets('switches the fingerprint / Face ID before opening', (
+    tester,
+  ) async {
+    final l10n = await pumpProfile(tester);
+    expect(find.text(l10n.biometrics), findsOneWidget);
+    expect(find.text(l10n.biometricsSubtitle), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    await tester.tap(find.byType(Switch));
+
+    verify(() => biometrics.toggle(l10n.biometricsReason)).called(1);
+  });
+
+  testWidgets('shows it on when it is', (tester) async {
+    when(() => biometrics.state).thenReturn(
+      const BiometricState(available: true, enabled: true, loaded: true),
+    );
+    await pumpProfile(tester);
+
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+  });
+
+  testWidgets('a phone without fingerprint / face cannot turn it on', (
+    tester,
+  ) async {
+    when(() => biometrics.state).thenReturn(const BiometricState(loaded: true));
+    final l10n = await pumpProfile(tester);
+
+    expect(find.text(l10n.biometricsUnavailable), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
   });
 
   testWidgets('logs out', (tester) async {

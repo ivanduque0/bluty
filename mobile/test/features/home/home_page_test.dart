@@ -7,6 +7,7 @@ import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/settings/presentation/biometric_cubit.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,9 @@ import '../../helpers/fixtures.dart';
 class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
 
 class _MockSessionCubit extends MockCubit<SessionState> implements SessionCubit;
+
+class _MockBiometricCubit extends MockCubit<BiometricState>
+    implements BiometricCubit;
 
 void main() {
   late _MockProfileCubit cubit;
@@ -47,6 +51,10 @@ void main() {
     when(() => session.logout()).thenAnswer((_) async {});
     when(() => session.state).thenReturn(const SessionState.authenticated());
     getIt.registerFactory<ProfileCubit>(() => cubit);
+    final biometrics = _MockBiometricCubit();
+    when(biometrics.load).thenAnswer((_) async {});
+    when(() => biometrics.state).thenReturn(const BiometricState());
+    getIt.registerFactory<BiometricCubit>(() => biometrics);
   });
 
   tearDown(getIt.reset);
