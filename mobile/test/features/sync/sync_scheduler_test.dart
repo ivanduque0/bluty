@@ -42,6 +42,8 @@ void main() {
     when(sync.clear).thenAnswer((_) async {});
     when(() => connectivity.onConnectivityChanged)
         .thenAnswer((_) => network.stream);
+    when(connectivity.checkConnectivity)
+        .thenAnswer((_) async => [ConnectivityResult.wifi]);
     session = SessionCubit(auth);
     talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
     scheduler = SyncScheduler(sync, auth, session, connectivity, talker);
@@ -110,6 +112,40 @@ void main() {
     });
   });
 
+  test('when the app started offline and the network comes back, even if '
+      'the platform only reports changes', () async {
+    when(connectivity.checkConnectivity)
+        .thenAnswer((_) async => [ConnectivityResult.none]);
+    await signedIn();
+    scheduler.start();
+    await settle();
+    clearInteractions(sync);
+
+    network.add([ConnectivityResult.mobile]);
+    await settle();
+
+    verify(sync.sync).called(1);
+  });
+
+  test('a late answer about the network does not override a report that '
+      'came first', () async {
+    final check = Completer<List<ConnectivityResult>>();
+    when(connectivity.checkConnectivity).thenAnswer((_) => check.future);
+    await signedIn();
+    scheduler.start();
+    await settle();
+    network.add([ConnectivityResult.none]);
+    await settle();
+    check.complete([ConnectivityResult.wifi]);
+    await settle();
+    clearInteractions(sync);
+
+    network.add([ConnectivityResult.wifi]);
+    await settle();
+
+    verify(sync.sync).called(1);
+  });
+
   group('does not sync', () {
     test('without a session', () async {
       when(() => auth.hasSession).thenAnswer((_) async => false);
@@ -176,6 +212,29 @@ void main() {
     await settle();
 
     verify(() => auth.signOut(SignedOutReason.deviceReleased)).called(1);
+  });
+
+  test('a mismatch from an earlier session does not sign out the new one '
+      '(logged out and in during the sync)', () async {
+    final oldAnswer = Completer<Result<void, SyncFailure>>();
+    var calls = 0;
+    when(sync.sync).thenAnswer(
+      (_) => ++calls == 1
+          ? oldAnswer.future
+          : Future.value(const Result<void, SyncFailure>.ok(null)),
+    );
+    await signedIn();
+    scheduler.start();
+    await settle();
+
+    signedOut.add(SignedOutReason.none);
+    await settle();
+    session.loggedIn();
+    await settle();
+    oldAnswer.complete(const Result.failure(SyncFailure.deviceMismatch));
+    await settle();
+
+    verifyNever(() => auth.signOut(any()));
   });
 
   test('an error while wiping is logged, not left uncaught', () async {

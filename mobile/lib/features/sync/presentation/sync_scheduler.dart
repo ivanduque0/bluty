@@ -32,14 +32,25 @@ class SyncScheduler {
   StreamSubscription<SessionState>? _sessionChanges;
   StreamSubscription<List<ConnectivityResult>>? _networkChanges;
 
-  /// Null until the first report: that one is how things are, not a change.
+  /// Null until known: asked at start, or else the first report (that one is
+  /// how things are, not a change).
   bool? _online;
+
+  /// Each session start or end is a new one: a sync's result only acts on
+  /// the session it was started for.
+  int _sessionGeneration = 0;
 
   /// Call once the stored session was read.
   void start() {
     _onSession(_session.state);
     _sessionChanges = _session.stream.listen(_onSession);
     _networkChanges = _connectivity.onConnectivityChanged.listen(_onNetwork);
+    // Not every platform reports the current state on listening. A report
+    // that arrives while asking is newer: the answer must not override it.
+    _inBackground(() async {
+      final online = _isOnline(await _connectivity.checkConnectivity());
+      _online ??= online;
+    });
   }
 
   void appResumed() {
@@ -53,23 +64,35 @@ class SyncScheduler {
 
   bool get _signedIn => _session.state is Authenticated;
 
-  void _onSession(SessionState state) => switch (state) {
-    Authenticated() => _inBackground(_run),
-    // Also at startup: covers an app closed before a wipe finished.
-    Unauthenticated() => _inBackground(_sync.clear),
-    SessionUnknown() => null,
-  };
+  void _onSession(SessionState state) {
+    _sessionGeneration++;
+    switch (state) {
+      case Authenticated():
+        _inBackground(_run);
+      // Also at startup: covers an app closed before a wipe finished.
+      case Unauthenticated():
+        _inBackground(_sync.clear);
+      case SessionUnknown():
+        break;
+    }
+  }
 
   void _onNetwork(List<ConnectivityResult> results) {
-    final online = results.any((result) => result != ConnectivityResult.none);
+    final online = _isOnline(results);
     final cameBack = _online == false && online;
     _online = online;
     if (cameBack && _signedIn) _inBackground(_run);
   }
 
+  static bool _isOnline(List<ConnectivityResult> results) =>
+      results.any((result) => result != ConnectivityResult.none);
+
   Future<void> _run() async {
+    final generation = _sessionGeneration;
     final result = await _sync.sync();
-    if (result case Failure(failure: SyncFailure.deviceMismatch)) {
+    final sameSession = generation == _sessionGeneration && _signedIn;
+    if (result case Failure(failure: SyncFailure.deviceMismatch)
+        when sameSession) {
       await _auth.signOut(SignedOutReason.deviceReleased);
     }
   }
