@@ -83,7 +83,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get greetingEvening => 'Good evening,';
 
   @override
-  String get myUnits => 'My units';
+  String get activeContract => 'Active contract';
+
+  @override
+  String changeContract(int count) {
+    return 'Change contract · $count contracts';
+  }
+
+  @override
+  String get myContracts => 'My contracts';
+
+  @override
+  String get myContractsSubtitle => 'Choose which one to view';
+
+  @override
+  String get contractsBluetoothHint =>
+      'With Bluetooth you can open in any of your contracts: the app detects which one you\'re at.';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String dataValid(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Up to date · valid $days more days offline',
+      one: 'Up to date · valid 1 more day offline',
+      zero: 'Up to date · valid less than a day more offline',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dataExpired =>
+      'Your data expired · connect to the internet to update it';
 
   @override
   String get noUnits => 'You don\'t belong to any unit.';

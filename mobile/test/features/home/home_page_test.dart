@@ -1,14 +1,17 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/widgets/status_chip.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
-import 'package:bluty/features/home/presentation/home_page.dart';
+import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fixtures.dart';
@@ -21,10 +24,25 @@ void main() {
   late _MockProfileCubit cubit;
   late _MockSessionCubit session;
 
+  /// Synced an hour ago, valid 7 days: 6 whole days left.
+  final fresh = profile.copyWith(
+    validity: SyncValidity(
+      syncedAt: DateTime.now().subtract(const Duration(hours: 1)),
+      validityDays: 7,
+    ),
+  );
+  final chacao = fresh.memberships.single.copyWith(
+    id: 'm2',
+    role: MemberRole.employee,
+    unitLabel: 'Piso 5',
+    contractId: 'c2',
+    contractName: 'Oficinas Chacao',
+  );
+
   setUp(() {
     cubit = _MockProfileCubit();
     session = _MockSessionCubit();
-    when(() => cubit.load()).thenAnswer((_) async {});
+    when(() => cubit.watch()).thenReturn(null);
     when(() => session.logout()).thenAnswer((_) async {});
     when(() => session.state).thenReturn(const SessionState.authenticated());
     getIt.registerFactory<ProfileCubit>(() => cubit);
@@ -36,11 +54,11 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<SessionCubit>.value(
         value: session,
-        child: const MaterialApp(
-          locale: Locale('es'),
+        child: MaterialApp.router(
+          locale: const Locale('es'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: HomePage(),
+          routerConfig: GoRouter(routes: $appRoutes),
         ),
       ),
     );
@@ -48,26 +66,45 @@ void main() {
   }
 
   testWidgets('greets by first name with the initials', (tester) async {
-    when(() => cubit.state).thenReturn(const ProfileState.loaded(profile));
+    when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
     await pumpHome(tester);
 
     expect(find.text('María'), findsOneWidget);
     expect(find.text('MP'), findsOneWidget);
   });
 
-  testWidgets('lists each unit with its contract and role', (tester) async {
-    when(() => cubit.state).thenReturn(const ProfileState.loaded(profile));
+  testWidgets('shows the active contract with its unit and role', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
     final l10n = await pumpHome(tester);
 
+    expect(find.text(l10n.activeContract.toUpperCase()), findsOneWidget);
     expect(find.text('Torres del Parque'), findsOneWidget);
     expect(find.text('Apto 301 · ${l10n.rolePrimary}'), findsOneWidget);
     expect(find.byType(StatusChip), findsNothing);
   });
 
+  testWidgets('shows the contract chosen on this phone', (tester) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(
+          memberships: [fresh.memberships.single, chacao],
+          activeMembershipId: 'm2',
+        ),
+      ),
+    );
+    final l10n = await pumpHome(tester);
+
+    expect(find.text('Oficinas Chacao'), findsOneWidget);
+    expect(find.text('Piso 5 · ${l10n.roleEmployee}'), findsOneWidget);
+    expect(find.text('Torres del Parque'), findsNothing);
+  });
+
   testWidgets('marks a suspended membership', (tester) async {
-    final suspended = profile.copyWith(
+    final suspended = fresh.copyWith(
       memberships: <Membership>[
-        profile.memberships.single.copyWith(suspended: true),
+        fresh.memberships.single.copyWith(suspended: true),
       ],
     );
     when(() => cubit.state).thenReturn(ProfileState.loaded(suspended));
@@ -76,8 +113,63 @@ void main() {
     expect(find.widgetWithText(StatusChip, l10n.suspended), findsOneWidget);
   });
 
+  testWidgets('offers changing the contract only with more than one, and '
+      'opens the list', (tester) async {
+    when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
+    final l10n = await pumpHome(tester);
+    expect(find.text(l10n.changeContract(1)), findsNothing);
+
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(memberships: [fresh.memberships.single, chacao]),
+      ),
+    );
+    await pumpHome(tester);
+    await tester.tap(find.text(l10n.changeContract(2)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ContractsPage), findsOneWidget);
+  });
+
+  testWidgets('says how many days the data stays valid offline', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
+    final l10n = await pumpHome(tester);
+
+    expect(find.text(l10n.dataValid(6)), findsOneWidget);
+    expect(
+      find.text('Datos al día · válidos 6 días más sin internet'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('says when the data expired', (tester) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(
+          validity: SyncValidity(
+            syncedAt: DateTime.now().subtract(const Duration(days: 8)),
+            validityDays: 7,
+          ),
+        ),
+      ),
+    );
+    final l10n = await pumpHome(tester);
+
+    expect(find.text(l10n.dataExpired), findsOneWidget);
+  });
+
+  testWidgets('says when there are no units', (tester) async {
+    when(() => cubit.state)
+        .thenReturn(ProfileState.loaded(fresh.copyWith(memberships: [])));
+    final l10n = await pumpHome(tester);
+
+    expect(find.text(l10n.noUnits), findsOneWidget);
+  });
+
   testWidgets('logs out from the header', (tester) async {
-    when(() => cubit.state).thenReturn(const ProfileState.loaded(profile));
+    when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
     final l10n = await pumpHome(tester);
 
     await tester.tap(find.byTooltip(l10n.logout));

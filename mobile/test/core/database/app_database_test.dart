@@ -129,8 +129,44 @@ void main() {
     expect(state?.validityDays, 5);
   });
 
+  test('replacing the synced data keeps the preferences', () async {
+    await seed();
+    await db
+        .into(db.users)
+        .insert(
+          UsersCompanion.insert(
+            id: 'u1',
+            fullName: 'María Pérez',
+            phone: '+584121234567',
+          ),
+        );
+    await db.setPreference('active_membership_id', 'm1');
+
+    await db.deleteSyncedData();
+
+    for (final table in db.allTables) {
+      if (table == db.preferences) continue;
+      expect(
+        await db.select(table).get(),
+        isEmpty,
+        reason: table.actualTableName,
+      );
+    }
+    expect(await db.preference('active_membership_id'), 'm1');
+  });
+
+  test('a preference is replaced, not duplicated', () async {
+    await db.setPreference('active_membership_id', 'm1');
+    await db.setPreference('active_membership_id', 'm2');
+
+    expect(await db.preference('active_membership_id'), 'm2');
+    expect(await db.select(db.preferences).get(), hasLength(1));
+    expect(await db.preference('missing'), isNull);
+  });
+
   test('clear wipes every table', () async {
     await seed();
+    await db.setPreference('active_membership_id', 'm1');
 
     await db.clear();
 

@@ -7,6 +7,7 @@ import 'package:bluty/api/generated/models/app_profile_device_dto_platform.dart'
 import 'package:bluty/api/generated/models/app_profile_dto.dart';
 import 'package:bluty/api/generated/models/app_profile_user_dto.dart';
 import 'package:bluty/features/home/domain/profile.dart';
+import 'package:bluty/features/sync/domain/sync_validity.dart';
 
 /// `GET /app/auth/me`, as the API returns it.
 final profileDto = AppProfileDto(
@@ -37,10 +38,14 @@ final profileDto = AppProfileDto(
   ],
 );
 
-/// The same profile in the app's domain.
-const profile = Profile(
-  user: ProfileUser(id: 'u1', fullName: 'María Pérez', phone: '+584121234567'),
-  memberships: [
+/// The profile as Inicio reads it from the local database.
+final profile = Profile(
+  user: const ProfileUser(
+    id: 'u1',
+    fullName: 'María Pérez',
+    phone: '+584121234567',
+  ),
+  memberships: const [
     Membership(
       id: 'm1',
       role: MemberRole.primary,
@@ -52,4 +57,8 @@ const profile = Profile(
       contractTimezone: 'America/Caracas',
     ),
   ],
+  validity: SyncValidity(
+    syncedAt: DateTime.utc(2026, 10, 18, 12),
+    validityDays: 7,
+  ),
 );

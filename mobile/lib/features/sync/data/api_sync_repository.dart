@@ -1,4 +1,5 @@
 import 'package:bluty/api/generated/bluty_api.dart';
+import 'package:bluty/api/generated/models/app_profile_user_dto.dart';
 import 'package:bluty/api/generated/models/schedule_window_dto_day_of_week.dart';
 import 'package:bluty/api/generated/models/service_access_dto_service.dart';
 import 'package:bluty/api/generated/models/sync_membership_dto.dart';
@@ -68,10 +69,13 @@ class ApiSyncRepository implements SyncRepository {
 
   Future<Result<void, SyncFailure>> _sync() async {
     final SyncResponseDto response;
+    final AppProfileUserDto user;
     try {
       response = await _api.appSync.appSyncSync(
         xDeviceIdentifier: await _device.identifier,
       );
+      // Who is logged in isn't in the sync; Inicio needs it offline too.
+      user = (await _api.appAuth.appAuthMe()).user;
     } on DioException catch (error) {
       return _failed(switch (error) {
         _ when error.isOffline => SyncFailure.offline,
@@ -84,7 +88,7 @@ class ApiSyncRepository implements SyncRepository {
       return _failed(SyncFailure.unknown, error);
     }
     try {
-      await _store(response);
+      await _store(response, user);
       return const Result.ok(null);
       // Rolled back: the previous sync is still there.
       // ignore: avoid_catches_without_on_clauses
@@ -124,40 +128,49 @@ class ApiSyncRepository implements SyncRepository {
 
   /// All or nothing: the secrets go last, inside the transaction, so the sync
   /// is recorded only if they were saved too.
-  Future<void> _store(SyncResponseDto response) => _db.transaction(() async {
-    await _db.clear();
-    await _db.batch((batch) {
-      for (final (position, membership) in response.memberships.indexed) {
-        _insertMembership(batch, membership, position);
-      }
-      for (final controller in response.controllers) {
-        batch
-          ..insert(
-            _db.controllers,
-            ControllersCompanion.insert(
-              id: controller.id,
-              contractId: controller.contractId,
-              bleName: controller.bleName,
+  Future<void> _store(SyncResponseDto response, AppProfileUserDto user) =>
+      _db.transaction(() async {
+        await _db.deleteSyncedData();
+        await _db.batch((batch) {
+          batch.insert(
+            _db.users,
+            UsersCompanion.insert(
+              id: user.id,
+              fullName: user.fullName,
+              phone: user.phone,
             ),
-          )
-          ..insertAll(_db.controllerGates, [
-            for (final gateId in controller.gateIds)
-              ControllerGatesCompanion.insert(
-                controllerId: controller.id,
-                gateId: gateId,
-              ),
-          ]);
-      }
-    });
-    await _db.saveSyncState(
-      syncedAt: response.syncedAt,
-      validityDays: response.validityDays.toInt(),
-    );
-    await _secrets.replaceAll({
-      for (final controller in response.controllers)
-        controller.id: controller.secret,
-    });
-  });
+          );
+          for (final (position, membership) in response.memberships.indexed) {
+            _insertMembership(batch, membership, position);
+          }
+          for (final controller in response.controllers) {
+            batch
+              ..insert(
+                _db.controllers,
+                ControllersCompanion.insert(
+                  id: controller.id,
+                  contractId: controller.contractId,
+                  bleName: controller.bleName,
+                ),
+              )
+              ..insertAll(_db.controllerGates, [
+                for (final gateId in controller.gateIds)
+                  ControllerGatesCompanion.insert(
+                    controllerId: controller.id,
+                    gateId: gateId,
+                  ),
+              ]);
+          }
+        });
+        await _db.saveSyncState(
+          syncedAt: response.syncedAt,
+          validityDays: response.validityDays.toInt(),
+        );
+        await _secrets.replaceAll({
+          for (final controller in response.controllers)
+            controller.id: controller.secret,
+        });
+      });
 
   void _insertMembership(
     Batch batch,

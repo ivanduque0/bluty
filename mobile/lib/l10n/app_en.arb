@@ -22,7 +22,24 @@
   "greetingMorning": "Good morning,",
   "greetingAfternoon": "Good afternoon,",
   "greetingEvening": "Good evening,",
-  "myUnits": "My units",
+  "activeContract": "Active contract",
+  "changeContract": "Change contract · {count} contracts",
+  "@changeContract": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "myContracts": "My contracts",
+  "myContractsSubtitle": "Choose which one to view",
+  "contractsBluetoothHint": "With Bluetooth you can open in any of your contracts: the app detects which one you're at.",
+  "back": "Back",
+  "dataValid": "{days, plural, =0{Up to date · valid less than a day more offline} =1{Up to date · valid 1 more day offline} other{Up to date · valid {days} more days offline}}",
+  "@dataValid": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "dataExpired": "Your data expired · connect to the internet to update it",
   "noUnits": "You don't belong to any unit.",
   "suspended": "Suspended",
   "rolePrimary": "Primary",

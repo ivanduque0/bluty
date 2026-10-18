@@ -1,9 +1,11 @@
-import 'package:bluty/core/result.dart';
-import 'package:bluty/features/auth/domain/auth_failure.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 
-/// Where the logged-in profile comes from. Today the API; stage 2's sync
-/// moves it to the local database without the screens noticing.
+/// The profile kept on the phone by the sync.
 abstract interface class ProfileRepository {
-  Future<Result<Profile, AuthFailure>> profile();
+  /// Who is logged in and their units, as last synced: null until the first
+  /// sync lands. Emits again whenever they change.
+  Stream<Profile?> watchProfile();
+
+  /// The contract Inicio shows; kept on this phone until signing out.
+  Future<void> setActiveMembership(String membershipId);
 }

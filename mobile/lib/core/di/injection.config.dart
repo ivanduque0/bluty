@@ -24,7 +24,8 @@ import 'package:bluty/features/auth/presentation/login/login_cubit.dart'
     as _i353;
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart'
     as _i979;
-import 'package:bluty/features/home/data/api_profile_repository.dart' as _i367;
+import 'package:bluty/features/home/data/local_profile_repository.dart'
+    as _i241;
 import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
 import 'package:bluty/features/sync/data/api_sync_repository.dart' as _i740;
@@ -63,6 +64,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1044.ControllerSecretStore>(
       () => _i1044.ControllerSecretStore(gh<_i558.FlutterSecureStorage>()),
     );
+    gh.lazySingleton<_i424.ProfileRepository>(
+      () => _i241.LocalProfileRepository(gh<_i230.AppDatabase>()),
+    );
     gh.lazySingleton<_i829.DeviceIdentity>(
       () => _i829.DeviceIdentity(
         gh<_i76.AndroidId>(),
@@ -84,11 +88,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i207.Talker>(),
       ),
     );
+    gh.factory<_i189.ProfileCubit>(
+      () => _i189.ProfileCubit(gh<_i424.ProfileRepository>()),
+    );
     gh.lazySingleton<_i574.BlutyApi>(
       () => thirdPartyModule.api(gh<_i361.Dio>()),
-    );
-    gh.lazySingleton<_i424.ProfileRepository>(
-      () => _i367.ApiProfileRepository(gh<_i574.BlutyApi>()),
     );
     gh.lazySingleton<_i60.AuthRepository>(
       () => _i40.ApiAuthRepository(
@@ -96,9 +100,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i364.SessionStore>(),
         gh<_i829.DeviceIdentity>(),
       ),
-    );
-    gh.factory<_i189.ProfileCubit>(
-      () => _i189.ProfileCubit(gh<_i424.ProfileRepository>()),
     );
     gh.lazySingleton<_i298.SyncRepository>(
       () => _i740.ApiSyncRepository(

@@ -230,11 +230,53 @@ abstract class AppLocalizations {
   /// **'Good evening,'**
   String get greetingEvening;
 
-  /// No description provided for @myUnits.
+  /// No description provided for @activeContract.
   ///
   /// In en, this message translates to:
-  /// **'My units'**
-  String get myUnits;
+  /// **'Active contract'**
+  String get activeContract;
+
+  /// No description provided for @changeContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Change contract · {count} contracts'**
+  String changeContract(int count);
+
+  /// No description provided for @myContracts.
+  ///
+  /// In en, this message translates to:
+  /// **'My contracts'**
+  String get myContracts;
+
+  /// No description provided for @myContractsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which one to view'**
+  String get myContractsSubtitle;
+
+  /// No description provided for @contractsBluetoothHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With Bluetooth you can open in any of your contracts: the app detects which one you\'re at.'**
+  String get contractsBluetoothHint;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @dataValid.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Up to date · valid less than a day more offline} =1{Up to date · valid 1 more day offline} other{Up to date · valid {days} more days offline}}'**
+  String dataValid(int days);
+
+  /// No description provided for @dataExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data expired · connect to the internet to update it'**
+  String get dataExpired;
 
   /// No description provided for @noUnits.
   ///

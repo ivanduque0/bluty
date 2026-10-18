@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Profile {
 
- ProfileUser get user; List<Membership> get memberships;
+ ProfileUser get user; List<Membership> get memberships;/// How long this data lets the app open gates without internet.
+ SyncValidity get validity;/// The membership chosen on this phone, if any.
+ String? get activeMembershipId;
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +29,20 @@ $ProfileCopyWith<Profile> get copyWith => _$ProfileCopyWithImpl<Profile>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Profile;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.user, _this.user) || other.user == _this.user)&&const DeepCollectionEquality().equals(other.memberships, _this.memberships));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.user, _this.user) || other.user == _this.user)&&const DeepCollectionEquality().equals(other.memberships, _this.memberships)&&(identical(other.validity, _this.validity) || other.validity == _this.validity)&&(identical(other.activeMembershipId, _this.activeMembershipId) || other.activeMembershipId == _this.activeMembershipId));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Profile;
-  return Object.hash(runtimeType,_this.user,const DeepCollectionEquality().hash(_this.memberships));
+  return Object.hash(runtimeType,_this.user,const DeepCollectionEquality().hash(_this.memberships),_this.validity,_this.activeMembershipId);
 }
 
 @override
 String toString() {
   final _this = this as Profile;
-  return 'Profile(user: ${_this.user}, memberships: ${_this.memberships})';
+  return 'Profile(user: ${_this.user}, memberships: ${_this.memberships}, validity: ${_this.validity}, activeMembershipId: ${_this.activeMembershipId})';
 }
 
 
@@ -51,11 +53,11 @@ abstract mixin class $ProfileCopyWith<$Res>  {
   factory $ProfileCopyWith(Profile value, $Res Function(Profile) _then) = _$ProfileCopyWithImpl;
 @useResult
 $Res call({
- ProfileUser user, List<Membership> memberships
+ ProfileUser user, List<Membership> memberships, SyncValidity validity, String? activeMembershipId
 });
 
 
-$ProfileUserCopyWith<$Res> get user;
+$ProfileUserCopyWith<$Res> get user;$SyncValidityCopyWith<$Res> get validity;
 
 }
 /// @nodoc
@@ -68,11 +70,13 @@ class _$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? memberships = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? memberships = null,Object? validity = null,Object? activeMembershipId = freezed,}) {
   return _then(Profile(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as ProfileUser,memberships: null == memberships ? _self.memberships : memberships // ignore: cast_nullable_to_non_nullable
-as List<Membership>,
+as List<Membership>,validity: null == validity ? _self.validity : validity // ignore: cast_nullable_to_non_nullable
+as SyncValidity,activeMembershipId: freezed == activeMembershipId ? _self.activeMembershipId : activeMembershipId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of Profile
@@ -83,6 +87,15 @@ $ProfileUserCopyWith<$Res> get user {
   
   return $ProfileUserCopyWith<$Res>(_self.user, (value) {
     return _then(_self.copyWith(user: value));
+  });
+}/// Create a copy of Profile
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SyncValidityCopyWith<$Res> get validity {
+  
+  return $SyncValidityCopyWith<$Res>(_self.validity, (value) {
+    return _then(_self.copyWith(validity: value));
   });
 }
 }
@@ -166,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.user,_that.memberships);case _:
+return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId);case _:
   return orElse();
 
 }
@@ -187,10 +200,10 @@ return $default(_that.user,_that.memberships);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId)  $default,) {final _that = this;
 switch (_that) {
 case _Profile():
-return $default(_that.user,_that.memberships);case _:
+return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +220,10 @@ return $default(_that.user,_that.memberships);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProfileUser user,  List<Membership> memberships)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId)?  $default,) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.user,_that.memberships);case _:
+return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId);case _:
   return null;
 
 }
@@ -221,8 +234,8 @@ return $default(_that.user,_that.memberships);case _:
 /// @nodoc
 
 
-class _Profile implements Profile {
-  const _Profile({required this.user, required  List<Membership> memberships}): _memberships = memberships;
+class _Profile extends Profile {
+  const _Profile({required this.user, required  List<Membership> memberships, required this.validity, this.activeMembershipId}): _memberships = memberships,super._();
   
 
 @override final  ProfileUser user;
@@ -233,6 +246,10 @@ class _Profile implements Profile {
   return EqualUnmodifiableListView(_memberships);
 }
 
+/// How long this data lets the app open gates without internet.
+@override final  SyncValidity validity;
+/// The membership chosen on this phone, if any.
+@override final  String? activeMembershipId;
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
@@ -244,18 +261,18 @@ _$ProfileCopyWith<_Profile> get copyWith => __$ProfileCopyWithImpl<_Profile>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.user, user) || other.user == user)&&const DeepCollectionEquality().equals(other.memberships, _memberships));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.user, user) || other.user == user)&&const DeepCollectionEquality().equals(other.memberships, _memberships)&&(identical(other.validity, validity) || other.validity == validity)&&(identical(other.activeMembershipId, activeMembershipId) || other.activeMembershipId == activeMembershipId));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,user,const DeepCollectionEquality().hash(_memberships));
+    return Object.hash(runtimeType,user,const DeepCollectionEquality().hash(_memberships),validity,activeMembershipId);
 }
 
 @override
 String toString() {
-    return 'Profile(user: $user, memberships: $memberships)';
+    return 'Profile(user: $user, memberships: $memberships, validity: $validity, activeMembershipId: $activeMembershipId)';
 }
 
 
@@ -266,11 +283,11 @@ abstract mixin class _$ProfileCopyWith<$Res> implements $ProfileCopyWith<$Res> {
   factory _$ProfileCopyWith(_Profile value, $Res Function(_Profile) _then) = __$ProfileCopyWithImpl;
 @override @useResult
 $Res call({
- ProfileUser user, List<Membership> memberships
+ ProfileUser user, List<Membership> memberships, SyncValidity validity, String? activeMembershipId
 });
 
 
-@override $ProfileUserCopyWith<$Res> get user;
+@override $ProfileUserCopyWith<$Res> get user;@override $SyncValidityCopyWith<$Res> get validity;
 
 }
 /// @nodoc
@@ -283,11 +300,13 @@ class __$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? memberships = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? memberships = null,Object? validity = null,Object? activeMembershipId = freezed,}) {
   return _then(_Profile(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as ProfileUser,memberships: null == memberships ? _self._memberships : memberships // ignore: cast_nullable_to_non_nullable
-as List<Membership>,
+as List<Membership>,validity: null == validity ? _self.validity : validity // ignore: cast_nullable_to_non_nullable
+as SyncValidity,activeMembershipId: freezed == activeMembershipId ? _self.activeMembershipId : activeMembershipId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -299,6 +318,15 @@ $ProfileUserCopyWith<$Res> get user {
   
   return $ProfileUserCopyWith<$Res>(_self.user, (value) {
     return _then(_self.copyWith(user: value));
+  });
+}/// Create a copy of Profile
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SyncValidityCopyWith<$Res> get validity {
+  
+  return $SyncValidityCopyWith<$Res>(_self.validity, (value) {
+    return _then(_self.copyWith(validity: value));
   });
 }
 }

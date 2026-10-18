@@ -93,6 +93,27 @@ class ControllerGates extends Table {
   Set<Column<Object>> get primaryKey => {controllerId, gateId};
 }
 
+/// Who is logged in (`GET /app/auth/me`), refreshed by each sync: Inicio greets
+/// them without internet. A single row.
+class Users extends Table {
+  TextColumn get id => text()();
+  TextColumn get fullName => text()();
+  TextColumn get phone => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Choices made on this phone (e.g. the active contract). A sync keeps them;
+/// signing out wipes them.
+class Preferences extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 /// The last successful sync: a single row, written only through
 /// `AppDatabase.saveSyncState` (always id 0).
 class SyncStates extends Table {
@@ -115,16 +136,25 @@ class SyncStates extends Table {
     Controllers,
     ControllerGates,
     SyncStates,
+    Users,
+    Preferences,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
+  /// 2: [Users] and [Preferences].
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.createTable(users);
+        await migrator.createTable(preferences);
+      }
+    },
     // SQLite leaves foreign keys (and so the cascades) off unless asked.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
@@ -147,6 +177,23 @@ class AppDatabase extends _$AppDatabase {
   Future<SyncState?> syncState() => (select(
     syncStates,
   )..where((state) => state.id.equals(_syncStateId))).getSingleOrNull();
+
+  Future<String?> preference(String key) async => (await (select(
+    preferences,
+  )..where((row) => row.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> setPreference(String key, String value) => into(
+    preferences,
+  ).insertOnConflictUpdate(PreferencesCompanion.insert(key: key, value: value));
+
+  /// Everything a sync brings, before it writes the new data. The
+  /// [preferences] stay.
+  Future<void> deleteSyncedData() => transaction(() async {
+    for (final table in allTables) {
+      if (table == preferences) continue;
+      await delete(table).go();
+    }
+  });
 
   /// Forgets everything (logout, or signed out by the server).
   Future<void> clear() => transaction(() async {

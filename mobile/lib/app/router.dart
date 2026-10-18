@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bluty/features/auth/presentation/login/login_page.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -9,12 +10,24 @@ import 'package:talker_flutter/talker_flutter.dart';
 
 part 'router.g.dart';
 
-@TypedGoRoute<HomeRoute>(path: '/')
+@TypedGoRoute<HomeRoute>(
+  path: '/',
+  routes: [TypedGoRoute<ContractsRoute>(path: 'contracts')],
+)
 class HomeRoute extends GoRouteData with $HomeRoute {
   const HomeRoute();
 
   @override
   Widget build(BuildContext context, GoRouterState state) => const HomePage();
+}
+
+/// "My contracts", to switch the active one.
+class ContractsRoute extends GoRouteData with $ContractsRoute {
+  const ContractsRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const ContractsPage();
 }
 
 @TypedGoRoute<LoginRoute>(path: '/login')

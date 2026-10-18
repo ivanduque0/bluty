@@ -123,12 +123,12 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Profile profile)?  loaded,TResult Function( AuthFailure failure)?  failed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Profile profile)?  loaded,TResult Function()?  failed,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ProfileLoading() when loading != null:
 return loading();case ProfileLoaded() when loaded != null:
 return loaded(_that.profile);case ProfileFailed() when failed != null:
-return failed(_that.failure);case _:
+return failed();case _:
   return orElse();
 
 }
@@ -146,12 +146,12 @@ return failed(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Profile profile)  loaded,required TResult Function( AuthFailure failure)  failed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Profile profile)  loaded,required TResult Function()  failed,}) {final _that = this;
 switch (_that) {
 case ProfileLoading():
 return loading();case ProfileLoaded():
 return loaded(_that.profile);case ProfileFailed():
-return failed(_that.failure);}
+return failed();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -165,12 +165,12 @@ return failed(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Profile profile)?  loaded,TResult? Function( AuthFailure failure)?  failed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Profile profile)?  loaded,TResult? Function()?  failed,}) {final _that = this;
 switch (_that) {
 case ProfileLoading() when loading != null:
 return loading();case ProfileLoaded() when loaded != null:
 return loaded(_that.profile);case ProfileFailed() when failed != null:
-return failed(_that.failure);case _:
+return failed();case _:
   return null;
 
 }
@@ -291,68 +291,32 @@ $ProfileCopyWith<$Res> get profile {
 
 
 class ProfileFailed implements ProfileState {
-  const ProfileFailed(this.failure);
+  const ProfileFailed();
   
 
- final  AuthFailure failure;
 
-/// Create a copy of ProfileState
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ProfileFailedCopyWith<ProfileFailed> get copyWith => _$ProfileFailedCopyWithImpl<ProfileFailed>(this, _$identity);
+
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileFailed&&(identical(other.failure, failure) || other.failure == failure));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileFailed);
 }
 
 
 @override
-int get hashCode {
-    return Object.hash(runtimeType,failure);
-}
+int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-    return 'ProfileState.failed(failure: $failure)';
+    return 'ProfileState.failed()';
 }
 
 
 }
 
-/// @nodoc
-abstract mixin class $ProfileFailedCopyWith<$Res> implements $ProfileStateCopyWith<$Res> {
-  factory $ProfileFailedCopyWith(ProfileFailed value, $Res Function(ProfileFailed) _then) = _$ProfileFailedCopyWithImpl;
-@useResult
-$Res call({
- AuthFailure failure
-});
 
 
-
-
-}
-/// @nodoc
-class _$ProfileFailedCopyWithImpl<$Res>
-    implements $ProfileFailedCopyWith<$Res> {
-  _$ProfileFailedCopyWithImpl(this._self, this._then);
-
-  final ProfileFailed _self;
-  final $Res Function(ProfileFailed) _then;
-
-/// Create a copy of ProfileState
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? failure = null,}) {
-  return _then(ProfileFailed(
-null == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
-as AuthFailure,
-  ));
-}
-
-
-}
 
 // dart format on

@@ -16,4 +16,11 @@ abstract class SyncValidity with _$SyncValidity {
   DateTime get validUntil => syncedAt.add(Duration(days: validityDays));
 
   bool isValidAt(DateTime now) => now.isBefore(validUntil);
+
+  /// Whole days left at [now] ("valid 6 more days" right after a 7-day sync);
+  /// 0 on the last day and once expired.
+  int daysLeftAt(DateTime now) {
+    final left = validUntil.difference(now);
+    return left.isNegative ? 0 : left.inDays;
+  }
 }

@@ -1,14 +1,29 @@
+import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'profile.freezed.dart';
 
-/// Who is logged in and the units they belong to.
+/// Who is logged in and the units they belong to, as last synced.
 @freezed
 abstract class Profile with _$Profile {
   const factory Profile({
     required ProfileUser user,
     required List<Membership> memberships,
+
+    /// How long this data lets the app open gates without internet.
+    required SyncValidity validity,
+
+    /// The membership chosen on this phone, if any.
+    String? activeMembershipId,
   }) = _Profile;
+
+  const Profile._();
+
+  /// The building being viewed: the one chosen on this phone or, if none was
+  /// (or it's gone), the first one.
+  Membership? get activeMembership =>
+      memberships.where((m) => m.id == activeMembershipId).firstOrNull ??
+      memberships.firstOrNull;
 }
 
 @freezed

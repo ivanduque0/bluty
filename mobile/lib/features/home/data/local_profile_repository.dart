@@ -1,0 +1,78 @@
+import 'package:bluty/core/database/app_database.dart' hide Membership;
+import 'package:bluty/core/database/app_database.dart' as stored;
+import 'package:bluty/features/home/domain/profile.dart';
+import 'package:bluty/features/home/domain/profile_repository.dart';
+import 'package:bluty/features/sync/domain/sync_validity.dart';
+import 'package:drift/drift.dart';
+import 'package:injectable/injectable.dart';
+
+/// The profile from the local database, written there by the sync: Inicio
+/// works without internet.
+@LazySingleton(as: ProfileRepository)
+class LocalProfileRepository implements ProfileRepository {
+  LocalProfileRepository(this._db);
+
+  final AppDatabase _db;
+
+  static const _activeMembershipKey = 'active_membership_id';
+
+  @override
+  Stream<Profile?> watchProfile() => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.users,
+          _db.memberships,
+          _db.syncStates,
+          _db.preferences,
+        },
+      )
+      .watch()
+      .asyncMap((_) => _read());
+
+  @override
+  Future<void> setActiveMembership(String membershipId) =>
+      _db.setPreference(_activeMembershipKey, membershipId);
+
+  /// In one transaction: never half of a sync.
+  Future<Profile?> _read() => _db.transaction(() async {
+    final user = await _db.select(_db.users).getSingleOrNull();
+    final state = await _db.syncState();
+    if (user == null || state == null) return null;
+    final memberships = await (_db.select(
+      _db.memberships,
+    )..orderBy([(m) => OrderingTerm(expression: m.position)])).get();
+    return Profile(
+      user: ProfileUser(
+        id: user.id,
+        fullName: user.fullName,
+        phone: user.phone,
+      ),
+      memberships: [for (final row in memberships) row.toDomain()],
+      validity: SyncValidity(
+        syncedAt: state.syncedAt,
+        validityDays: state.validityDays,
+      ),
+      activeMembershipId: await _db.preference(_activeMembershipKey),
+    );
+  });
+}
+
+/// The stored rows stop here: nothing past `data` sees them.
+extension on stored.Membership {
+  Membership toDomain() => Membership(
+    id: id,
+    role: switch (role) {
+      'primary' => MemberRole.primary,
+      'secondary' => MemberRole.secondary,
+      'employee' => MemberRole.employee,
+      _ => MemberRole.unknown,
+    },
+    suspended: suspended,
+    unitId: unitId,
+    unitLabel: unitLabel,
+    contractId: contractId,
+    contractName: contractName,
+    contractTimezone: contractTimezone,
+  );
+}

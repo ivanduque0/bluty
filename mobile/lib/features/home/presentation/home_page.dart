@@ -1,27 +1,25 @@
-import 'dart:async';
-
+import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
-import 'package:bluty/core/widgets/action_tile.dart';
 import 'package:bluty/core/widgets/status_chip.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
+import 'package:bluty/features/home/presentation/member_role_label.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Who is logged in and their units. Stage 2 adds the gates and opening them.
+/// Inicio: who is logged in, the active contract (and switching it) and how
+/// long the synced data stays valid offline. Read from the phone, so it works
+/// without internet.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) {
-      final cubit = getIt<ProfileCubit>();
-      unawaited(cubit.load());
-      return cubit;
-    },
+    create: (_) => getIt<ProfileCubit>()..watch(),
     child: const _HomeView(),
   );
 }
@@ -48,7 +46,7 @@ class _HomeView extends StatelessWidget {
                   Text(l10n.profileError, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   OutlinedButton(
-                    onPressed: () => context.read<ProfileCubit>().load(),
+                    onPressed: () => context.read<ProfileCubit>().watch(),
                     child: Text(l10n.retry),
                   ),
                 ],
@@ -64,14 +62,12 @@ class _HomeView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 10),
-                      child: Text(
-                        l10n.myUnits.toUpperCase(),
-                        style: text.labelSmall,
-                      ),
-                    ),
-                    if (profile.memberships.isEmpty)
+                    if (profile.activeMembership case final active?)
+                      _ActiveContractCard(
+                        membership: active,
+                        contracts: profile.memberships.length,
+                      )
+                    else
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Text(
@@ -79,10 +75,8 @@ class _HomeView extends StatelessWidget {
                           style: text.bodyMedium?.copyWith(color: c.inkSoft),
                         ),
                       ),
-                    for (final membership in profile.memberships) ...[
-                      _MembershipTile(membership: membership),
-                      const SizedBox(height: 14),
-                    ],
+                    const SizedBox(height: 14),
+                    _ValidityLine(validity: profile.validity),
                   ],
                 ),
               ),
@@ -166,29 +160,153 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _MembershipTile extends StatelessWidget {
-  const _MembershipTile({required this.membership});
+/// The building being viewed, with the person's unit and role; with more than
+/// one contract, the way to switch it.
+class _ActiveContractCard extends StatelessWidget {
+  const _ActiveContractCard({
+    required this.membership,
+    required this.contracts,
+  });
 
   final Membership membership;
+  final int contracts;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final role = switch (membership.role) {
-      MemberRole.primary => l10n.rolePrimary,
-      MemberRole.secondary => l10n.roleSecondary,
-      MemberRole.employee => l10n.roleEmployee,
-      MemberRole.unknown => '',
-    };
-    return ActionTile(
-      icon: Icons.apartment_rounded,
-      title: membership.contractName,
-      subtitle: role.isEmpty
-          ? membership.unitLabel
-          : '${membership.unitLabel} · $role',
-      trailing: membership.suspended
-          ? StatusChip(label: l10n.suspended, tone: ChipTone.warning)
-          : null,
+    final c = BlutyColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final role = memberRoleLabel(l10n, membership.role);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: c.primarySoft,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    Icons.apartment_rounded,
+                    size: 24,
+                    color: c.primaryText,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.activeContract.toUpperCase(),
+                        style: text.labelSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(membership.contractName, style: text.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(
+                        role.isEmpty
+                            ? membership.unitLabel
+                            : '${membership.unitLabel} · $role',
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (membership.suspended) ...[
+                  const SizedBox(width: 8),
+                  StatusChip(label: l10n.suspended, tone: ChipTone.warning),
+                ],
+              ],
+            ),
+            if (contracts > 1) ...[
+              const SizedBox(height: 14),
+              Material(
+                color: c.surfaceAlt,
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => const ContractsRoute().push<void>(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.changeContract(contracts),
+                            style: text.labelLarge?.copyWith(
+                              color: c.primaryText,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: c.primaryText,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Up to date · valid N more days offline", or that the data expired.
+class _ValidityLine extends StatelessWidget {
+  const _ValidityLine({required this.validity});
+
+  final SyncValidity validity;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = BlutyColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final now = DateTime.now();
+    final valid = validity.isValidAt(now);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: valid ? c.primary : c.danger,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              valid
+                  ? l10n.dataValid(validity.daysLeftAt(now))
+                  : l10n.dataExpired,
+              style: text.bodySmall?.copyWith(
+                color: valid ? null : c.dangerText,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

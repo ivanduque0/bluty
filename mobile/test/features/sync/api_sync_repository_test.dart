@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bluty/api/generated/bluty_api.dart';
+import 'package:bluty/api/generated/clients/app_auth_client.dart';
 import 'package:bluty/api/generated/clients/app_sync_client.dart';
 import 'package:bluty/api/generated/models/effective_access_dto.dart';
 import 'package:bluty/api/generated/models/gate_access_dto.dart';
@@ -33,9 +34,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
+import '../../helpers/fixtures.dart';
+
 class _MockApi extends Mock implements BlutyApi;
 
 class _MockSyncClient extends Mock implements AppSyncClient;
+
+class _MockAuthClient extends Mock implements AppAuthClient;
 
 class _MockDevice extends Mock implements DeviceIdentity;
 
@@ -139,6 +144,7 @@ DioException _status(int code, {Object? body}) => DioException.badResponse(
 
 void main() {
   late _MockSyncClient client;
+  late _MockAuthClient authClient;
   late AppDatabase db;
   late ControllerSecretStore secrets;
   late Talker talker;
@@ -148,6 +154,9 @@ void main() {
     client = _MockSyncClient();
     final api = _MockApi();
     when(() => api.appSync).thenReturn(client);
+    authClient = _MockAuthClient();
+    when(() => api.appAuth).thenReturn(authClient);
+    when(authClient.appAuthMe).thenAnswer((_) async => profileDto);
     final device = _MockDevice();
     when(() => device.identifier).thenAnswer((_) async => 'device-1');
     db = AppDatabase(NativeDatabase.memory());
@@ -246,6 +255,47 @@ void main() {
       expect((state?.syncedAt.toUtc(), state?.validityDays), (_syncedAt, 7));
     });
 
+    test('stores who is logged in, for Inicio without internet', () async {
+      respond(_response);
+
+      await repository.sync();
+
+      final user = await db.select(db.users).getSingle();
+      expect(
+        (user.id, user.fullName, user.phone),
+        ('u1', 'María Pérez', '+584121234567'),
+      );
+    });
+
+    test('keeps the contract chosen on this phone', () async {
+      respond(_response);
+      await repository.sync();
+      await db.setPreference('active_membership_id', 'm2');
+
+      await repository.sync();
+
+      expect(await db.preference('active_membership_id'), 'm2');
+    });
+
+    test('fails, keeping the previous sync, if who is logged in cannot be '
+        'read', () async {
+      respond(_response);
+      await repository.sync();
+      when(authClient.appAuthMe).thenThrow(
+        DioException.connectionError(
+          requestOptions: RequestOptions(),
+          reason: 'offline',
+        ),
+      );
+
+      expect(
+        await repository.sync(),
+        const Result<void, SyncFailure>.failure(SyncFailure.offline),
+      );
+      expect(await db.select(db.users).get(), hasLength(1));
+      expect(await db.select(db.memberships).get(), hasLength(2));
+    });
+
     test('keeps the secrets in secure storage only', () async {
       respond(_response);
 
@@ -329,6 +379,7 @@ void main() {
       final failing = _FailingSecrets();
       final api = _MockApi();
       when(() => api.appSync).thenReturn(client);
+      when(() => api.appAuth).thenReturn(authClient);
       final device = _MockDevice();
       when(() => device.identifier).thenAnswer((_) async => 'device-1');
 
