@@ -105,7 +105,8 @@ The design's tokens live in [`BlutyColors`](lib/core/theme/bluty_colors.dart): "
 lib/
 ├── main.dart, bootstrap.dart   # one entry point for every flavor; DI, logs, session
 ├── app/                        # MaterialApp, routes and the session redirect
-├── core/                       # config, DI, network (auth interceptor), Result, theme, shared widgets
+├── core/                       # config, DI, network (auth interceptor), Result, theme, shared widgets,
+│                               # local database (Drift: the synced data; controller secrets live in secure storage)
 ├── api/generated/              # client generated from backend/openapi.json
 ├── features/
 │   ├── auth/                   # login, session, device identity

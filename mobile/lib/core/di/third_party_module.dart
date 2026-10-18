@@ -1,9 +1,11 @@
 import 'package:android_id/android_id.dart';
 import 'package:bluty/api/generated/bluty_api.dart';
 import 'package:bluty/core/config/app_config.dart';
+import 'package:bluty/core/database/app_database.dart';
 import 'package:bluty/core/network/auth_interceptor.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 import 'package:talker_dio_logger/talker_dio_logger.dart';
@@ -58,4 +60,8 @@ abstract class ThirdPartyModule {
 
   @lazySingleton
   BlutyApi api(Dio dio) => BlutyApi(dio);
+
+  /// The synced data, in the app's documents folder (`bluty.sqlite`).
+  @lazySingleton
+  AppDatabase database() => AppDatabase(driftDatabase(name: 'bluty'));
 }

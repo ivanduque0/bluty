@@ -13,6 +13,7 @@
 import 'package:android_id/android_id.dart' as _i76;
 import 'package:bluty/api/generated/bluty_api.dart' as _i574;
 import 'package:bluty/core/config/app_config.dart' as _i701;
+import 'package:bluty/core/database/app_database.dart' as _i230;
 import 'package:bluty/core/di/third_party_module.dart' as _i298;
 import 'package:bluty/core/network/auth_interceptor.dart' as _i224;
 import 'package:bluty/features/auth/data/api_auth_repository.dart' as _i40;
@@ -26,6 +27,8 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart'
 import 'package:bluty/features/home/data/api_profile_repository.dart' as _i367;
 import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
+import 'package:bluty/features/sync/data/controller_secret_store.dart'
+    as _i1044;
 import 'package:device_info_plus/device_info_plus.dart' as _i833;
 import 'package:dio/dio.dart' as _i361;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
@@ -48,8 +51,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i833.DeviceInfoPlugin>(() => thirdPartyModule.deviceInfo);
     gh.lazySingleton<_i76.AndroidId>(() => thirdPartyModule.androidId);
+    gh.lazySingleton<_i230.AppDatabase>(() => thirdPartyModule.database());
     gh.lazySingleton<_i364.SessionStore>(
       () => _i364.SessionStore(gh<_i558.FlutterSecureStorage>()),
+    );
+    gh.lazySingleton<_i1044.ControllerSecretStore>(
+      () => _i1044.ControllerSecretStore(gh<_i558.FlutterSecureStorage>()),
     );
     gh.lazySingleton<_i829.DeviceIdentity>(
       () => _i829.DeviceIdentity(

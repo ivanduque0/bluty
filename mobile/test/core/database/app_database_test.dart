@@ -1,0 +1,145 @@
+import 'package:bluty/core/database/app_database.dart';
+import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+MembershipsCompanion _membership(String id) => MembershipsCompanion.insert(
+  id: id,
+  role: 'primary',
+  suspended: false,
+  scheduleMode: 'always',
+  unitId: 'un1',
+  unitLabel: 'Apto 301',
+  contractId: 'c1',
+  contractName: 'Torres del Parque',
+  contractTimezone: 'America/Caracas',
+  position: 0,
+);
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = AppDatabase(NativeDatabase.memory()));
+  tearDown(() => db.close());
+
+  Future<void> seed() async {
+    await db.into(db.memberships).insert(_membership('m1'));
+    await db
+        .into(db.scheduleWindows)
+        .insert(
+          ScheduleWindowsCompanion.insert(
+            membershipId: 'm1',
+            dayOfWeek: 'monday',
+            startTime: '08:00',
+            endTime: '18:00',
+          ),
+        );
+    await db
+        .into(db.gateAccesses)
+        .insert(
+          GateAccessesCompanion.insert(
+            membershipId: 'm1',
+            gateId: 'g1',
+            name: 'Main gate',
+            allowed: true,
+          ),
+        );
+    await db
+        .into(db.serviceAccesses)
+        .insert(
+          ServiceAccessesCompanion.insert(
+            membershipId: 'm1',
+            service: 'ble_open',
+            allowed: false,
+            restrictedAt: const Value('unit'),
+          ),
+        );
+    await db
+        .into(db.controllers)
+        .insert(
+          ControllersCompanion.insert(
+            id: 'ctl1',
+            contractId: 'c1',
+            bleName: 'BLUTY-01',
+          ),
+        );
+    await db
+        .into(db.controllerGates)
+        .insert(
+          ControllerGatesCompanion.insert(controllerId: 'ctl1', gateId: 'g1'),
+        );
+    await db.saveSyncState(
+      syncedAt: DateTime.utc(2026, 10, 18),
+      validityDays: 7,
+    );
+  }
+
+  test('stores everything the sync returns', () async {
+    await seed();
+
+    expect(await db.select(db.memberships).get(), hasLength(1));
+    final window = await db.select(db.scheduleWindows).getSingle();
+    expect(
+      (window.dayOfWeek, window.startTime, window.endTime),
+      ('monday', '08:00', '18:00'),
+    );
+    final service = await db.select(db.serviceAccesses).getSingle();
+    expect((service.allowed, service.restrictedAt), (false, 'unit'));
+    expect((await db.select(db.controllers).getSingle()).bleName, 'BLUTY-01');
+    expect(
+      (await db.syncState())?.syncedAt.toUtc(),
+      DateTime.utc(2026, 10, 18),
+    );
+  });
+
+  test('a membership takes its schedule and access with it', () async {
+    await seed();
+
+    await db.delete(db.memberships).go();
+
+    expect(await db.select(db.scheduleWindows).get(), isEmpty);
+    expect(await db.select(db.gateAccesses).get(), isEmpty);
+    expect(await db.select(db.serviceAccesses).get(), isEmpty);
+  });
+
+  test('a controller takes its gates with it', () async {
+    await seed();
+
+    await db.delete(db.controllers).go();
+
+    expect(await db.select(db.controllerGates).get(), isEmpty);
+  });
+
+  test('the app has no sync state until it first syncs', () async {
+    expect(await db.syncState(), isNull);
+  });
+
+  test('keeps a single sync state', () async {
+    await seed();
+
+    await db.saveSyncState(
+      syncedAt: DateTime.utc(2026, 10, 19),
+      validityDays: 5,
+    );
+
+    final states = await db.select(db.syncStates).get();
+    expect(states, hasLength(1));
+    final state = await db.syncState();
+    expect(state?.syncedAt.toUtc(), DateTime.utc(2026, 10, 19));
+    expect(state?.validityDays, 5);
+  });
+
+  test('clear wipes every table', () async {
+    await seed();
+
+    await db.clear();
+
+    for (final table in db.allTables) {
+      expect(
+        await db.select(table).get(),
+        isEmpty,
+        reason: table.actualTableName,
+      );
+    }
+  });
+}
