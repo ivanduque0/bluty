@@ -110,7 +110,8 @@ lib/
 ├── api/generated/              # client generated from backend/openapi.json
 ├── features/
 │   ├── auth/                   # login, session, device identity
-│   └── home/                   # profile and units
+│   ├── home/                   # profile and units
+│   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline
 └── l10n/                       # English (template, and the fallback) and Spanish texts
 ```
 

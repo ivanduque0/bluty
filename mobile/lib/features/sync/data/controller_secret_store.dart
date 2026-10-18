@@ -16,15 +16,17 @@ class ControllerSecretStore {
       _storage.read(key: '$_prefix$controllerId');
 
   /// Leaves exactly [secrets] (controller id → secret): the ones of
-  /// controllers no longer synced are deleted.
+  /// controllers no longer synced are deleted. Writes first, deletes last: if
+  /// a write fails, the previous sync's secrets are all still there.
   Future<void> replaceAll(Map<String, String> secrets) async {
-    for (final key in await _keys()) {
+    final stale = await _keys();
+    for (final MapEntry(key: id, value: secret) in secrets.entries) {
+      await _storage.write(key: '$_prefix$id', value: secret);
+    }
+    for (final key in stale) {
       if (!secrets.containsKey(key.substring(_prefix.length))) {
         await _storage.delete(key: key);
       }
-    }
-    for (final MapEntry(key: id, value: secret) in secrets.entries) {
-      await _storage.write(key: '$_prefix$id', value: secret);
     }
   }
 

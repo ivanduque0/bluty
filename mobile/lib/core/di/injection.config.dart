@@ -14,7 +14,7 @@ import 'package:android_id/android_id.dart' as _i76;
 import 'package:bluty/api/generated/bluty_api.dart' as _i574;
 import 'package:bluty/core/config/app_config.dart' as _i701;
 import 'package:bluty/core/database/app_database.dart' as _i230;
-import 'package:bluty/core/di/third_party_module.dart' as _i298;
+import 'package:bluty/core/di/third_party_module.dart' as _i299;
 import 'package:bluty/core/network/auth_interceptor.dart' as _i224;
 import 'package:bluty/features/auth/data/api_auth_repository.dart' as _i40;
 import 'package:bluty/features/auth/data/device_identity.dart' as _i829;
@@ -27,8 +27,10 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart'
 import 'package:bluty/features/home/data/api_profile_repository.dart' as _i367;
 import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
+import 'package:bluty/features/sync/data/api_sync_repository.dart' as _i740;
 import 'package:bluty/features/sync/data/controller_secret_store.dart'
     as _i1044;
+import 'package:bluty/features/sync/domain/sync_repository.dart' as _i298;
 import 'package:device_info_plus/device_info_plus.dart' as _i833;
 import 'package:dio/dio.dart' as _i361;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
@@ -92,6 +94,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i829.DeviceIdentity>(),
       ),
     );
+    gh.lazySingleton<_i298.SyncRepository>(
+      () => _i740.ApiSyncRepository(
+        gh<_i574.BlutyApi>(),
+        gh<_i829.DeviceIdentity>(),
+        gh<_i230.AppDatabase>(),
+        gh<_i1044.ControllerSecretStore>(),
+      ),
+    );
     gh.factory<_i189.ProfileCubit>(
       () => _i189.ProfileCubit(gh<_i424.ProfileRepository>()),
     );
@@ -105,4 +115,4 @@ extension GetItInjectableX on _i174.GetIt {
   }
 }
 
-class _$ThirdPartyModule extends _i298.ThirdPartyModule {}
+class _$ThirdPartyModule extends _i299.ThirdPartyModule {}
