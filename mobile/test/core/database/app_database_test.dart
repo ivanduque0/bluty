@@ -187,13 +187,35 @@ void main() {
     expect((user.deviceName, user.deviceBoundAt), (null, null));
   });
 
-  test('clear wipes every table', () async {
+  test("the phone's own settings survive signing out and syncing", () async {
+    await db.setDeviceSetting('language', 'en');
+
+    await db.deleteSyncedData();
+    await db.clear();
+
+    expect(await db.deviceSetting('language'), 'en');
+    expect(await db.deviceSetting('missing'), isNull);
+  });
+
+  test('upgrading from schema 3 adds the phone settings', () async {
+    await db.close();
+    db = AppDatabase(
+      NativeDatabase.memory(setup: (raw) => raw.userVersion = 3),
+    );
+
+    await db.setDeviceSetting('language', 'es');
+
+    expect(await db.deviceSetting('language'), 'es');
+  });
+
+  test('clear wipes every table but the phone settings', () async {
     await seed();
     await db.setPreference('active_membership_id', 'm1');
 
     await db.clear();
 
     for (final table in db.allTables) {
+      if (table == db.deviceSettings) continue;
       expect(
         await db.select(table).get(),
         isEmpty,

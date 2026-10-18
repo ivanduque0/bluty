@@ -30,6 +30,7 @@
   "back": "Volver",
   "myProfile": "Mi perfil",
   "myProfileSubtitle": "Huella / Face ID, idioma y sesión",
+  "language": "Idioma",
   "boundPhone": "Teléfono vinculado",
   "boundPhoneSince": "{name} · desde el {date}",
   "boundPhoneSinceUnnamed": "Desde el {date}",

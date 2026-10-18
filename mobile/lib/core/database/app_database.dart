@@ -119,6 +119,16 @@ class Preferences extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// The phone's own settings (e.g. the app's language): they outlive signing
+/// out, so the login screen uses them too.
+class DeviceSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 /// The last successful sync: a single row, written only through
 /// `AppDatabase.saveSyncState` (always id 0).
 class SyncStates extends Table {
@@ -143,14 +153,16 @@ class SyncStates extends Table {
     SyncStates,
     Users,
     Preferences,
+    DeviceSettings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// 2: [Users] and [Preferences]. 3: the bound phone in [Users].
+  /// 4: [DeviceSettings].
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -163,6 +175,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(users, users.deviceName);
         await migrator.addColumn(users, users.deviceBoundAt);
       }
+      if (from < 4) await migrator.createTable(deviceSettings);
     },
     // SQLite leaves foreign keys (and so the cascades) off unless asked.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -195,18 +208,29 @@ class AppDatabase extends _$AppDatabase {
     preferences,
   ).insertOnConflictUpdate(PreferencesCompanion.insert(key: key, value: value));
 
+  Future<String?> deviceSetting(String key) async => (await (select(
+    deviceSettings,
+  )..where((row) => row.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> setDeviceSetting(String key, String value) =>
+      into(deviceSettings).insertOnConflictUpdate(
+        DeviceSettingsCompanion.insert(key: key, value: value),
+      );
+
   /// Everything a sync brings, before it writes the new data. The
-  /// [preferences] stay.
+  /// [preferences] and [deviceSettings] stay.
   Future<void> deleteSyncedData() => transaction(() async {
     for (final table in allTables) {
-      if (table == preferences) continue;
+      if (table == preferences || table == deviceSettings) continue;
       await delete(table).go();
     }
   });
 
-  /// Forgets everything (logout, or signed out by the server).
+  /// Forgets the session's data (logout, or signed out by the server); the
+  /// phone's [deviceSettings] stay.
   Future<void> clear() => transaction(() async {
     for (final table in allTables) {
+      if (table == deviceSettings) continue;
       await delete(table).go();
     }
   });

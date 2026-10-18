@@ -6,6 +6,8 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/settings/domain/app_language.dart';
+import 'package:bluty/features/settings/presentation/language_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,12 +21,21 @@ class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
 
 class _MockSessionCubit extends MockCubit<SessionState> implements SessionCubit;
 
+class _MockLanguageCubit extends MockCubit<AppLanguage?>
+    implements LanguageCubit;
+
 void main() {
   late _MockProfileCubit cubit;
   late _MockSessionCubit session;
+  late _MockLanguageCubit language;
+
+  setUpAll(() => registerFallbackValue(AppLanguage.spanish));
 
   setUp(() {
     cubit = _MockProfileCubit();
+    language = _MockLanguageCubit();
+    when(() => language.state).thenReturn(null);
+    when(() => language.choose(any())).thenAnswer((_) async {});
     session = _MockSessionCubit();
     when(() => cubit.watch()).thenReturn(null);
     when(() => cubit.state).thenReturn(ProfileState.loaded(profile));
@@ -49,8 +60,11 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      BlocProvider<SessionCubit>.value(
-        value: session,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<SessionCubit>.value(value: session),
+          BlocProvider<LanguageCubit>.value(value: language),
+        ],
         child: MaterialApp.router(
           locale: const Locale('es'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -113,6 +127,21 @@ void main() {
     final l10n = await pumpProfile(tester);
 
     expect(find.text(l10n.boundPhone), findsNothing);
+  });
+
+  testWidgets("shows the app's language and lets the person change it", (
+    tester,
+  ) async {
+    final l10n = await pumpProfile(tester);
+    expect(find.text(l10n.language), findsOneWidget);
+    expect(find.text('Español'), findsOneWidget);
+
+    await tester.tap(find.text(l10n.language));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    verify(() => language.choose(AppLanguage.english)).called(1);
   });
 
   testWidgets('logs out', (tester) async {

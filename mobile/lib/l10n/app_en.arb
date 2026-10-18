@@ -35,6 +35,7 @@
   "back": "Back",
   "myProfile": "My profile",
   "myProfileSubtitle": "Fingerprint / Face ID, language and session",
+  "language": "Language",
   "boundPhone": "Bound phone",
   "boundPhoneSince": "{name} · since {date}",
   "@boundPhoneSince": {

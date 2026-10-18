@@ -110,6 +110,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myProfileSubtitle => 'Fingerprint / Face ID, language and session';
 
   @override
+  String get language => 'Language';
+
+  @override
   String get boundPhone => 'Bound phone';
 
   @override

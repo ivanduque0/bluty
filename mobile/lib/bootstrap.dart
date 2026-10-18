@@ -2,6 +2,7 @@ import 'package:bluty/app/app.dart';
 import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/settings/presentation/language_cubit.dart';
 import 'package:bluty/features/sync/presentation/sync_scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,6 +29,9 @@ Future<void> bootstrap() async {
   FlutterError.onError = (details) =>
       talker.handle(details.exception, details.stack);
 
+  // The app starts in the language chosen on the phone, without a flash of
+  // the phone's own.
+  await getIt<LanguageCubit>().watch();
   await getIt<SessionCubit>().restore();
   getIt<SyncScheduler>().start();
   runApp(const BlutyApp());

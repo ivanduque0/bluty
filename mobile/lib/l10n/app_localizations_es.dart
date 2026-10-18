@@ -109,6 +109,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get myProfileSubtitle => 'Huella / Face ID, idioma y sesión';
 
   @override
+  String get language => 'Idioma';
+
+  @override
   String get boundPhone => 'Teléfono vinculado';
 
   @override

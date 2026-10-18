@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/settings/domain/app_language.dart';
+import 'package:bluty/features/settings/presentation/language_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -58,6 +62,7 @@ class _ProfileView extends StatelessWidget {
                           rows: [
                             if (profile.device case final device?)
                               _BoundPhoneRow(device: device),
+                            const _LanguageRow(),
                           ],
                         ),
                       ],
@@ -111,17 +116,22 @@ class _SettingsCard extends StatelessWidget {
   }
 }
 
-/// One row of the card: a teal icon, a title and a subtitle.
+/// One row of the card: a teal icon, a title, a subtitle and what goes on the
+/// right (a switch, a chevron).
 class _SettingRow extends StatelessWidget {
   const _SettingRow({
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.trailing,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +139,7 @@ class _SettingRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     return InkWell(
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -145,6 +156,7 @@ class _SettingRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
           ],
         ),
       ),
@@ -169,6 +181,57 @@ class _BoundPhoneRow extends StatelessWidget {
         final name? => l10n.boundPhoneSince(name, since),
         null => l10n.boundPhoneSinceUnnamed(since),
       },
+    );
+  }
+}
+
+/// "Idioma": the language the app is in (chosen, or the phone's), and a list
+/// to choose another.
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = BlutyColors.of(context);
+    final current =
+        AppLanguage.fromCode(Localizations.localeOf(context).languageCode) ??
+        AppLanguage.spanish;
+
+    return _SettingRow(
+      icon: Icons.language_rounded,
+      title: l10n.language,
+      subtitle: current.nativeName,
+      trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        builder: (sheet) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text(
+                  l10n.language,
+                  style: Theme.of(sheet).textTheme.titleMedium,
+                ),
+              ),
+              for (final language in AppLanguage.values)
+                ListTile(
+                  title: Text(language.nativeName),
+                  trailing: language == current
+                      ? Icon(Icons.check_rounded, color: c.primaryText)
+                      : null,
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    if (language != current) {
+                      unawaited(context.read<LanguageCubit>().choose(language));
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -28,6 +28,12 @@ import 'package:bluty/features/home/data/local_profile_repository.dart'
     as _i241;
 import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
+import 'package:bluty/features/settings/data/local_settings_repository.dart'
+    as _i506;
+import 'package:bluty/features/settings/domain/settings_repository.dart'
+    as _i389;
+import 'package:bluty/features/settings/presentation/language_cubit.dart'
+    as _i182;
 import 'package:bluty/features/sync/data/api_sync_repository.dart' as _i740;
 import 'package:bluty/features/sync/data/controller_secret_store.dart'
     as _i1044;
@@ -64,6 +70,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1044.ControllerSecretStore>(
       () => _i1044.ControllerSecretStore(gh<_i558.FlutterSecureStorage>()),
     );
+    gh.lazySingleton<_i389.SettingsRepository>(
+      () => _i506.LocalSettingsRepository(gh<_i230.AppDatabase>()),
+    );
     gh.lazySingleton<_i424.ProfileRepository>(
       () => _i241.LocalProfileRepository(gh<_i230.AppDatabase>()),
     );
@@ -93,6 +102,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i574.BlutyApi>(
       () => thirdPartyModule.api(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i182.LanguageCubit>(
+      () => _i182.LanguageCubit(gh<_i389.SettingsRepository>()),
     );
     gh.lazySingleton<_i60.AuthRepository>(
       () => _i40.ApiAuthRepository(
