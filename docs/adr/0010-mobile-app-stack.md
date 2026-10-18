@@ -30,6 +30,7 @@ The Flutter app ([M3b](../../README.md#roadmap)) logs people in with their phone
 | Environments | Flavors **dev / staging / prod** (`flutter_flavorizr`, run once), settings from `--dart-define-from-file=config/<flavor>.json`; icon and splash per flavor | The three install side by side with their own app id, name and icon badge. Only dev and staging may use plain HTTP, and on iOS only to local addresses. |
 | Quality | **very_good_analysis**, **mocktail**, **bloc_test**, `integration_test` | Strict lints; mocks without code generation. Integration tests grant the Bluetooth permission beforehand and use the fake BLE, so no `patrol`. |
 | Languages | `gen-l10n` with ARB files, English (template) and Spanish | Same languages as the CMS. The phone's language is used; any other falls back to English. |
+| Phone country code | **country_picker** (added 2026-10-18) | The login offers every country, with its flag, dial code, a search box and names in Spanish and English; a hand-written list of ~245 countries in two languages isn't worth maintaining. Only the picker comes from it: turning the typed number into E.164 (and dropping the Venezuelan leading 0) is the app's own rule in `PhoneCountry`. |
 | Look | Theme from the design's tokens (`lib/core/theme`), **Plus Jakarta Sans** bundled in `assets/fonts` | Not `google_fonts`: it downloads the font at runtime, and the app must look right offline. |
 
 Code is organised by feature (`lib/features/<feature>/{data,domain,presentation}`), with shared pieces in `lib/core`.

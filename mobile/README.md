@@ -31,7 +31,8 @@ The backend already serves stages 2 to 5: `/app/sync`, `/app/events/batch` (with
 
 ## How login works
 
-- The person types their phone number. The **first** login binds the account to this phone ([ADR-0007](../docs/adr/0007-device-bound-app-login.md)); later ones only work from it. The phone is identified by `ANDROID_ID` on Android and by a UUID kept in the Keychain on iOS (both survive reinstalling the app).
+- The person picks the country code (Venezuela, `+58`, by default; every country is offered, with a search box) and types their number. The app sends it in E.164, the format the backend stores phones in: `+58` and `0412-123-4567` become `+584121234567`, since for Venezuela the leading 0 is dropped.
+- The **first** login binds the account to this phone ([ADR-0007](../docs/adr/0007-device-bound-app-login.md)); later ones only work from it. The phone is identified by `ANDROID_ID` on Android and by a UUID kept in the Keychain on iOS (both survive reinstalling the app).
 - Tokens live in the Keychain / Keystore ([session_store.dart](lib/features/auth/data/session_store.dart)), never in plain storage.
 - The [auth interceptor](lib/core/network/auth_interceptor.dart) adds the access token and, when it expires, renews it **once** for every request waiting on it (refresh tokens are single use).
 - When renewing is impossible the session ends and the login screen says why: the CMS released the phone, the person no longer belongs to any unit, or the session expired. Without network the session is kept.

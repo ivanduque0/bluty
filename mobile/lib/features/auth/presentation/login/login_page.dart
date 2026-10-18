@@ -4,9 +4,11 @@ import 'package:bluty/core/widgets/brand_mark.dart';
 import 'package:bluty/core/widgets/info_banner.dart';
 import 'package:bluty/features/auth/data/session_store.dart';
 import 'package:bluty/features/auth/domain/auth_failure.dart';
+import 'package:bluty/features/auth/domain/phone_country.dart';
 import 'package:bluty/features/auth/presentation/login/login_cubit.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -29,6 +31,7 @@ class _LoginView extends StatefulWidget {
 
 class _LoginViewState extends State<_LoginView> {
   final _phone = TextEditingController();
+  PhoneCountry _country = PhoneCountry.fallback;
 
   @override
   void dispose() {
@@ -36,7 +39,36 @@ class _LoginViewState extends State<_LoginView> {
     super.dispose();
   }
 
-  void _submit() => context.read<LoginCubit>().submit(_phone.text);
+  void _submit() =>
+      context.read<LoginCubit>().submit(_country.toE164(_phone.text));
+
+  void _pickCountry() {
+    final l10n = AppLocalizations.of(context);
+    final c = BlutyColors.of(context);
+    final text = Theme.of(context).textTheme;
+    showCountryPicker(
+      context: context,
+      showPhoneCode: true,
+      favorite: [PhoneCountry.fallback.isoCode],
+      countryListTheme: CountryListThemeData(
+        backgroundColor: c.background,
+        textStyle: text.bodyLarge,
+        searchTextStyle: text.bodyLarge,
+        bottomSheetHeight: MediaQuery.sizeOf(context).height * 0.8,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        inputDecoration: InputDecoration(
+          hintText: l10n.countrySearch,
+          prefixIcon: Icon(Icons.search_rounded, color: c.inkMuted),
+        ),
+      ),
+      onSelect: (country) => setState(
+        () => _country = PhoneCountry(
+          isoCode: country.countryCode,
+          dialCode: country.phoneCode,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +148,11 @@ class _LoginViewState extends State<_LoginView> {
                             style: text.bodyLarge,
                             decoration: InputDecoration(
                               hintText: l10n.phoneHint,
+                              prefixIcon: _CountryCodeButton(
+                                dialCode: _country.dialCode,
+                                tooltip: l10n.countryCode,
+                                onPressed: submitting ? null : _pickCountry,
+                              ),
                               error: error == null ? null : _FieldError(error),
                             ),
                           ),
@@ -215,6 +252,45 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 8),
           Text(tagline, style: text.bodyMedium?.copyWith(color: c.onHeroSoft)),
         ],
+      ),
+    );
+  }
+}
+
+/// "+58 ⌄" at the start of the phone field; opens the country picker.
+class _CountryCodeButton extends StatelessWidget {
+  const _CountryCodeButton({
+    required this.dialCode,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final String dialCode;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BlutyColors.of(context);
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 16, right: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('+$dialCode', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more_rounded, size: 18, color: c.inkMuted),
+              const SizedBox(width: 12),
+              Container(width: 1, height: 24, color: c.line),
+            ],
+          ),
+        ),
       ),
     );
   }

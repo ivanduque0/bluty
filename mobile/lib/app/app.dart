@@ -7,6 +7,7 @@ import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_theme.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -35,7 +36,11 @@ class _BlutyAppState extends State<BlutyApp> {
     child: MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
       routerConfig: _router,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const [
+        ...AppLocalizations.localizationsDelegates,
+        // Country names in the login's code picker.
+        CountryLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: BlutyTheme.light(),
       darkTheme: BlutyTheme.dark(),

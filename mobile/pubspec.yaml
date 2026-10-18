@@ -79,6 +79,9 @@ dependencies:
     sdk: flutter
   # …and date and number formats; used by the generated translations (gen-l10n).
   intl: ^0.20.2
+  # The login's country code picker: every country, with flag, dial code, search
+  # and names in Spanish and English.
+  country_picker: ^2.0.28
 
   # ── Logs ─────────────────────────────────────────────────────────────────
   # Logs with an in-app viewer, to debug Bluetooth with an ESP32 in the field (dev

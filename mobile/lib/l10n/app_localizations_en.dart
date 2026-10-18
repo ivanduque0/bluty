@@ -26,7 +26,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneLabel => 'Phone';
 
   @override
-  String get phoneHint => '0412-123-4567';
+  String get phoneHint => '412 123 4567';
+
+  @override
+  String get countryCode => 'Country code';
+
+  @override
+  String get countrySearch => 'Search country';
 
   @override
   String get loginBindingInfo => 'Your account will be bound to this phone.';

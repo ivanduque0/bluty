@@ -41,14 +41,42 @@ void main() {
     ),
   );
 
-  testWidgets('sends the typed phone', (tester) async {
+  testWidgets('sends the typed phone with the Venezuelan code', (tester) async {
     when(() => login.state).thenReturn(const LoginState.idle());
     await pumpLogin(tester);
 
-    await tester.enterText(find.byType(TextField), '+584121234567');
+    await tester.enterText(find.byType(TextField), '412 123 4567');
     await tester.tap(find.byType(FilledButton));
 
     verify(() => login.submit('+584121234567')).called(1);
+  });
+
+  testWidgets('drops the 0 a Venezuelan number starts with', (tester) async {
+    when(() => login.state).thenReturn(const LoginState.idle());
+    await pumpLogin(tester);
+
+    await tester.enterText(find.byType(TextField), '0412-123-4567');
+    await tester.tap(find.byType(FilledButton));
+
+    verify(() => login.submit('+584121234567')).called(1);
+  });
+
+  testWidgets('sends the code of the country picked', (tester) async {
+    when(() => login.state).thenReturn(const LoginState.idle());
+    await pumpLogin(tester);
+
+    await tester.tap(find.text('+58'));
+    await tester.pumpAndSettle();
+    // The picker's search box.
+    await tester.enterText(find.byType(TextField).last, 'Colombia');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Colombia').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '300 123 4567');
+    await tester.tap(find.byType(FilledButton));
+
+    expect(find.text('+57'), findsOneWidget);
+    verify(() => login.submit('+573001234567')).called(1);
   });
 
   testWidgets('explains a phone bound to another device', (tester) async {

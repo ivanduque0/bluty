@@ -131,8 +131,20 @@ abstract class AppLocalizations {
   /// No description provided for @phoneHint.
   ///
   /// In en, this message translates to:
-  /// **'0412-123-4567'**
+  /// **'412 123 4567'**
   String get phoneHint;
+
+  /// No description provided for @countryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Country code'**
+  String get countryCode;
+
+  /// No description provided for @countrySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search country'**
+  String get countrySearch;
 
   /// No description provided for @loginBindingInfo.
   ///
