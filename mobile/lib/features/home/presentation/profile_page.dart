@@ -188,7 +188,7 @@ class _BoundPhoneRow extends StatelessWidget {
 }
 
 /// "Huella / Face ID para abrir": the switch, disabled (saying why) on a phone
-/// without either set up.
+/// without either set up, unless it's on (it can always be turned off).
 class _BiometricsRow extends StatelessWidget {
   const _BiometricsRow();
 
@@ -199,28 +199,60 @@ class _BiometricsRow extends StatelessWidget {
       unawaited(cubit.load());
       return cubit;
     },
-    child: BlocBuilder<BiometricCubit, BiometricState>(
-      builder: (context, state) {
-        final l10n = AppLocalizations.of(context);
-        final canChange = state.loaded && state.available;
-        return _SettingRow(
-          icon: Icons.fingerprint_rounded,
-          title: l10n.biometrics,
-          subtitle: state.loaded && !state.available
-              ? l10n.biometricsUnavailable
-              : l10n.biometricsSubtitle,
-          trailing: Switch(
-            value: state.enabled,
-            onChanged: canChange
-                ? (_) => context.read<BiometricCubit>().toggle(
-                    l10n.biometricsReason,
-                  )
-                : null,
-          ),
-        );
-      },
-    ),
+    child: const _BiometricsSwitch(),
   );
+}
+
+class _BiometricsSwitch extends StatefulWidget {
+  const _BiometricsSwitch();
+
+  @override
+  State<_BiometricsSwitch> createState() => _BiometricsSwitchState();
+}
+
+class _BiometricsSwitchState extends State<_BiometricsSwitch> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from the phone's settings, a fingerprint may have been set up or
+    // removed.
+    _lifecycle = AppLifecycleListener(
+      onResume: () =>
+          unawaited(context.read<BiometricCubit>().refreshAvailability()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<BiometricCubit, BiometricState>(
+        builder: (context, state) {
+          final l10n = AppLocalizations.of(context);
+          final canChange = state.canChange;
+          return _SettingRow(
+            icon: Icons.fingerprint_rounded,
+            title: l10n.biometrics,
+            subtitle: state.loaded && !state.available
+                ? l10n.biometricsUnavailable
+                : l10n.biometricsSubtitle,
+            trailing: Switch(
+              value: state.enabled,
+              onChanged: canChange
+                  ? (_) => context.read<BiometricCubit>().toggle(
+                      l10n.biometricsReason,
+                    )
+                  : null,
+            ),
+          );
+        },
+      );
 }
 
 /// "Idioma": the language the app is in (chosen, or the phone's), and a list

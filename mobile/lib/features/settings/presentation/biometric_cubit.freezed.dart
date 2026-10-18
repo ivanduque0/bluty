@@ -214,8 +214,8 @@ return $default(_that.available,_that.enabled,_that.loaded);case _:
 /// @nodoc
 
 
-class _BiometricState implements BiometricState {
-  const _BiometricState({this.available = false, this.enabled = false, this.loaded = false});
+class _BiometricState extends BiometricState {
+  const _BiometricState({this.available = false, this.enabled = false, this.loaded = false}): super._();
   
 
 @override@JsonKey() final  bool available;

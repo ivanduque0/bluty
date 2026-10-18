@@ -86,6 +86,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i230.AppDatabase>(),
       ),
     );
+    gh.factory<_i370.BiometricCubit>(
+      () => _i370.BiometricCubit(
+        gh<_i173.BiometricRepository>(),
+        gh<_i207.Talker>(),
+      ),
+    );
     gh.lazySingleton<_i389.SettingsRepository>(
       () => _i506.LocalSettingsRepository(gh<_i230.AppDatabase>()),
     );
@@ -112,9 +118,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i224.AuthInterceptor>(),
         gh<_i207.Talker>(),
       ),
-    );
-    gh.factory<_i370.BiometricCubit>(
-      () => _i370.BiometricCubit(gh<_i173.BiometricRepository>()),
     );
     gh.factory<_i189.ProfileCubit>(
       () => _i189.ProfileCubit(gh<_i424.ProfileRepository>()),

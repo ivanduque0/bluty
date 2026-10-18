@@ -44,6 +44,7 @@ void main() {
     biometrics = _MockBiometricCubit();
     when(() => biometrics.load()).thenAnswer((_) async {});
     when(() => biometrics.toggle(any())).thenAnswer((_) async {});
+    when(() => biometrics.refreshAvailability()).thenAnswer((_) async {});
     when(() => biometrics.state)
         .thenReturn(const BiometricState(available: true, loaded: true));
     getIt.registerFactory<BiometricCubit>(() => biometrics);
@@ -175,6 +176,26 @@ void main() {
     await pumpProfile(tester);
 
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+  });
+
+  testWidgets('a phone that lost its fingerprint / face can still turn it '
+      'off', (tester) async {
+    when(() => biometrics.state)
+        .thenReturn(const BiometricState(enabled: true, loaded: true));
+    await pumpProfile(tester);
+
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
+  });
+
+  testWidgets('checks again when the app comes back (a fingerprint set up '
+      'in the meantime)', (tester) async {
+    await pumpProfile(tester);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    verify(() => biometrics.refreshAvailability()).called(1);
   });
 
   testWidgets('a phone without fingerprint / face cannot turn it on', (
