@@ -43,6 +43,8 @@ void main() {
             id: 'u1',
             fullName: 'María Pérez',
             phone: '+584121234567',
+            deviceName: const Value('Pixel 8'),
+            deviceBoundAt: Value(DateTime.utc(2026, 10)),
           ),
         );
     // Inserted out of order: the API's order is `position`.
@@ -73,6 +75,8 @@ void main() {
         phone: '+584121234567',
       ),
     );
+    expect(profile.device?.name, 'Pixel 8');
+    expect(profile.device?.boundAt.toUtc(), DateTime.utc(2026, 10));
     expect([for (final m in profile.memberships) m.id], ['m1', 'm2']);
     final first = profile.memberships.first;
     expect(
@@ -82,6 +86,20 @@ void main() {
     expect(profile.validity.syncedAt.toUtc(), DateTime.utc(2026, 10, 18, 12));
     expect(profile.validity.validityDays, 7);
     expect(profile.activeMembershipId, isNull);
+  });
+
+  test('without a known bound phone there is no device', () async {
+    await synced();
+    await db
+        .update(db.users)
+        .write(
+          const UsersCompanion(
+            deviceName: Value(null),
+            deviceBoundAt: Value(null),
+          ),
+        );
+
+    expect((await repository.watchProfile().first)!.device, isNull);
   });
 
   test('a role this version of the app does not know is unknown', () async {

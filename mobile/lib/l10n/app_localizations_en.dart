@@ -110,6 +110,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myProfileSubtitle => 'Fingerprint / Face ID, language and session';
 
   @override
+  String get boundPhone => 'Bound phone';
+
+  @override
+  String boundPhoneSince(String name, DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.MMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$name · since $dateString';
+  }
+
+  @override
+  String boundPhoneSinceUnnamed(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.MMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'Since $dateString';
+  }
+
+  @override
   String get contractChangeError => 'Couldn\'t change the contract. Try again.';
 
   @override

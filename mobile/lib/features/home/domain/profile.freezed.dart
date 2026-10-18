@@ -17,7 +17,8 @@ mixin _$Profile {
 
  ProfileUser get user; List<Membership> get memberships;/// How long this data lets the app open gates without internet.
  SyncValidity get validity;/// The membership chosen on this phone, if any.
- String? get activeMembershipId;
+ String? get activeMembershipId;/// The phone the account is bound to, once a sync brought it.
+ BoundDevice? get device;
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,20 +30,20 @@ $ProfileCopyWith<Profile> get copyWith => _$ProfileCopyWithImpl<Profile>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Profile;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.user, _this.user) || other.user == _this.user)&&const DeepCollectionEquality().equals(other.memberships, _this.memberships)&&(identical(other.validity, _this.validity) || other.validity == _this.validity)&&(identical(other.activeMembershipId, _this.activeMembershipId) || other.activeMembershipId == _this.activeMembershipId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.user, _this.user) || other.user == _this.user)&&const DeepCollectionEquality().equals(other.memberships, _this.memberships)&&(identical(other.validity, _this.validity) || other.validity == _this.validity)&&(identical(other.activeMembershipId, _this.activeMembershipId) || other.activeMembershipId == _this.activeMembershipId)&&(identical(other.device, _this.device) || other.device == _this.device));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Profile;
-  return Object.hash(runtimeType,_this.user,const DeepCollectionEquality().hash(_this.memberships),_this.validity,_this.activeMembershipId);
+  return Object.hash(runtimeType,_this.user,const DeepCollectionEquality().hash(_this.memberships),_this.validity,_this.activeMembershipId,_this.device);
 }
 
 @override
 String toString() {
   final _this = this as Profile;
-  return 'Profile(user: ${_this.user}, memberships: ${_this.memberships}, validity: ${_this.validity}, activeMembershipId: ${_this.activeMembershipId})';
+  return 'Profile(user: ${_this.user}, memberships: ${_this.memberships}, validity: ${_this.validity}, activeMembershipId: ${_this.activeMembershipId}, device: ${_this.device})';
 }
 
 
@@ -53,11 +54,11 @@ abstract mixin class $ProfileCopyWith<$Res>  {
   factory $ProfileCopyWith(Profile value, $Res Function(Profile) _then) = _$ProfileCopyWithImpl;
 @useResult
 $Res call({
- ProfileUser user, List<Membership> memberships, SyncValidity validity, String? activeMembershipId
+ ProfileUser user, List<Membership> memberships, SyncValidity validity, String? activeMembershipId, BoundDevice? device
 });
 
 
-$ProfileUserCopyWith<$Res> get user;$SyncValidityCopyWith<$Res> get validity;
+$ProfileUserCopyWith<$Res> get user;$SyncValidityCopyWith<$Res> get validity;$BoundDeviceCopyWith<$Res>? get device;
 
 }
 /// @nodoc
@@ -70,13 +71,14 @@ class _$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? memberships = null,Object? validity = null,Object? activeMembershipId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? memberships = null,Object? validity = null,Object? activeMembershipId = freezed,Object? device = freezed,}) {
   return _then(Profile(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as ProfileUser,memberships: null == memberships ? _self.memberships : memberships // ignore: cast_nullable_to_non_nullable
 as List<Membership>,validity: null == validity ? _self.validity : validity // ignore: cast_nullable_to_non_nullable
 as SyncValidity,activeMembershipId: freezed == activeMembershipId ? _self.activeMembershipId : activeMembershipId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,device: freezed == device ? _self.device : device // ignore: cast_nullable_to_non_nullable
+as BoundDevice?,
   ));
 }
 /// Create a copy of Profile
@@ -96,6 +98,18 @@ $SyncValidityCopyWith<$Res> get validity {
   
   return $SyncValidityCopyWith<$Res>(_self.validity, (value) {
     return _then(_self.copyWith(validity: value));
+  });
+}/// Create a copy of Profile
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$BoundDeviceCopyWith<$Res>? get device {
+    if (_self.device == null) {
+    return null;
+  }
+
+  return $BoundDeviceCopyWith<$Res>(_self.device!, (value) {
+    return _then(_self.copyWith(device: value));
   });
 }
 }
@@ -179,10 +193,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId,  BoundDevice? device)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId);case _:
+return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId,_that.device);case _:
   return orElse();
 
 }
@@ -200,10 +214,10 @@ return $default(_that.user,_that.memberships,_that.validity,_that.activeMembersh
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId,  BoundDevice? device)  $default,) {final _that = this;
 switch (_that) {
 case _Profile():
-return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId);case _:
+return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId,_that.device);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -220,10 +234,10 @@ return $default(_that.user,_that.memberships,_that.validity,_that.activeMembersh
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProfileUser user,  List<Membership> memberships,  SyncValidity validity,  String? activeMembershipId,  BoundDevice? device)?  $default,) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId);case _:
+return $default(_that.user,_that.memberships,_that.validity,_that.activeMembershipId,_that.device);case _:
   return null;
 
 }
@@ -235,7 +249,7 @@ return $default(_that.user,_that.memberships,_that.validity,_that.activeMembersh
 
 
 class _Profile extends Profile {
-  const _Profile({required this.user, required  List<Membership> memberships, required this.validity, this.activeMembershipId}): _memberships = memberships,super._();
+  const _Profile({required this.user, required  List<Membership> memberships, required this.validity, this.activeMembershipId, this.device}): _memberships = memberships,super._();
   
 
 @override final  ProfileUser user;
@@ -250,6 +264,8 @@ class _Profile extends Profile {
 @override final  SyncValidity validity;
 /// The membership chosen on this phone, if any.
 @override final  String? activeMembershipId;
+/// The phone the account is bound to, once a sync brought it.
+@override final  BoundDevice? device;
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
@@ -261,18 +277,18 @@ _$ProfileCopyWith<_Profile> get copyWith => __$ProfileCopyWithImpl<_Profile>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.user, user) || other.user == user)&&const DeepCollectionEquality().equals(other.memberships, _memberships)&&(identical(other.validity, validity) || other.validity == validity)&&(identical(other.activeMembershipId, activeMembershipId) || other.activeMembershipId == activeMembershipId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.user, user) || other.user == user)&&const DeepCollectionEquality().equals(other.memberships, _memberships)&&(identical(other.validity, validity) || other.validity == validity)&&(identical(other.activeMembershipId, activeMembershipId) || other.activeMembershipId == activeMembershipId)&&(identical(other.device, device) || other.device == device));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,user,const DeepCollectionEquality().hash(_memberships),validity,activeMembershipId);
+    return Object.hash(runtimeType,user,const DeepCollectionEquality().hash(_memberships),validity,activeMembershipId,device);
 }
 
 @override
 String toString() {
-    return 'Profile(user: $user, memberships: $memberships, validity: $validity, activeMembershipId: $activeMembershipId)';
+    return 'Profile(user: $user, memberships: $memberships, validity: $validity, activeMembershipId: $activeMembershipId, device: $device)';
 }
 
 
@@ -283,11 +299,11 @@ abstract mixin class _$ProfileCopyWith<$Res> implements $ProfileCopyWith<$Res> {
   factory _$ProfileCopyWith(_Profile value, $Res Function(_Profile) _then) = __$ProfileCopyWithImpl;
 @override @useResult
 $Res call({
- ProfileUser user, List<Membership> memberships, SyncValidity validity, String? activeMembershipId
+ ProfileUser user, List<Membership> memberships, SyncValidity validity, String? activeMembershipId, BoundDevice? device
 });
 
 
-@override $ProfileUserCopyWith<$Res> get user;@override $SyncValidityCopyWith<$Res> get validity;
+@override $ProfileUserCopyWith<$Res> get user;@override $SyncValidityCopyWith<$Res> get validity;@override $BoundDeviceCopyWith<$Res>? get device;
 
 }
 /// @nodoc
@@ -300,13 +316,14 @@ class __$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? memberships = null,Object? validity = null,Object? activeMembershipId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? memberships = null,Object? validity = null,Object? activeMembershipId = freezed,Object? device = freezed,}) {
   return _then(_Profile(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as ProfileUser,memberships: null == memberships ? _self._memberships : memberships // ignore: cast_nullable_to_non_nullable
 as List<Membership>,validity: null == validity ? _self.validity : validity // ignore: cast_nullable_to_non_nullable
 as SyncValidity,activeMembershipId: freezed == activeMembershipId ? _self.activeMembershipId : activeMembershipId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,device: freezed == device ? _self.device : device // ignore: cast_nullable_to_non_nullable
+as BoundDevice?,
   ));
 }
 
@@ -327,6 +344,18 @@ $SyncValidityCopyWith<$Res> get validity {
   
   return $SyncValidityCopyWith<$Res>(_self.validity, (value) {
     return _then(_self.copyWith(validity: value));
+  });
+}/// Create a copy of Profile
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$BoundDeviceCopyWith<$Res>? get device {
+    if (_self.device == null) {
+    return null;
+  }
+
+  return $BoundDeviceCopyWith<$Res>(_self.device!, (value) {
+    return _then(_self.copyWith(device: value));
   });
 }
 }
@@ -595,6 +624,275 @@ id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$BoundDevice {
+
+/// E.g. "Pixel 8"; null when the phone didn't say.
+ String? get name; DateTime get boundAt;
+/// Create a copy of BoundDevice
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BoundDeviceCopyWith<BoundDevice> get copyWith => _$BoundDeviceCopyWithImpl<BoundDevice>(this as BoundDevice, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as BoundDevice;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoundDevice&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.boundAt, _this.boundAt) || other.boundAt == _this.boundAt));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as BoundDevice;
+  return Object.hash(runtimeType,_this.name,_this.boundAt);
+}
+
+@override
+String toString() {
+  final _this = this as BoundDevice;
+  return 'BoundDevice(name: ${_this.name}, boundAt: ${_this.boundAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BoundDeviceCopyWith<$Res>  {
+  factory $BoundDeviceCopyWith(BoundDevice value, $Res Function(BoundDevice) _then) = _$BoundDeviceCopyWithImpl;
+@useResult
+$Res call({
+ String? name, DateTime boundAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$BoundDeviceCopyWithImpl<$Res>
+    implements $BoundDeviceCopyWith<$Res> {
+  _$BoundDeviceCopyWithImpl(this._self, this._then);
+
+  final BoundDevice _self;
+  final $Res Function(BoundDevice) _then;
+
+/// Create a copy of BoundDevice
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? name = freezed,Object? boundAt = null,}) {
+  return _then(BoundDevice(
+name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,boundAt: null == boundAt ? _self.boundAt : boundAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [BoundDevice].
+extension BoundDevicePatterns on BoundDevice {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _BoundDevice value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _BoundDevice() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _BoundDevice value)  $default,){
+final _that = this;
+switch (_that) {
+case _BoundDevice():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _BoundDevice value)?  $default,){
+final _that = this;
+switch (_that) {
+case _BoundDevice() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? name,  DateTime boundAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _BoundDevice() when $default != null:
+return $default(_that.name,_that.boundAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? name,  DateTime boundAt)  $default,) {final _that = this;
+switch (_that) {
+case _BoundDevice():
+return $default(_that.name,_that.boundAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? name,  DateTime boundAt)?  $default,) {final _that = this;
+switch (_that) {
+case _BoundDevice() when $default != null:
+return $default(_that.name,_that.boundAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _BoundDevice implements BoundDevice {
+  const _BoundDevice({required this.name, required this.boundAt});
+  
+
+/// E.g. "Pixel 8"; null when the phone didn't say.
+@override final  String? name;
+@override final  DateTime boundAt;
+
+/// Create a copy of BoundDevice
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$BoundDeviceCopyWith<_BoundDevice> get copyWith => __$BoundDeviceCopyWithImpl<_BoundDevice>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoundDevice&&(identical(other.name, name) || other.name == name)&&(identical(other.boundAt, boundAt) || other.boundAt == boundAt));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,name,boundAt);
+}
+
+@override
+String toString() {
+    return 'BoundDevice(name: $name, boundAt: $boundAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$BoundDeviceCopyWith<$Res> implements $BoundDeviceCopyWith<$Res> {
+  factory _$BoundDeviceCopyWith(_BoundDevice value, $Res Function(_BoundDevice) _then) = __$BoundDeviceCopyWithImpl;
+@override @useResult
+$Res call({
+ String? name, DateTime boundAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$BoundDeviceCopyWithImpl<$Res>
+    implements _$BoundDeviceCopyWith<$Res> {
+  __$BoundDeviceCopyWithImpl(this._self, this._then);
+
+  final _BoundDevice _self;
+  final $Res Function(_BoundDevice) _then;
+
+/// Create a copy of BoundDevice
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? name = freezed,Object? boundAt = null,}) {
+  return _then(_BoundDevice(
+name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,boundAt: null == boundAt ? _self.boundAt : boundAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
   ));
 }
 

@@ -100,6 +100,11 @@ class Users extends Table {
   TextColumn get fullName => text()();
   TextColumn get phone => text()();
 
+  /// The phone the account is bound to ("Pixel 8"); null when the API
+  /// doesn't know its name, or before the first sync of schema 3.
+  TextColumn get deviceName => text().nullable()();
+  DateTimeColumn get deviceBoundAt => dateTime().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -143,16 +148,20 @@ class SyncStates extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  /// 2: [Users] and [Preferences].
+  /// 2: [Users] and [Preferences]. 3: the bound phone in [Users].
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
+        // Created as they are now, bound phone included.
         await migrator.createTable(users);
         await migrator.createTable(preferences);
+      } else if (from < 3) {
+        await migrator.addColumn(users, users.deviceName);
+        await migrator.addColumn(users, users.deviceBoundAt);
       }
     },
     // SQLite leaves foreign keys (and so the cascades) off unless asked.

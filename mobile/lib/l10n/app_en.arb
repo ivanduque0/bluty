@@ -35,6 +35,20 @@
   "back": "Back",
   "myProfile": "My profile",
   "myProfileSubtitle": "Fingerprint / Face ID, language and session",
+  "boundPhone": "Bound phone",
+  "boundPhoneSince": "{name} · since {date}",
+  "@boundPhoneSince": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "date": {"type": "DateTime", "format": "MMMMd"}
+    }
+  },
+  "boundPhoneSinceUnnamed": "Since {date}",
+  "@boundPhoneSinceUnnamed": {
+    "placeholders": {
+      "date": {"type": "DateTime", "format": "MMMMd"}
+    }
+  },
   "contractChangeError": "Couldn't change the contract. Try again.",
   "dataValid": "{days, plural, =0{Up to date · valid less than a day more offline} =1{Up to date · valid 1 more day offline} other{Up to date · valid {days} more days offline}}",
   "@dataValid": {

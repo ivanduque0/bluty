@@ -15,6 +15,9 @@ abstract class Profile with _$Profile {
 
     /// The membership chosen on this phone, if any.
     String? activeMembershipId,
+
+    /// The phone the account is bound to, once a sync brought it.
+    BoundDevice? device,
   }) = _Profile;
 
   const Profile._();
@@ -55,6 +58,16 @@ abstract class ProfileUser with _$ProfileUser {
       .map((name) => String.fromCharCode(name.runes.first))
       .join()
       .toUpperCase();
+}
+
+/// The phone the account is bound to (ADR-0007): only it can log in.
+@freezed
+abstract class BoundDevice with _$BoundDevice {
+  const factory BoundDevice({
+    /// E.g. "Pixel 8"; null when the phone didn't say.
+    required String? name,
+    required DateTime boundAt,
+  }) = _BoundDevice;
 }
 
 /// The person's role in a unit.

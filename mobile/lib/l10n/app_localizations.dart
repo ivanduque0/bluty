@@ -278,6 +278,24 @@ abstract class AppLocalizations {
   /// **'Fingerprint / Face ID, language and session'**
   String get myProfileSubtitle;
 
+  /// No description provided for @boundPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound phone'**
+  String get boundPhone;
+
+  /// No description provided for @boundPhoneSince.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · since {date}'**
+  String boundPhoneSince(String name, DateTime date);
+
+  /// No description provided for @boundPhoneSinceUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String boundPhoneSinceUnnamed(DateTime date);
+
   /// No description provided for @contractChangeError.
   ///
   /// In en, this message translates to:

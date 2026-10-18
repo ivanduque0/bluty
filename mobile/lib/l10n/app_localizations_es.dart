@@ -109,6 +109,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get myProfileSubtitle => 'Huella / Face ID, idioma y sesión';
 
   @override
+  String get boundPhone => 'Teléfono vinculado';
+
+  @override
+  String boundPhoneSince(String name, DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.MMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$name · desde el $dateString';
+  }
+
+  @override
+  String boundPhoneSinceUnnamed(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.MMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'Desde el $dateString';
+  }
+
+  @override
   String get contractChangeError =>
       'No se pudo cambiar el contrato. Inténtalo de nuevo.';
 

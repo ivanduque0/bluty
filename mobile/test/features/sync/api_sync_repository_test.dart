@@ -265,6 +265,10 @@ void main() {
         (user.id, user.fullName, user.phone),
         ('u1', 'María Pérez', '+584121234567'),
       );
+      expect(
+        (user.deviceName, user.deviceBoundAt?.toUtc()),
+        ('Pixel 8', DateTime.utc(2026, 10)),
+      );
     });
 
     test('keeps the contract chosen on this phone', () async {

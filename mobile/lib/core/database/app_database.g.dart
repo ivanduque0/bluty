@@ -2491,8 +2491,37 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _deviceNameMeta = const VerificationMeta(
+    'deviceName',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, fullName, phone];
+  late final GeneratedColumn<String> deviceName = GeneratedColumn<String>(
+    'device_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deviceBoundAtMeta = const VerificationMeta(
+    'deviceBoundAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deviceBoundAt =
+      GeneratedColumn<DateTime>(
+        'device_bound_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    fullName,
+    phone,
+    deviceName,
+    deviceBoundAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2526,6 +2555,21 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     } else if (isInserting) {
       context.missing(_phoneMeta);
     }
+    if (data.containsKey('device_name')) {
+      context.handle(
+        _deviceNameMeta,
+        deviceName.isAcceptableOrUnknown(data['device_name']!, _deviceNameMeta),
+      );
+    }
+    if (data.containsKey('device_bound_at')) {
+      context.handle(
+        _deviceBoundAtMeta,
+        deviceBoundAt.isAcceptableOrUnknown(
+          data['device_bound_at']!,
+          _deviceBoundAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2547,6 +2591,14 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         DriftSqlType.string,
         data['${effectivePrefix}phone'],
       )!,
+      deviceName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_name'],
+      ),
+      deviceBoundAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}device_bound_at'],
+      ),
     );
   }
 
@@ -2560,13 +2612,30 @@ class User extends DataClass implements Insertable<User> {
   final String id;
   final String fullName;
   final String phone;
-  const User({required this.id, required this.fullName, required this.phone});
+
+  /// The phone the account is bound to ("Pixel 8"); null when the API
+  /// doesn't know its name, or before the first sync of schema 3.
+  final String? deviceName;
+  final DateTime? deviceBoundAt;
+  const User({
+    required this.id,
+    required this.fullName,
+    required this.phone,
+    this.deviceName,
+    this.deviceBoundAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['full_name'] = Variable<String>(fullName);
     map['phone'] = Variable<String>(phone);
+    if (!nullToAbsent || deviceName != null) {
+      map['device_name'] = Variable<String>(deviceName);
+    }
+    if (!nullToAbsent || deviceBoundAt != null) {
+      map['device_bound_at'] = Variable<DateTime>(deviceBoundAt);
+    }
     return map;
   }
 
@@ -2575,6 +2644,12 @@ class User extends DataClass implements Insertable<User> {
       id: Value(id),
       fullName: Value(fullName),
       phone: Value(phone),
+      deviceName: deviceName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deviceName),
+      deviceBoundAt: deviceBoundAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deviceBoundAt),
     );
   }
 
@@ -2587,6 +2662,8 @@ class User extends DataClass implements Insertable<User> {
       id: serializer.fromJson<String>(json['id']),
       fullName: serializer.fromJson<String>(json['fullName']),
       phone: serializer.fromJson<String>(json['phone']),
+      deviceName: serializer.fromJson<String?>(json['deviceName']),
+      deviceBoundAt: serializer.fromJson<DateTime?>(json['deviceBoundAt']),
     );
   }
   @override
@@ -2596,19 +2673,37 @@ class User extends DataClass implements Insertable<User> {
       'id': serializer.toJson<String>(id),
       'fullName': serializer.toJson<String>(fullName),
       'phone': serializer.toJson<String>(phone),
+      'deviceName': serializer.toJson<String?>(deviceName),
+      'deviceBoundAt': serializer.toJson<DateTime?>(deviceBoundAt),
     };
   }
 
-  User copyWith({String? id, String? fullName, String? phone}) => User(
+  User copyWith({
+    String? id,
+    String? fullName,
+    String? phone,
+    Value<String?> deviceName = const Value.absent(),
+    Value<DateTime?> deviceBoundAt = const Value.absent(),
+  }) => User(
     id: id ?? this.id,
     fullName: fullName ?? this.fullName,
     phone: phone ?? this.phone,
+    deviceName: deviceName.present ? deviceName.value : this.deviceName,
+    deviceBoundAt: deviceBoundAt.present
+        ? deviceBoundAt.value
+        : this.deviceBoundAt,
   );
   User copyWithCompanion(UsersCompanion data) {
     return User(
       id: data.id.present ? data.id.value : this.id,
       fullName: data.fullName.present ? data.fullName.value : this.fullName,
       phone: data.phone.present ? data.phone.value : this.phone,
+      deviceName: data.deviceName.present
+          ? data.deviceName.value
+          : this.deviceName,
+      deviceBoundAt: data.deviceBoundAt.present
+          ? data.deviceBoundAt.value
+          : this.deviceBoundAt,
     );
   }
 
@@ -2617,37 +2712,48 @@ class User extends DataClass implements Insertable<User> {
     return (StringBuffer('User(')
           ..write('id: $id, ')
           ..write('fullName: $fullName, ')
-          ..write('phone: $phone')
+          ..write('phone: $phone, ')
+          ..write('deviceName: $deviceName, ')
+          ..write('deviceBoundAt: $deviceBoundAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, fullName, phone);
+  int get hashCode =>
+      Object.hash(id, fullName, phone, deviceName, deviceBoundAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is User &&
           other.id == this.id &&
           other.fullName == this.fullName &&
-          other.phone == this.phone);
+          other.phone == this.phone &&
+          other.deviceName == this.deviceName &&
+          other.deviceBoundAt == this.deviceBoundAt);
 }
 
 class UsersCompanion extends UpdateCompanion<User> {
   final Value<String> id;
   final Value<String> fullName;
   final Value<String> phone;
+  final Value<String?> deviceName;
+  final Value<DateTime?> deviceBoundAt;
   final Value<int> rowid;
   const UsersCompanion({
     this.id = const Value.absent(),
     this.fullName = const Value.absent(),
     this.phone = const Value.absent(),
+    this.deviceName = const Value.absent(),
+    this.deviceBoundAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UsersCompanion.insert({
     required String id,
     required String fullName,
     required String phone,
+    this.deviceName = const Value.absent(),
+    this.deviceBoundAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        fullName = Value(fullName),
@@ -2656,12 +2762,16 @@ class UsersCompanion extends UpdateCompanion<User> {
     Expression<String>? id,
     Expression<String>? fullName,
     Expression<String>? phone,
+    Expression<String>? deviceName,
+    Expression<DateTime>? deviceBoundAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (fullName != null) 'full_name': fullName,
       if (phone != null) 'phone': phone,
+      if (deviceName != null) 'device_name': deviceName,
+      if (deviceBoundAt != null) 'device_bound_at': deviceBoundAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2670,12 +2780,16 @@ class UsersCompanion extends UpdateCompanion<User> {
     Value<String>? id,
     Value<String>? fullName,
     Value<String>? phone,
+    Value<String?>? deviceName,
+    Value<DateTime?>? deviceBoundAt,
     Value<int>? rowid,
   }) {
     return UsersCompanion(
       id: id ?? this.id,
       fullName: fullName ?? this.fullName,
       phone: phone ?? this.phone,
+      deviceName: deviceName ?? this.deviceName,
+      deviceBoundAt: deviceBoundAt ?? this.deviceBoundAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2692,6 +2806,12 @@ class UsersCompanion extends UpdateCompanion<User> {
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
     }
+    if (deviceName.present) {
+      map['device_name'] = Variable<String>(deviceName.value);
+    }
+    if (deviceBoundAt.present) {
+      map['device_bound_at'] = Variable<DateTime>(deviceBoundAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2704,6 +2824,8 @@ class UsersCompanion extends UpdateCompanion<User> {
           ..write('id: $id, ')
           ..write('fullName: $fullName, ')
           ..write('phone: $phone, ')
+          ..write('deviceName: $deviceName, ')
+          ..write('deviceBoundAt: $deviceBoundAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5240,12 +5362,16 @@ typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
   required String id,
   required String fullName,
   required String phone,
+  Value<String?> deviceName,
+  Value<DateTime?> deviceBoundAt,
   Value<int> rowid,
 });
 typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
   Value<String> id,
   Value<String> fullName,
   Value<String> phone,
+  Value<String?> deviceName,
+  Value<DateTime?> deviceBoundAt,
   Value<int> rowid,
 });
 
@@ -5269,6 +5395,16 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
 
   ColumnFilters<String> get phone => $composableBuilder(
     column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceName => $composableBuilder(
+    column: $table.deviceName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deviceBoundAt => $composableBuilder(
+    column: $table.deviceBoundAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5296,6 +5432,16 @@ class $$UsersTableOrderingComposer
     column: $table.phone,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get deviceName => $composableBuilder(
+    column: $table.deviceName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deviceBoundAt => $composableBuilder(
+    column: $table.deviceBoundAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$UsersTableAnnotationComposer
@@ -5315,6 +5461,16 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<String> get phone =>
       $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceName => $composableBuilder(
+    column: $table.deviceName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deviceBoundAt => $composableBuilder(
+    column: $table.deviceBoundAt,
+    builder: (column) => column,
+  );
 }
 
 class $$UsersTableTableManager
@@ -5348,11 +5504,15 @@ class $$UsersTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> fullName = const Value.absent(),
                 Value<String> phone = const Value.absent(),
+                Value<String?> deviceName = const Value.absent(),
+                Value<DateTime?> deviceBoundAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UsersCompanion(
                 id: id,
                 fullName: fullName,
                 phone: phone,
+                deviceName: deviceName,
+                deviceBoundAt: deviceBoundAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5360,11 +5520,15 @@ class $$UsersTableTableManager
                 required String id,
                 required String fullName,
                 required String phone,
+                Value<String?> deviceName = const Value.absent(),
+                Value<DateTime?> deviceBoundAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UsersCompanion.insert(
                 id: id,
                 fullName: fullName,
                 phone: phone,
+                deviceName: deviceName,
+                deviceBoundAt: deviceBoundAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

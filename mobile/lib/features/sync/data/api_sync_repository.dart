@@ -1,5 +1,5 @@
 import 'package:bluty/api/generated/bluty_api.dart';
-import 'package:bluty/api/generated/models/app_profile_user_dto.dart';
+import 'package:bluty/api/generated/models/app_profile_dto.dart';
 import 'package:bluty/api/generated/models/schedule_window_dto_day_of_week.dart';
 import 'package:bluty/api/generated/models/service_access_dto_service.dart';
 import 'package:bluty/api/generated/models/sync_membership_dto.dart';
@@ -98,9 +98,9 @@ class ApiSyncRepository implements SyncRepository {
   /// Who is logged in isn't in the sync, and Inicio needs it offline too. If it
   /// can't be read, null: the sync is stored anyway (its permissions and
   /// validity matter more) and the person from before stays.
-  Future<AppProfileUserDto?> _currentUser() async {
+  Future<AppProfileDto?> _currentUser() async {
     try {
-      return (await _api.appAuth.appAuthMe()).user;
+      return await _api.appAuth.appAuthMe();
       // Any failure (network, unreadable answer) only skips the refresh.
       // ignore: avoid_catches_without_on_clauses
     } catch (error) {
@@ -140,20 +140,22 @@ class ApiSyncRepository implements SyncRepository {
 
   /// All or nothing: the secrets go last, inside the transaction, so the sync
   /// is recorded only if they were saved too.
-  Future<void> _store(SyncResponseDto response, AppProfileUserDto? user) =>
+  Future<void> _store(SyncResponseDto response, AppProfileDto? me) =>
       _db.transaction(() async {
-        final previousUser = user == null
+        final previousUser = me == null
             ? await _db.select(_db.users).getSingleOrNull()
             : null;
         await _db.deleteSyncedData();
         await _db.batch((batch) {
-          if (user != null) {
+          if (me != null) {
             batch.insert(
               _db.users,
               UsersCompanion.insert(
-                id: user.id,
-                fullName: user.fullName,
-                phone: user.phone,
+                id: me.user.id,
+                fullName: me.user.fullName,
+                phone: me.user.phone,
+                deviceName: Value(me.device.name),
+                deviceBoundAt: Value(me.device.boundAt),
               ),
             );
           } else if (previousUser != null) {

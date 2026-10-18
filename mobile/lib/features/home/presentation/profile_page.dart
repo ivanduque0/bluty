@@ -51,7 +51,16 @@ class _ProfileView extends StatelessWidget {
                 child: BlocBuilder<ProfileCubit, ProfileState>(
                   builder: (context, state) => switch (state) {
                     ProfileLoaded(:final profile) => ListView(
-                      children: [_Identity(user: profile.user)],
+                      children: [
+                        _Identity(user: profile.user),
+                        const SizedBox(height: 18),
+                        _SettingsCard(
+                          rows: [
+                            if (profile.device case final device?)
+                              _BoundPhoneRow(device: device),
+                          ],
+                        ),
+                      ],
                     ),
                     _ => const Center(child: CircularProgressIndicator()),
                   },
@@ -74,6 +83,92 @@ class _ProfileView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The white card of settings rows, separated by thin lines; nothing without
+/// rows.
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.rows});
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (index, row) in rows.indexed) ...[
+            if (index > 0) const Divider(height: 1),
+            row,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One row of the card: a teal icon, a title and a subtitle.
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BlutyColors.of(context);
+    final text = Theme.of(context).textTheme;
+
+    return InkWell(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: c.primaryText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: text.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Pixel 8 · since October 1": the phone only this account logs in from.
+class _BoundPhoneRow extends StatelessWidget {
+  const _BoundPhoneRow({required this.device});
+
+  final BoundDevice device;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final since = device.boundAt.toLocal();
+    return _SettingRow(
+      icon: Icons.smartphone_rounded,
+      title: l10n.boundPhone,
+      subtitle: switch (device.name) {
+        final name? => l10n.boundPhoneSince(name, since),
+        null => l10n.boundPhoneSinceUnnamed(since),
+      },
     );
   }
 }

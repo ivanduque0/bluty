@@ -59,6 +59,10 @@ class LocalProfileRepository implements ProfileRepository {
         validityDays: state.validityDays,
       ),
       activeMembershipId: await _db.preference(_activeMembershipKey),
+      device: switch (user.deviceBoundAt) {
+        final boundAt? => BoundDevice(name: user.deviceName, boundAt: boundAt),
+        null => null,
+      },
     );
   });
 }

@@ -164,6 +164,29 @@ void main() {
     expect(await db.preference('missing'), isNull);
   });
 
+  test('upgrading from schema 2 keeps who is logged in and adds the bound '
+      'phone', () async {
+    await db.close();
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(
+            'CREATE TABLE users (id TEXT NOT NULL PRIMARY KEY, '
+            'full_name TEXT NOT NULL, phone TEXT NOT NULL)',
+          )
+          ..execute(
+            "INSERT INTO users VALUES ('u1', 'María Pérez', '+584121234567')",
+          )
+          ..userVersion = 2,
+      ),
+    );
+
+    final user = await db.select(db.users).getSingle();
+
+    expect((user.id, user.fullName), ('u1', 'María Pérez'));
+    expect((user.deviceName, user.deviceBoundAt), (null, null));
+  });
+
   test('clear wipes every table', () async {
     await seed();
     await db.setPreference('active_membership_id', 'm1');

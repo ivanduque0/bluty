@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -70,6 +71,48 @@ void main() {
     expect(find.text('MP'), findsOneWidget);
     expect(find.text('María Pérez'), findsOneWidget);
     expect(find.text('+58 412 123 4567'), findsOneWidget);
+  });
+
+  testWidgets('shows the bound phone and since when', (tester) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        profile.copyWith(
+          // Midday UTC: the 1st in any time zone the test may run in.
+          device: BoundDevice(
+            name: 'Pixel 8',
+            boundAt: DateTime.utc(2026, 10, 1, 12),
+          ),
+        ),
+      ),
+    );
+    final l10n = await pumpProfile(tester);
+
+    expect(find.text(l10n.boundPhone), findsOneWidget);
+    expect(find.text('Pixel 8 · desde el 1 de octubre'), findsOneWidget);
+  });
+
+  testWidgets('a bound phone without a name says only since when', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        profile.copyWith(
+          device: BoundDevice(
+            name: null,
+            boundAt: DateTime.utc(2026, 10, 1, 12),
+          ),
+        ),
+      ),
+    );
+    await pumpProfile(tester);
+
+    expect(find.text('Desde el 1 de octubre'), findsOneWidget);
+  });
+
+  testWidgets('hides the bound phone while it is not known', (tester) async {
+    final l10n = await pumpProfile(tester);
+
+    expect(find.text(l10n.boundPhone), findsNothing);
   });
 
   testWidgets('logs out', (tester) async {
