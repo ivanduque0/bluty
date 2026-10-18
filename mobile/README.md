@@ -113,4 +113,4 @@ lib/
 └── l10n/                       # English (template, and the fallback) and Spanish texts
 ```
 
-Each feature is split into `data` (API, storage), `domain` (types it exposes) and `presentation` (cubits and screens).
+Each feature is split into `domain` (entities, failures and repository interfaces; plain Dart), `data` (the implementations over the API or storage, which map the generated DTOs to entities) and `presentation` (cubits and screens, which see `domain` only). Dependencies point inwards; the rule and its reasons are in [ADR-0010](../docs/adr/0010-mobile-app-stack.md).

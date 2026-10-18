@@ -1,7 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/core/result.dart';
-import 'package:bluty/features/auth/data/auth_repository.dart';
 import 'package:bluty/features/auth/domain/auth_failure.dart';
+import 'package:bluty/features/auth/domain/auth_repository.dart';
 import 'package:bluty/features/auth/presentation/login/login_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

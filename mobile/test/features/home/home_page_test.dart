@@ -1,8 +1,8 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:bluty/api/generated/models/app_membership_dto.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/widgets/status_chip.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -48,7 +48,7 @@ void main() {
   }
 
   testWidgets('greets by first name with the initials', (tester) async {
-    when(() => cubit.state).thenReturn(ProfileState.loaded(profile));
+    when(() => cubit.state).thenReturn(const ProfileState.loaded(profile));
     await pumpHome(tester);
 
     expect(find.text('María'), findsOneWidget);
@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets('lists each unit with its contract and role', (tester) async {
-    when(() => cubit.state).thenReturn(ProfileState.loaded(profile));
+    when(() => cubit.state).thenReturn(const ProfileState.loaded(profile));
     final l10n = await pumpHome(tester);
 
     expect(find.text('Torres del Parque'), findsOneWidget);
@@ -66,7 +66,7 @@ void main() {
 
   testWidgets('marks a suspended membership', (tester) async {
     final suspended = profile.copyWith(
-      memberships: <AppMembershipDto>[
+      memberships: <Membership>[
         profile.memberships.single.copyWith(suspended: true),
       ],
     );
@@ -77,7 +77,7 @@ void main() {
   });
 
   testWidgets('logs out from the header', (tester) async {
-    when(() => cubit.state).thenReturn(ProfileState.loaded(profile));
+    when(() => cubit.state).thenReturn(const ProfileState.loaded(profile));
     final l10n = await pumpHome(tester);
 
     await tester.tap(find.byTooltip(l10n.logout));

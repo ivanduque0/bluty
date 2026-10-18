@@ -1,7 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/core/di/injection.dart';
-import 'package:bluty/features/auth/data/session_store.dart';
 import 'package:bluty/features/auth/domain/auth_failure.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:bluty/features/auth/presentation/login/login_cubit.dart';
 import 'package:bluty/features/auth/presentation/login/login_page.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';

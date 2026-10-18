@@ -33,7 +33,14 @@ The Flutter app ([M3b](../../README.md#roadmap)) logs people in with their phone
 | Phone country code | **country_picker** (added 2026-10-18) | The login offers every country, with its flag, dial code, a search box and names in Spanish and English; a hand-written list of ~245 countries in two languages isn't worth maintaining. Only the picker comes from it: turning the typed number into E.164 (and dropping the Venezuelan leading 0) is the app's own rule in `PhoneCountry`. |
 | Look | Theme from the design's tokens (`lib/core/theme`), **Plus Jakarta Sans** bundled in `assets/fonts` | Not `google_fonts`: it downloads the font at runtime, and the app must look right offline. |
 
-Code is organised by feature (`lib/features/<feature>/{data,domain,presentation}`), with shared pieces in `lib/core`.
+Code is organised by feature (`lib/features/<feature>/{data,domain,presentation}`), with shared pieces in `lib/core`. Inside a feature, dependencies point inwards (Clean Architecture, the app's counterpart of [ADR-0008](0008-feature-modules-with-hexagonal-architecture.md)):
+
+- `domain` holds the entities (`Profile`, `Membership`), failures and the repository **interfaces**. Plain Dart: no Flutter, Dio, generated API or `data` imports.
+- `data` implements those interfaces (`ApiAuthRepository`, `ApiProfileRepository`, later the Drift ones) and maps the generated DTOs to entities. The DTOs never leave `data`.
+- `presentation` (cubits and screens) depends on `domain` only, and get_it injects the implementation (`@LazySingleton(as: Interface)`). Stage 2 swaps the profile's source from the API to Drift without touching a screen.
+- Use cases only where there is logic of their own (sync, opening a gate); a cubit may call a repository directly when the use case would only forward the call.
+
+Added on 2026-10-18: stage 1 had the folders but cubits used the concrete repository and the screens used the API's DTOs.
 
 **Generated code is committed** — the API client, the build_runner output and the translations — so the app builds without running generators, and changes to it show up in review. CI regenerates everything and fails on any difference, as it does for the CMS types.
 

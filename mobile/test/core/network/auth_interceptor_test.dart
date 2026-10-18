@@ -2,6 +2,7 @@ import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/network/auth_interceptor.dart';
 import 'package:bluty/features/auth/data/device_identity.dart';
 import 'package:bluty/features/auth/data/session_store.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';

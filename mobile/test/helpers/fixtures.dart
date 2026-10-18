@@ -6,8 +6,10 @@ import 'package:bluty/api/generated/models/app_profile_device_dto.dart';
 import 'package:bluty/api/generated/models/app_profile_device_dto_platform.dart';
 import 'package:bluty/api/generated/models/app_profile_dto.dart';
 import 'package:bluty/api/generated/models/app_profile_user_dto.dart';
+import 'package:bluty/features/home/domain/profile.dart';
 
-final profile = AppProfileDto(
+/// `GET /app/auth/me`, as the API returns it.
+final profileDto = AppProfileDto(
   user: const AppProfileUserDto(
     id: 'u1',
     fullName: 'María Pérez',
@@ -31,6 +33,23 @@ final profile = AppProfileDto(
         name: 'Torres del Parque',
         timezone: 'America/Caracas',
       ),
+    ),
+  ],
+);
+
+/// The same profile in the app's domain.
+const profile = Profile(
+  user: ProfileUser(id: 'u1', fullName: 'María Pérez', phone: '+584121234567'),
+  memberships: [
+    Membership(
+      id: 'm1',
+      role: MemberRole.primary,
+      suspended: false,
+      unitId: 'un1',
+      unitLabel: 'Apto 301',
+      contractId: 'c1',
+      contractName: 'Torres del Parque',
+      contractTimezone: 'America/Caracas',
     ),
   ],
 );

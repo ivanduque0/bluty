@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:bluty/api/generated/models/app_membership_dto.dart';
-import 'package:bluty/api/generated/models/app_membership_dto_role.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/core/widgets/action_tile.dart';
 import 'package:bluty/core/widgets/status_chip.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -59,7 +58,7 @@ class _HomeView extends StatelessWidget {
           ProfileLoaded(:final profile) => ListView(
             padding: EdgeInsets.zero,
             children: [
-              _Header(fullName: profile.user.fullName),
+              _Header(user: profile.user),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                 child: Column(
@@ -98,17 +97,15 @@ class _HomeView extends StatelessWidget {
 /// The gradient header: greeting, first name, initials, and log out (until
 /// "My profile" takes it over).
 class _Header extends StatelessWidget {
-  const _Header({required this.fullName});
+  const _Header({required this.user});
 
-  final String fullName;
+  final ProfileUser user;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = BlutyColors.of(context);
     final text = Theme.of(context).textTheme;
-    final names = fullName.trim().split(RegExp(r'\s+'));
-    final initials = names.take(2).map((n) => n.characters.first).join();
     final greeting = switch (DateTime.now().hour) {
       < 12 => l10n.greetingMorning,
       < 19 => l10n.greetingAfternoon,
@@ -142,7 +139,7 @@ class _Header extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    names.first,
+                    user.firstName,
                     style: text.headlineMedium?.copyWith(color: c.onHero),
                   ),
                 ],
@@ -152,7 +149,7 @@ class _Header extends StatelessWidget {
               radius: 23,
               backgroundColor: c.heroBadge,
               child: Text(
-                initials.toUpperCase(),
+                user.initials,
                 style: text.titleMedium?.copyWith(color: c.onHeroBadge),
               ),
             ),
@@ -172,23 +169,23 @@ class _Header extends StatelessWidget {
 class _MembershipTile extends StatelessWidget {
   const _MembershipTile({required this.membership});
 
-  final AppMembershipDto membership;
+  final Membership membership;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final role = switch (membership.role) {
-      AppMembershipDtoRole.primary => l10n.rolePrimary,
-      AppMembershipDtoRole.secondary => l10n.roleSecondary,
-      AppMembershipDtoRole.employee => l10n.roleEmployee,
-      AppMembershipDtoRole.$unknown => '',
+      MemberRole.primary => l10n.rolePrimary,
+      MemberRole.secondary => l10n.roleSecondary,
+      MemberRole.employee => l10n.roleEmployee,
+      MemberRole.unknown => '',
     };
     return ActionTile(
       icon: Icons.apartment_rounded,
-      title: membership.contract.name,
+      title: membership.contractName,
       subtitle: role.isEmpty
-          ? membership.unit.label
-          : '${membership.unit.label} · $role',
+          ? membership.unitLabel
+          : '${membership.unitLabel} · $role',
       trailing: membership.suspended
           ? StatusChip(label: l10n.suspended, tone: ChipTone.warning)
           : null,

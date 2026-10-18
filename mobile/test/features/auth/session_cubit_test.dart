@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:bluty/features/auth/data/auth_repository.dart';
-import 'package:bluty/features/auth/data/session_store.dart';
+import 'package:bluty/features/auth/domain/auth_repository.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

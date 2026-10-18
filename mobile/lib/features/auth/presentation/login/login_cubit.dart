@@ -1,6 +1,6 @@
 import 'package:bluty/core/result.dart';
-import 'package:bluty/features/auth/data/auth_repository.dart';
 import 'package:bluty/features/auth/domain/auth_failure.dart';
+import 'package:bluty/features/auth/domain/auth_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';

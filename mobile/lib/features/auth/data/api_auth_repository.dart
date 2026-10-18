@@ -2,29 +2,32 @@ import 'package:bluty/api/generated/bluty_api.dart';
 import 'package:bluty/api/generated/models/app_login_dto.dart';
 import 'package:bluty/api/generated/models/app_login_dto_platform.dart';
 import 'package:bluty/api/generated/models/app_logout_dto.dart';
-import 'package:bluty/api/generated/models/app_profile_dto.dart';
+import 'package:bluty/core/network/offline.dart';
 import 'package:bluty/core/result.dart';
 import 'package:bluty/features/auth/data/device_identity.dart';
 import 'package:bluty/features/auth/data/session_store.dart';
 import 'package:bluty/features/auth/domain/auth_failure.dart';
+import 'package:bluty/features/auth/domain/auth_repository.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
-/// Logging in with a phone number from this device, and the logged-in profile.
-@lazySingleton
-class AuthRepository {
-  AuthRepository(this._api, this._session, this._device);
+/// [AuthRepository] over the API, with the tokens in [SessionStore].
+@LazySingleton(as: AuthRepository)
+class ApiAuthRepository implements AuthRepository {
+  ApiAuthRepository(this._api, this._session, this._device);
 
   final BlutyApi _api;
   final SessionStore _session;
   final DeviceIdentity _device;
 
+  @override
   Future<bool> get hasSession => _session.hasSession;
 
+  @override
   Stream<SignedOutReason> get signedOut => _session.signedOut;
 
-  /// The first login binds this phone to the account; later ones only work from
-  /// it.
+  @override
   Future<Result<void, AuthFailure>> login(String phone) async {
     try {
       final tokens = await _api.appAuth.appAuthLogin(
@@ -47,19 +50,7 @@ class AuthRepository {
     }
   }
 
-  /// Who is logged in, this phone and their units.
-  Future<Result<AppProfileDto, AuthFailure>> profile() async {
-    try {
-      return Result.ok(await _api.appAuth.appAuthMe());
-    } on DioException catch (error) {
-      return Result.failure(
-        _isOffline(error) ? AuthFailure.offline : AuthFailure.unknown,
-      );
-    }
-  }
-
-  /// Revokes the session on the server (best effort) and forgets it here. The
-  /// phone stays bound to the account.
+  @override
   Future<void> logout() async {
     final refreshToken = await _session.refreshToken;
     if (refreshToken != null) {
@@ -75,7 +66,7 @@ class AuthRepository {
   }
 
   AuthFailure _loginFailure(DioException error) {
-    if (_isOffline(error)) return AuthFailure.offline;
+    if (error.isOffline) return AuthFailure.offline;
     return switch (error.response?.statusCode) {
       // INVALID_PHONE, or a number the validation rejects.
       400 => AuthFailure.invalidPhone,
@@ -85,12 +76,4 @@ class AuthRepository {
       _ => AuthFailure.unknown,
     };
   }
-
-  bool _isOffline(DioException error) => switch (error.type) {
-    DioExceptionType.connectionError ||
-    DioExceptionType.connectionTimeout ||
-    DioExceptionType.receiveTimeout ||
-    DioExceptionType.sendTimeout => true,
-    _ => false,
-  };
 }

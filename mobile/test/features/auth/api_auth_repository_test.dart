@@ -5,10 +5,11 @@ import 'package:bluty/api/generated/models/app_login_dto_platform.dart';
 import 'package:bluty/api/generated/models/app_logout_dto.dart';
 import 'package:bluty/api/generated/models/app_session_tokens_dto.dart';
 import 'package:bluty/core/result.dart';
-import 'package:bluty/features/auth/data/auth_repository.dart';
+import 'package:bluty/features/auth/data/api_auth_repository.dart';
 import 'package:bluty/features/auth/data/device_identity.dart';
 import 'package:bluty/features/auth/data/session_store.dart';
 import 'package:bluty/features/auth/domain/auth_failure.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -33,7 +34,7 @@ DioException _status(int status) {
 void main() {
   late _MockAuthClient client;
   late _MockSessionStore session;
-  late AuthRepository repository;
+  late ApiAuthRepository repository;
 
   setUpAll(() {
     registerFallbackValue(
@@ -63,7 +64,7 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => session.clear(any())).thenAnswer((_) async {});
-    repository = AuthRepository(api, session, device);
+    repository = ApiAuthRepository(api, session, device);
   });
 
   group('login', () {

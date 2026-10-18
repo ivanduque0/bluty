@@ -123,7 +123,7 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( AppProfileDto profile)?  loaded,TResult Function( AuthFailure failure)?  failed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Profile profile)?  loaded,TResult Function( AuthFailure failure)?  failed,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ProfileLoading() when loading != null:
 return loading();case ProfileLoaded() when loaded != null:
@@ -146,7 +146,7 @@ return failed(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( AppProfileDto profile)  loaded,required TResult Function( AuthFailure failure)  failed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Profile profile)  loaded,required TResult Function( AuthFailure failure)  failed,}) {final _that = this;
 switch (_that) {
 case ProfileLoading():
 return loading();case ProfileLoaded():
@@ -165,7 +165,7 @@ return failed(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( AppProfileDto profile)?  loaded,TResult? Function( AuthFailure failure)?  failed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Profile profile)?  loaded,TResult? Function( AuthFailure failure)?  failed,}) {final _that = this;
 switch (_that) {
 case ProfileLoading() when loading != null:
 return loading();case ProfileLoaded() when loaded != null:
@@ -217,7 +217,7 @@ class ProfileLoaded implements ProfileState {
   const ProfileLoaded(this.profile);
   
 
- final  AppProfileDto profile;
+ final  Profile profile;
 
 /// Create a copy of ProfileState
 /// with the given fields replaced by the non-null parameter values.
@@ -251,11 +251,11 @@ abstract mixin class $ProfileLoadedCopyWith<$Res> implements $ProfileStateCopyWi
   factory $ProfileLoadedCopyWith(ProfileLoaded value, $Res Function(ProfileLoaded) _then) = _$ProfileLoadedCopyWithImpl;
 @useResult
 $Res call({
- AppProfileDto profile
+ Profile profile
 });
 
 
-$AppProfileDtoCopyWith<$Res> get profile;
+$ProfileCopyWith<$Res> get profile;
 
 }
 /// @nodoc
@@ -271,7 +271,7 @@ class _$ProfileLoadedCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') $Res call({Object? profile = null,}) {
   return _then(ProfileLoaded(
 null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as AppProfileDto,
+as Profile,
   ));
 }
 
@@ -279,9 +279,9 @@ as AppProfileDto,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$AppProfileDtoCopyWith<$Res> get profile {
+$ProfileCopyWith<$Res> get profile {
   
-  return $AppProfileDtoCopyWith<$Res>(_self.profile, (value) {
+  return $ProfileCopyWith<$Res>(_self.profile, (value) {
     return _then(_self.copyWith(profile: value));
   });
 }

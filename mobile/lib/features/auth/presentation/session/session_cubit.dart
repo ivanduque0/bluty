@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:bluty/features/auth/data/auth_repository.dart';
-import 'package:bluty/features/auth/data/session_store.dart';
+import 'package:bluty/features/auth/domain/auth_repository.dart';
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';

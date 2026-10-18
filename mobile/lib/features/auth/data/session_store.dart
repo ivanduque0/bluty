@@ -1,22 +1,8 @@
 import 'dart:async';
 
+import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
-
-/// Why the app has no session.
-enum SignedOutReason {
-  /// Never logged in, or logged out from the app.
-  none,
-
-  /// The session expired or was revoked (e.g. a password-less login elsewhere).
-  expired,
-
-  /// The CMS released this phone, or the number is now bound to another one.
-  deviceReleased,
-
-  /// The person no longer belongs to any unit.
-  notRegistered,
-}
 
 /// The app's tokens, in the Keychain (iOS) / Keystore (Android), never in plain
 /// storage. Also tells the app when the session ends, so it can go back to the

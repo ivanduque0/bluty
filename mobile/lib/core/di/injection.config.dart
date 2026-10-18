@@ -15,13 +15,16 @@ import 'package:bluty/api/generated/bluty_api.dart' as _i574;
 import 'package:bluty/core/config/app_config.dart' as _i701;
 import 'package:bluty/core/di/third_party_module.dart' as _i298;
 import 'package:bluty/core/network/auth_interceptor.dart' as _i224;
-import 'package:bluty/features/auth/data/auth_repository.dart' as _i527;
+import 'package:bluty/features/auth/data/api_auth_repository.dart' as _i40;
 import 'package:bluty/features/auth/data/device_identity.dart' as _i829;
 import 'package:bluty/features/auth/data/session_store.dart' as _i364;
+import 'package:bluty/features/auth/domain/auth_repository.dart' as _i60;
 import 'package:bluty/features/auth/presentation/login/login_cubit.dart'
     as _i353;
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart'
     as _i979;
+import 'package:bluty/features/home/data/api_profile_repository.dart' as _i367;
+import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
 import 'package:device_info_plus/device_info_plus.dart' as _i833;
 import 'package:dio/dio.dart' as _i361;
@@ -72,21 +75,24 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i574.BlutyApi>(
       () => thirdPartyModule.api(gh<_i361.Dio>()),
     );
-    gh.lazySingleton<_i527.AuthRepository>(
-      () => _i527.AuthRepository(
+    gh.lazySingleton<_i424.ProfileRepository>(
+      () => _i367.ApiProfileRepository(gh<_i574.BlutyApi>()),
+    );
+    gh.lazySingleton<_i60.AuthRepository>(
+      () => _i40.ApiAuthRepository(
         gh<_i574.BlutyApi>(),
         gh<_i364.SessionStore>(),
         gh<_i829.DeviceIdentity>(),
       ),
     );
+    gh.factory<_i189.ProfileCubit>(
+      () => _i189.ProfileCubit(gh<_i424.ProfileRepository>()),
+    );
     gh.lazySingleton<_i979.SessionCubit>(
-      () => _i979.SessionCubit(gh<_i527.AuthRepository>()),
+      () => _i979.SessionCubit(gh<_i60.AuthRepository>()),
     );
     gh.factory<_i353.LoginCubit>(
-      () => _i353.LoginCubit(gh<_i527.AuthRepository>()),
-    );
-    gh.factory<_i189.ProfileCubit>(
-      () => _i189.ProfileCubit(gh<_i527.AuthRepository>()),
+      () => _i353.LoginCubit(gh<_i60.AuthRepository>()),
     );
     return this;
   }
