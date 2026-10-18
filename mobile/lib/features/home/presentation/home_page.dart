@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
+import 'package:bluty/core/widgets/action_tile.dart';
 import 'package:bluty/core/widgets/status_chip.dart';
-import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/member_role_label.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
@@ -78,6 +78,14 @@ class _HomeView extends StatelessWidget {
                         ),
                       ),
                     const SizedBox(height: 14),
+                    ActionTile(
+                      icon: Icons.person_outline_rounded,
+                      title: l10n.myProfile,
+                      subtitle: l10n.myProfileSubtitle,
+                      accent: false,
+                      onTap: () => const ProfileRoute().push<void>(context),
+                    ),
+                    const SizedBox(height: 14),
                     _ValidityLine(validity: profile.validity),
                   ],
                 ),
@@ -90,8 +98,7 @@ class _HomeView extends StatelessWidget {
   }
 }
 
-/// The gradient header: greeting, first name, initials, and log out (until
-/// "My profile" takes it over).
+/// The gradient header: greeting, first name and initials.
 class _Header extends StatelessWidget {
   const _Header({required this.user});
 
@@ -148,12 +155,6 @@ class _Header extends StatelessWidget {
                 user.initials,
                 style: text.titleMedium?.copyWith(color: c.onHeroBadge),
               ),
-            ),
-            IconButton(
-              tooltip: l10n.logout,
-              color: c.onHero,
-              icon: const Icon(Icons.logout_rounded),
-              onPressed: () => context.read<SessionCubit>().logout(),
             ),
           ],
         ),

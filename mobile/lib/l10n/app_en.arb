@@ -33,6 +33,8 @@
   "myContractsSubtitle": "Choose which one to view",
   "contractsBluetoothHint": "With Bluetooth you can open in any of your contracts: the app detects which one you're at.",
   "back": "Back",
+  "myProfile": "My profile",
+  "myProfileSubtitle": "Fingerprint / Face ID, language and session",
   "contractChangeError": "Couldn't change the contract. Try again.",
   "dataValid": "{days, plural, =0{Up to date · valid less than a day more offline} =1{Up to date · valid 1 more day offline} other{Up to date · valid {days} more days offline}}",
   "@dataValid": {

@@ -41,6 +41,14 @@ abstract class ProfileUser with _$ProfileUser {
   /// "María" for "María Pérez Gómez": how the home greets them.
   String get firstName => _names.first;
 
+  /// "+58 412 123 4567" for "+584121234567": Venezuelan numbers grouped as
+  /// people write them; any other one as stored (E.164).
+  String get displayPhone {
+    final venezuelan = RegExp(r'^\+58(\d{3})(\d{3})(\d{4})$').firstMatch(phone);
+    if (venezuelan == null) return phone;
+    return '+58 ${venezuelan[1]} ${venezuelan[2]} ${venezuelan[3]}';
+  }
+
   /// "MP" for "María Pérez Gómez": the avatar.
   String get initials => _names
       .take(2)

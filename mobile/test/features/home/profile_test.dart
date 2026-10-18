@@ -19,6 +19,16 @@ void main() {
     expect(_user('maría').initials, 'M');
   });
 
+  test('a Venezuelan phone is shown grouped', () {
+    expect(_user('María').displayPhone, '+58 412 123 4567');
+  });
+
+  test('any other phone is shown as stored', () {
+    const user = ProfileUser(id: 'u1', fullName: 'Ann', phone: '+353871234567');
+
+    expect(user.displayPhone, '+353871234567');
+  });
+
   group('the active contract', () {
     final second = profile.memberships.single.copyWith(
       id: 'm2',

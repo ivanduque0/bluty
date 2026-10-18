@@ -104,6 +104,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get back => 'Back';
 
   @override
+  String get myProfile => 'My profile';
+
+  @override
+  String get myProfileSubtitle => 'Fingerprint / Face ID, language and session';
+
+  @override
   String get contractChangeError => 'Couldn\'t change the contract. Try again.';
 
   @override

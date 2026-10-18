@@ -103,6 +103,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get back => 'Volver';
 
   @override
+  String get myProfile => 'Mi perfil';
+
+  @override
+  String get myProfileSubtitle => 'Huella / Face ID, idioma y sesión';
+
+  @override
   String get contractChangeError =>
       'No se pudo cambiar el contrato. Inténtalo de nuevo.';
 

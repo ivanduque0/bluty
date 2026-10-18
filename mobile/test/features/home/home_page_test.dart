@@ -6,6 +6,7 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -195,12 +196,16 @@ void main() {
     expect(find.text(l10n.noUnits), findsOneWidget);
   });
 
-  testWidgets('logs out from the header', (tester) async {
+  testWidgets('opens My profile from its tile; logging out moved there', (
+    tester,
+  ) async {
     when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
     final l10n = await pumpHome(tester);
+    expect(find.byTooltip(l10n.logout), findsNothing);
 
-    await tester.tap(find.byTooltip(l10n.logout));
+    await tester.tap(find.text(l10n.myProfile));
+    await tester.pumpAndSettle();
 
-    verify(() => session.logout()).called(1);
+    expect(find.byType(ProfilePage), findsOneWidget);
   });
 }

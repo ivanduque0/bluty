@@ -266,6 +266,18 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get back;
 
+  /// No description provided for @myProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get myProfile;
+
+  /// No description provided for @myProfileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint / Face ID, language and session'**
+  String get myProfileSubtitle;
+
   /// No description provided for @contractChangeError.
   ///
   /// In en, this message translates to:
