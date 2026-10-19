@@ -1,0 +1,207 @@
+import 'dart:async';
+
+import 'package:bloc_test/bloc_test.dart';
+import 'package:bluty/core/di/injection.dart';
+import 'package:bluty/core/widgets/status_chip.dart';
+import 'package:bluty/features/home/domain/profile.dart';
+import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/unit/domain/unit_failure.dart';
+import 'package:bluty/features/unit/domain/unit_member.dart';
+import 'package:bluty/features/unit/domain/weekly_schedule.dart';
+import 'package:bluty/features/unit/presentation/my_unit_page.dart';
+import 'package:bluty/features/unit/presentation/unit_members_cubit.dart';
+import 'package:bluty/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/fixtures.dart';
+
+class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
+
+class _MockMembersCubit extends MockCubit<UnitMembersState>
+    implements UnitMembersCubit;
+
+UnitMember _member(
+  String id,
+  String name,
+  MemberRole role, {
+  String userId = 'other',
+  String phone = '+584145550101',
+  List<WeeklyWindow> schedule = const [],
+  bool suspended = false,
+}) => UnitMember(
+  membershipId: id,
+  userId: userId,
+  fullName: name,
+  phone: phone,
+  role: role,
+  scheduled: schedule.isNotEmpty,
+  schedule: schedule,
+  suspended: suspended,
+  suspendedByAdministration: false,
+);
+
+void main() {
+  late _MockProfileCubit profileCubit;
+  late _MockMembersCubit members;
+
+  final team = [
+    _member(
+      'm1',
+      'María Pérez',
+      MemberRole.primary,
+      userId: 'u1',
+      phone: '+584121234567',
+    ),
+    _member('m2', 'José Pérez', MemberRole.secondary),
+    _member(
+      'm3',
+      'Luisa Rojas',
+      MemberRole.employee,
+      schedule: [
+        for (final day in [
+          Weekday.monday,
+          Weekday.tuesday,
+          Weekday.wednesday,
+          Weekday.thursday,
+          Weekday.friday,
+        ])
+          WeeklyWindow(day: day, start: '08:00', end: '14:00'),
+      ],
+    ),
+    _member('m4', 'Carlos Gómez', MemberRole.employee, suspended: true),
+  ];
+
+  setUp(() {
+    profileCubit = _MockProfileCubit();
+    members = _MockMembersCubit();
+    when(() => profileCubit.watch()).thenReturn(null);
+    when(() => profileCubit.state).thenReturn(ProfileState.loaded(profile));
+    when(
+      () => members.load(
+        contractId: any(named: 'contractId'),
+        unitId: any(named: 'unitId'),
+      ),
+    ).thenAnswer((_) async {});
+    when(members.reload).thenAnswer((_) async {});
+    when(() => members.state).thenReturn(UnitMembersState.loaded(team));
+    getIt
+      ..registerFactory<ProfileCubit>(() => profileCubit)
+      ..registerFactory<UnitMembersCubit>(() => members);
+  });
+
+  tearDown(getIt.reset);
+
+  Future<AppLocalizations> pumpUnit(WidgetTester tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Text('home'),
+          routes: [
+            GoRoute(
+              path: 'unit',
+              builder: (_, _) =>
+                  const MyUnitPage(contractId: 'c1', unitId: 'un1'),
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    );
+    unawaited(router.push('/unit'));
+    await tester.pumpAndSettle();
+    return await AppLocalizations.delegate.load(const Locale('es'));
+  }
+
+  testWidgets('loads the unit it is opened for', (tester) async {
+    await pumpUnit(tester);
+
+    verify(() => members.load(contractId: 'c1', unitId: 'un1')).called(1);
+  });
+
+  testWidgets('says which unit and offers its two tabs', (tester) async {
+    final l10n = await pumpUnit(tester);
+
+    expect(find.text(l10n.myUnit), findsOneWidget);
+    expect(find.text('Apto 301 · Torres del Parque'), findsOneWidget);
+    expect(find.text(l10n.unitUsers), findsOneWidget);
+    expect(find.text(l10n.unitAccesses), findsOneWidget);
+  });
+
+  testWidgets('lists the users: oneself marked, then phone, schedule or '
+      'suspended, and the role', (tester) async {
+    final l10n = await pumpUnit(tester);
+
+    expect(find.text(l10n.memberYou('María Pérez')), findsOneWidget);
+    expect(find.text('+58 412 123 4567'), findsOneWidget);
+    expect(find.text('+58 414 555 0101'), findsWidgets);
+    expect(find.text('Lun–Vie 8:00–14:00'), findsOneWidget);
+    expect(find.text(l10n.suspended), findsOneWidget);
+    expect(find.widgetWithText(StatusChip, l10n.rolePrimary), findsOneWidget);
+    expect(
+      find.widgetWithText(StatusChip, l10n.roleEmployee),
+      findsNWidgets(2),
+    );
+  });
+
+  testWidgets('pulling down refreshes the users', (tester) async {
+    when(members.refresh).thenAnswer((_) async {});
+    await pumpUnit(tester);
+
+    await tester.fling(find.text('José Pérez'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    verify(members.refresh).called(1);
+  });
+
+  testWidgets('filters by role', (tester) async {
+    final l10n = await pumpUnit(tester);
+    expect(find.text(l10n.filterAll(4)), findsOneWidget);
+
+    await tester.tap(find.text(l10n.filterEmployees));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Luisa Rojas'), findsOneWidget);
+    expect(find.text('Carlos Gómez'), findsOneWidget);
+    expect(find.text('José Pérez'), findsNothing);
+
+    await tester.tap(find.text(l10n.filterSecondaries));
+    await tester.pumpAndSettle();
+
+    expect(find.text('José Pérez'), findsOneWidget);
+    expect(find.text('Luisa Rojas'), findsNothing);
+  });
+
+  testWidgets('without network, says it needs it and can retry', (
+    tester,
+  ) async {
+    when(() => members.state)
+        .thenReturn(const UnitMembersState.failed(UnitFailure.offline));
+    final l10n = await pumpUnit(tester);
+
+    expect(find.text(l10n.unitOffline), findsOneWidget);
+    await tester.tap(find.text(l10n.retry));
+
+    verify(members.reload).called(1);
+  });
+
+  testWidgets('says when the person can no longer manage the unit', (
+    tester,
+  ) async {
+    when(() => members.state)
+        .thenReturn(const UnitMembersState.failed(UnitFailure.notAllowed));
+    final l10n = await pumpUnit(tester);
+
+    expect(find.text(l10n.unitNotAllowed), findsOneWidget);
+  });
+}

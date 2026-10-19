@@ -9,6 +9,8 @@ import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/features/settings/presentation/biometric_cubit.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
+import 'package:bluty/features/unit/presentation/my_unit_page.dart';
+import 'package:bluty/features/unit/presentation/unit_members_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,6 +26,9 @@ class _MockSessionCubit extends MockCubit<SessionState> implements SessionCubit;
 
 class _MockBiometricCubit extends MockCubit<BiometricState>
     implements BiometricCubit;
+
+class _MockMembersCubit extends MockCubit<UnitMembersState>
+    implements UnitMembersCubit;
 
 void main() {
   late _MockProfileCubit cubit;
@@ -55,6 +60,15 @@ void main() {
     when(biometrics.load).thenAnswer((_) async {});
     when(() => biometrics.state).thenReturn(const BiometricState());
     getIt.registerFactory<BiometricCubit>(() => biometrics);
+    final members = _MockMembersCubit();
+    when(
+      () => members.load(
+        contractId: any(named: 'contractId'),
+        unitId: any(named: 'unitId'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => members.state).thenReturn(const UnitMembersState.loaded([]));
+    getIt.registerFactory<UnitMembersCubit>(() => members);
   });
 
   tearDown(getIt.reset);
@@ -202,6 +216,60 @@ void main() {
     final l10n = await pumpHome(tester);
 
     expect(find.text(l10n.noUnits), findsOneWidget);
+  });
+
+  testWidgets('pulling down refreshes (a sync)', (tester) async {
+    when(cubit.refresh).thenAnswer((_) async {});
+    when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
+    await pumpHome(tester);
+
+    await tester.fling(find.text('María'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    verify(cubit.refresh).called(1);
+  });
+
+  testWidgets('offers My unit to an active primary of the active contract', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
+    final l10n = await pumpHome(tester);
+
+    expect(find.text(l10n.myUnit), findsOneWidget);
+    expect(find.text(l10n.myUnitSubtitle), findsOneWidget);
+
+    await tester.tap(find.text(l10n.myUnit));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MyUnitPage), findsOneWidget);
+  });
+
+  testWidgets('not to secondary members and employees', (tester) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(
+          memberships: [
+            fresh.memberships.single.copyWith(role: MemberRole.secondary),
+          ],
+        ),
+      ),
+    );
+    final l10n = await pumpHome(tester);
+
+    expect(find.text(l10n.myUnit), findsNothing);
+  });
+
+  testWidgets('not to a suspended primary', (tester) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(
+          memberships: [fresh.memberships.single.copyWith(suspended: true)],
+        ),
+      ),
+    );
+    final l10n = await pumpHome(tester);
+
+    expect(find.text(l10n.myUnit), findsNothing);
   });
 
   testWidgets('opens My profile from its tile; logging out moved there', (

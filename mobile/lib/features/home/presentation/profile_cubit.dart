@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/domain/profile_repository.dart';
+import 'package:bluty/features/sync/presentation/sync_scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
@@ -22,9 +23,11 @@ sealed class ProfileState with _$ProfileState {
 /// sync and the contract chosen on the phone.
 @injectable
 class ProfileCubit extends Cubit<ProfileState> {
-  ProfileCubit(this._profiles) : super(const ProfileState.loading());
+  ProfileCubit(this._profiles, this._scheduler)
+    : super(const ProfileState.loading());
 
   final ProfileRepository _profiles;
+  final SyncScheduler _scheduler;
   StreamSubscription<Profile?>? _subscription;
 
   /// Also to retry after a failure.
@@ -41,11 +44,16 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
   }
 
+  /// Pull to refresh: a sync; the profile follows what it stores.
+  Future<void> refresh() => _scheduler.refresh();
+
   /// Shows [membershipId]'s contract; the stored profile then updates. False
   /// if the phone couldn't keep the choice.
   Future<bool> choose(String membershipId) async {
     try {
       await _profiles.setActiveMembership(membershipId);
+      // The new contract's data (e.g. its limits) up to date.
+      _scheduler.syncNow();
       return true;
       // Any storage error: the page tells the person and stays.
       // ignore: avoid_catches_without_on_clauses

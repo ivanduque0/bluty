@@ -5,6 +5,7 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/unit/presentation/my_unit_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talker_flutter/talker_flutter.dart';
@@ -16,6 +17,7 @@ part 'router.g.dart';
   routes: [
     TypedGoRoute<ContractsRoute>(path: 'contracts'),
     TypedGoRoute<ProfileRoute>(path: 'profile'),
+    TypedGoRoute<MyUnitRoute>(path: 'unit/:contractId/:unitId'),
   ],
 )
 class HomeRoute extends GoRouteData with $HomeRoute {
@@ -32,6 +34,18 @@ class ContractsRoute extends GoRouteData with $ContractsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const ContractsPage();
+}
+
+/// "My unit", for a primary member of it.
+class MyUnitRoute extends GoRouteData with $MyUnitRoute {
+  const MyUnitRoute({required this.contractId, required this.unitId});
+
+  final String contractId;
+  final String unitId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      MyUnitPage(contractId: contractId, unitId: unitId);
 }
 
 /// "My profile".

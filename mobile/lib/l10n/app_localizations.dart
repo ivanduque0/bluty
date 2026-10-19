@@ -266,6 +266,114 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get back;
 
+  /// No description provided for @myUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'My unit'**
+  String get myUnit;
+
+  /// No description provided for @myUnitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Users and access log'**
+  String get myUnitSubtitle;
+
+  /// No description provided for @unitUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get unitUsers;
+
+  /// No description provided for @unitAccesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Accesses'**
+  String get unitAccesses;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All · {count}'**
+  String filterAll(int count);
+
+  /// No description provided for @filterSecondaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondaries'**
+  String get filterSecondaries;
+
+  /// No description provided for @filterEmployees.
+  ///
+  /// In en, this message translates to:
+  /// **'Employees'**
+  String get filterEmployees;
+
+  /// No description provided for @memberYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String memberYou(String name);
+
+  /// No description provided for @unitOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. My unit needs the internet.'**
+  String get unitOffline;
+
+  /// No description provided for @unitNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can no longer manage this unit.'**
+  String get unitNotAllowed;
+
+  /// No description provided for @unitError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the unit.'**
+  String get unitError;
+
+  /// No description provided for @weekdayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get weekdayMon;
+
+  /// No description provided for @weekdayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get weekdayTue;
+
+  /// No description provided for @weekdayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get weekdayWed;
+
+  /// No description provided for @weekdayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get weekdayThu;
+
+  /// No description provided for @weekdayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get weekdayFri;
+
+  /// No description provided for @weekdaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get weekdaySat;
+
+  /// No description provided for @weekdaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get weekdaySun;
+
   /// No description provided for @myProfile.
   ///
   /// In en, this message translates to:

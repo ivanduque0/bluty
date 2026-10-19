@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/domain/profile_repository.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/sync/presentation/sync_scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -11,12 +12,16 @@ import '../../helpers/fixtures.dart';
 
 class _MockProfileRepository extends Mock implements ProfileRepository;
 
+class _MockScheduler extends Mock implements SyncScheduler;
+
 void main() {
   late _MockProfileRepository profiles;
   late StreamController<Profile?> stored;
+  late _MockScheduler scheduler;
 
   setUp(() {
     profiles = _MockProfileRepository();
+    scheduler = _MockScheduler();
     stored = StreamController<Profile?>();
     when(profiles.watchProfile).thenAnswer((_) => stored.stream);
     when(() => profiles.setActiveMembership(any())).thenAnswer((_) async {});
@@ -24,7 +29,7 @@ void main() {
 
   blocTest<ProfileCubit, ProfileState>(
     'shows the profile kept on the phone, and follows its changes',
-    build: () => ProfileCubit(profiles),
+    build: () => ProfileCubit(profiles, scheduler),
     act: (cubit) async {
       cubit.watch();
       stored.add(profile);
@@ -40,7 +45,7 @@ void main() {
 
   blocTest<ProfileCubit, ProfileState>(
     'waits for the first sync while there is nothing stored',
-    build: () => ProfileCubit(profiles),
+    build: () => ProfileCubit(profiles, scheduler),
     act: (cubit) {
       cubit.watch();
       stored.add(null);
@@ -50,7 +55,7 @@ void main() {
 
   blocTest<ProfileCubit, ProfileState>(
     'fails if the phone cannot read it, and can retry',
-    build: () => ProfileCubit(profiles),
+    build: () => ProfileCubit(profiles, scheduler),
     act: (cubit) async {
       cubit.watch();
       stored.addError(StateError('disk'));
@@ -67,7 +72,7 @@ void main() {
   );
 
   test('choosing a contract keeps it on the phone', () async {
-    final cubit = ProfileCubit(profiles);
+    final cubit = ProfileCubit(profiles, scheduler);
 
     expect(await cubit.choose('m2'), isTrue);
 
@@ -78,9 +83,29 @@ void main() {
   test('says when the choice could not be kept', () async {
     when(() => profiles.setActiveMembership(any()))
         .thenThrow(StateError('disk'));
-    final cubit = ProfileCubit(profiles);
+    final cubit = ProfileCubit(profiles, scheduler);
 
     expect(await cubit.choose('m2'), isFalse);
+    verifyNever(scheduler.syncNow);
+    await cubit.close();
+  });
+
+  test('pulling to refresh waits for a sync', () async {
+    when(scheduler.refresh).thenAnswer((_) async {});
+    final cubit = ProfileCubit(profiles, scheduler);
+
+    await cubit.refresh();
+
+    verify(scheduler.refresh).called(1);
+    await cubit.close();
+  });
+
+  test('switching the contract syncs, to bring its data up to date', () async {
+    final cubit = ProfileCubit(profiles, scheduler);
+
+    await cubit.choose('m2');
+
+    verify(scheduler.syncNow).called(1);
     await cubit.close();
   });
 }

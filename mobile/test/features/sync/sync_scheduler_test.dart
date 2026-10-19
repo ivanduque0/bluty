@@ -146,6 +146,46 @@ void main() {
     verify(sync.sync).called(1);
   });
 
+  test('when asked (opening My unit, switching contract)', () async {
+    await signedIn();
+    scheduler.start();
+    await settle();
+    clearInteractions(sync);
+
+    scheduler.syncNow();
+    await settle();
+
+    verify(sync.sync).called(1);
+  });
+
+  test('pulling to refresh syncs, and tells when it is done', () async {
+    final done = Completer<Result<void, SyncFailure>>();
+    when(sync.sync).thenAnswer((_) => done.future);
+    await signedIn();
+    scheduler.start();
+    await settle();
+    var refreshed = false;
+
+    unawaited(scheduler.refresh().then((_) => refreshed = true));
+    await settle();
+    expect(refreshed, isFalse);
+    done.complete(const Result.ok(null));
+    await settle();
+
+    expect(refreshed, isTrue);
+  });
+
+  test('pulling to refresh without a session does nothing', () async {
+    when(() => auth.hasSession).thenAnswer((_) async => false);
+    await session.restore();
+    scheduler.start();
+    await settle();
+
+    await scheduler.refresh();
+
+    verifyNever(sync.sync);
+  });
+
   group('does not sync', () {
     test('without a session', () async {
       when(() => auth.hasSession).thenAnswer((_) async => false);
@@ -153,7 +193,9 @@ void main() {
       scheduler.start();
       await settle();
 
-      scheduler.appResumed();
+      scheduler
+        ..appResumed()
+        ..syncNow();
       network
         ..add([ConnectivityResult.none])
         ..add([ConnectivityResult.mobile]);

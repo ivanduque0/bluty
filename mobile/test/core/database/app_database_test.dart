@@ -227,7 +227,14 @@ void main() {
     final membership = await db.select(db.memberships).getSingle();
 
     expect(membership.unitLabel, 'Apto 301');
-    expect(membership.maxSecondaryPerUnit, isNull);
+    expect(
+      (
+        membership.maxPrimaryPerUnit,
+        membership.maxSecondaryPerUnit,
+        membership.maxEmployeePerUnit,
+      ),
+      (null, null, null),
+    );
   });
 
   test('upgrading from schema 3 adds the phone settings', () async {

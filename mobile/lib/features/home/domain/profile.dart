@@ -39,26 +39,31 @@ abstract class ProfileUser with _$ProfileUser {
 
   const ProfileUser._();
 
-  List<String> get _names => fullName.trim().split(RegExp(r'\s+'));
-
   /// "María" for "María Pérez Gómez": how the home greets them.
-  String get firstName => _names.first;
+  String get firstName => fullName.trim().split(RegExp(r'\s+')).first;
 
-  /// "+58 412 123 4567" for "+584121234567": Venezuelan numbers grouped as
-  /// people write them; any other one as stored (E.164).
-  String get displayPhone {
-    final venezuelan = RegExp(r'^\+58(\d{3})(\d{3})(\d{4})$').firstMatch(phone);
-    if (venezuelan == null) return phone;
-    return '+58 ${venezuelan[1]} ${venezuelan[2]} ${venezuelan[3]}';
-  }
+  String get displayPhone => formatPhone(phone);
 
-  /// "MP" for "María Pérez Gómez": the avatar.
-  String get initials => _names
-      .take(2)
-      .map((name) => String.fromCharCode(name.runes.first))
-      .join()
-      .toUpperCase();
+  String get initials => initialsOf(fullName);
 }
+
+/// "+58 412 123 4567" for "+584121234567": Venezuelan numbers grouped as
+/// people write them; any other one as stored (E.164).
+String formatPhone(String phone) {
+  final venezuelan = RegExp(r'^\+58(\d{3})(\d{3})(\d{4})$').firstMatch(phone);
+  if (venezuelan == null) return phone;
+  return '+58 ${venezuelan[1]} ${venezuelan[2]} ${venezuelan[3]}';
+}
+
+/// "MP" for "María Pérez Gómez": an avatar's letters.
+String initialsOf(String fullName) => fullName
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((name) => name.isNotEmpty)
+    .take(2)
+    .map((name) => String.fromCharCode(name.runes.first))
+    .join()
+    .toUpperCase();
 
 /// The phone the account is bound to (ADR-0007): only it can log in.
 @freezed

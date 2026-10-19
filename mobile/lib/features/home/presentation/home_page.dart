@@ -55,42 +55,62 @@ class _HomeView extends StatelessWidget {
               ),
             ),
           ),
-          ProfileLoaded(:final profile) => ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              _Header(user: profile.user),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (profile.activeMembership case final active?)
-                      _ActiveContractCard(
-                        membership: active,
-                        contractCount: profile.memberships.length,
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          l10n.noUnits,
-                          style: text.bodyMedium?.copyWith(color: c.inkSoft),
+          ProfileLoaded(:final profile) => RefreshIndicator(
+            // A sync; the profile follows what it stores.
+            onRefresh: () => context.read<ProfileCubit>().refresh(),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              // Pullable even when it fits the screen.
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                _Header(user: profile.user),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (profile.activeMembership case final active?)
+                        _ActiveContractCard(
+                          membership: active,
+                          contractCount: profile.memberships.length,
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            l10n.noUnits,
+                            style: text.bodyMedium?.copyWith(color: c.inkSoft),
+                          ),
                         ),
+                      if (profile.activeMembership case final active?
+                          when active.role == MemberRole.primary &&
+                              !active.suspended) ...[
+                        const SizedBox(height: 14),
+                        ActionTile(
+                          icon: Icons.groups_outlined,
+                          title: l10n.myUnit,
+                          subtitle: l10n.myUnitSubtitle,
+                          onTap: () => MyUnitRoute(
+                            contractId: active.contractId,
+                            unitId: active.unitId,
+                          ).push<void>(context),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      ActionTile(
+                        icon: Icons.person_outline_rounded,
+                        title: l10n.myProfile,
+                        subtitle: l10n.myProfileSubtitle,
+                        accent: false,
+                        onTap: () => const ProfileRoute().push<void>(context),
                       ),
-                    const SizedBox(height: 14),
-                    ActionTile(
-                      icon: Icons.person_outline_rounded,
-                      title: l10n.myProfile,
-                      subtitle: l10n.myProfileSubtitle,
-                      accent: false,
-                      onTap: () => const ProfileRoute().push<void>(context),
-                    ),
-                    const SizedBox(height: 14),
-                    _ValidityLine(validity: profile.validity),
-                  ],
+                      const SizedBox(height: 14),
+                      _ValidityLine(validity: profile.validity),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         },
       ),

@@ -33,6 +33,34 @@
   "myContractsSubtitle": "Choose which one to view",
   "contractsBluetoothHint": "With Bluetooth you can open in any of your contracts: the app detects which one you're at.",
   "back": "Back",
+  "myUnit": "My unit",
+  "myUnitSubtitle": "Users and access log",
+  "unitUsers": "Users",
+  "unitAccesses": "Accesses",
+  "filterAll": "All · {count}",
+  "@filterAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "filterSecondaries": "Secondaries",
+  "filterEmployees": "Employees",
+  "memberYou": "{name} (you)",
+  "@memberYou": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "unitOffline": "No connection. My unit needs the internet.",
+  "unitNotAllowed": "You can no longer manage this unit.",
+  "unitError": "Couldn't load the unit.",
+  "weekdayMon": "Mon",
+  "weekdayTue": "Tue",
+  "weekdayWed": "Wed",
+  "weekdayThu": "Thu",
+  "weekdayFri": "Fri",
+  "weekdaySat": "Sat",
+  "weekdaySun": "Sun",
   "myProfile": "My profile",
   "myProfileSubtitle": "Fingerprint / Face ID, language and session",
   "biometrics": "Fingerprint / Face ID to open",

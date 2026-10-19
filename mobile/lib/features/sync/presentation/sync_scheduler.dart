@@ -57,6 +57,25 @@ class SyncScheduler {
     if (_signedIn) _inBackground(_run);
   }
 
+  /// When a screen needs the data fresh (e.g. "Mi unidad", the contract's
+  /// limits) or the person switched contract. Joins a sync already running.
+  void syncNow() {
+    if (_signedIn) _inBackground(_run);
+  }
+
+  /// Pull to refresh: a sync, done when it is (failed or not: the screen then
+  /// shows what's stored).
+  Future<void> refresh() async {
+    if (!_signedIn) return;
+    try {
+      await _run();
+      // Logged like the background ones; the gesture just ends.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (error) {
+      _talker.warning('Sync task failed (${error.runtimeType})');
+    }
+  }
+
   Future<void> dispose() async {
     await _sessionChanges?.cancel();
     await _networkChanges?.cancel();

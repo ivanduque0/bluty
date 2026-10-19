@@ -104,6 +104,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get back => 'Back';
 
   @override
+  String get myUnit => 'My unit';
+
+  @override
+  String get myUnitSubtitle => 'Users and access log';
+
+  @override
+  String get unitUsers => 'Users';
+
+  @override
+  String get unitAccesses => 'Accesses';
+
+  @override
+  String filterAll(int count) {
+    return 'All · $count';
+  }
+
+  @override
+  String get filterSecondaries => 'Secondaries';
+
+  @override
+  String get filterEmployees => 'Employees';
+
+  @override
+  String memberYou(String name) {
+    return '$name (you)';
+  }
+
+  @override
+  String get unitOffline => 'No connection. My unit needs the internet.';
+
+  @override
+  String get unitNotAllowed => 'You can no longer manage this unit.';
+
+  @override
+  String get unitError => 'Couldn\'t load the unit.';
+
+  @override
+  String get weekdayMon => 'Mon';
+
+  @override
+  String get weekdayTue => 'Tue';
+
+  @override
+  String get weekdayWed => 'Wed';
+
+  @override
+  String get weekdayThu => 'Thu';
+
+  @override
+  String get weekdayFri => 'Fri';
+
+  @override
+  String get weekdaySat => 'Sat';
+
+  @override
+  String get weekdaySun => 'Sun';
+
+  @override
   String get myProfile => 'My profile';
 
   @override
