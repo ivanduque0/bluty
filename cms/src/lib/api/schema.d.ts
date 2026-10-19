@@ -1810,6 +1810,22 @@ export interface components {
        * @example America/Caracas
        */
       timezone: string;
+      /**
+       * @description How many primary members a unit may have. Suspended members count; a removed one
+       *     frees the slot.
+       * @example 2
+       */
+      maxPrimaryPerUnit: number;
+      /**
+       * @description How many secondary members a unit may have (shown to primaries when adding one).
+       * @example 4
+       */
+      maxSecondaryPerUnit: number;
+      /**
+       * @description How many employees a unit may have.
+       * @example 3
+       */
+      maxEmployeePerUnit: number;
     };
     SyncMembershipDto: {
       /** @enum {string} */

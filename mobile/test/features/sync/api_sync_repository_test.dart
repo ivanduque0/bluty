@@ -71,6 +71,9 @@ SyncMembershipDto _membership(
     id: 'c1',
     name: 'Torres del Parque',
     timezone: 'America/Caracas',
+    maxPrimaryPerUnit: 2,
+    maxSecondaryPerUnit: 4,
+    maxEmployeePerUnit: 3,
   ),
   access: EffectiveAccessDto(
     gates: const [
@@ -208,6 +211,14 @@ void main() {
       expect(
         (first.contractId, first.contractName, first.contractTimezone),
         ('c1', 'Torres del Parque', 'America/Caracas'),
+      );
+      expect(
+        (
+          first.maxPrimaryPerUnit,
+          first.maxSecondaryPerUnit,
+          first.maxEmployeePerUnit,
+        ),
+        (2, 4, 3),
       );
 
       final window = await db.select(db.scheduleWindows).getSingle();

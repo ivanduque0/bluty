@@ -85,5 +85,17 @@ extension on stored.Membership {
     contractId: contractId,
     contractName: contractName,
     contractTimezone: contractTimezone,
+    limits: switch ((
+      maxPrimaryPerUnit,
+      maxSecondaryPerUnit,
+      maxEmployeePerUnit,
+    )) {
+      (final primary?, final secondary?, final employee?) => MemberLimits(
+        primary: primary,
+        secondary: secondary,
+        employee: employee,
+      ),
+      _ => null,
+    },
   );
 }

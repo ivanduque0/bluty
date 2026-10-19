@@ -46,6 +46,9 @@ describe('App sync (e2e)', () => {
         await created(http().post('/cms/contracts'), {
           name: 'Torres del Parque',
           timezone: 'America/Caracas',
+          maxPrimaryPerUnit: 2,
+          maxSecondaryPerUnit: 4,
+          maxEmployeePerUnit: 3,
         })
       ).id
     }`;
@@ -112,7 +115,14 @@ describe('App sync (e2e)', () => {
           role: 'employee',
           suspended: false,
           unit: { label: 'Apt 4B' },
-          contract: { name: 'Torres del Parque', timezone: 'America/Caracas' },
+          // The limits: a primary sees how many members of each role remain.
+          contract: {
+            name: 'Torres del Parque',
+            timezone: 'America/Caracas',
+            maxPrimaryPerUnit: 2,
+            maxSecondaryPerUnit: 4,
+            maxEmployeePerUnit: 3,
+          },
           scheduleMode: 'scheduled',
           schedule: [{ dayOfWeek: 'monday', start: '08:00', end: '17:00' }],
           access: {

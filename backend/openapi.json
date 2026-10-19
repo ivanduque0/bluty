@@ -7067,12 +7067,30 @@
             "type": "string",
             "description": "IANA time zone in which the schedule is evaluated.",
             "example": "America/Caracas"
+          },
+          "maxPrimaryPerUnit": {
+            "type": "number",
+            "description": "How many primary members a unit may have. Suspended members count; a removed one\nfrees the slot.",
+            "example": 2
+          },
+          "maxSecondaryPerUnit": {
+            "type": "number",
+            "description": "How many secondary members a unit may have (shown to primaries when adding one).",
+            "example": 4
+          },
+          "maxEmployeePerUnit": {
+            "type": "number",
+            "description": "How many employees a unit may have.",
+            "example": 3
           }
         },
         "required": [
           "id",
           "name",
-          "timezone"
+          "timezone",
+          "maxPrimaryPerUnit",
+          "maxSecondaryPerUnit",
+          "maxEmployeePerUnit"
         ]
       },
       "SyncMembershipDto": {

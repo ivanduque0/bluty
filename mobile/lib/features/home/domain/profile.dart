@@ -94,5 +94,20 @@ abstract class Membership with _$Membership {
 
     /// IANA zone the contract's schedules are written in.
     required String contractTimezone,
+
+    /// How many members of each role the unit may have; null until a sync
+    /// brings them.
+    MemberLimits? limits,
   }) = _Membership;
+}
+
+/// The contract's limits per role in a unit. Suspended members count; removing
+/// one frees the slot.
+@freezed
+abstract class MemberLimits with _$MemberLimits {
+  const factory MemberLimits({
+    required int primary,
+    required int secondary,
+    required int employee,
+  }) = _MemberLimits;
 }

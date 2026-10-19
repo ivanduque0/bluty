@@ -1,21 +1,28 @@
 import { DeviceMismatchError } from '../../../app-auth/domain/app-auth-errors.js';
-import type { SyncMembership } from '../ports/sync-read-model.js';
+import type { SyncContract, SyncMembership } from '../ports/sync-read-model.js';
 import { createSyncTestKit } from '../testing/in-memory-sync.js';
 
-const TORRES = {
+const LIMITS = {
+  maxPrimaryPerUnit: 2,
+  maxSecondaryPerUnit: 4,
+  maxEmployeePerUnit: 3,
+};
+const TORRES: SyncContract = {
   id: 'torres',
   name: 'Torres del Parque',
   timezone: 'America/Caracas',
+  ...LIMITS,
 };
-const QUINTA = {
+const QUINTA: SyncContract = {
   id: 'quinta',
   name: 'Quinta Real',
   timezone: 'America/Caracas',
+  ...LIMITS,
 };
 
 const membership = (
   id: string,
-  contract: typeof TORRES,
+  contract: SyncContract,
   overrides: Partial<SyncMembership> = {},
 ): SyncMembership => ({
   id,

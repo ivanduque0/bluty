@@ -32,6 +32,12 @@ class Memberships extends Table {
   /// The API's order.
   IntColumn get position => integer()();
 
+  /// The contract's limits per role in a unit (suspended members count); null
+  /// until the first sync of schema 5.
+  IntColumn get maxPrimaryPerUnit => integer().nullable()();
+  IntColumn get maxSecondaryPerUnit => integer().nullable()();
+  IntColumn get maxEmployeePerUnit => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -160,9 +166,9 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// 2: [Users] and [Preferences]. 3: the bound phone in [Users].
-  /// 4: [DeviceSettings].
+  /// 4: [DeviceSettings]. 5: the contract's limits in [Memberships].
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -176,6 +182,11 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(users, users.deviceBoundAt);
       }
       if (from < 4) await migrator.createTable(deviceSettings);
+      if (from < 5) {
+        await migrator.addColumn(memberships, memberships.maxPrimaryPerUnit);
+        await migrator.addColumn(memberships, memberships.maxSecondaryPerUnit);
+        await migrator.addColumn(memberships, memberships.maxEmployeePerUnit);
+      }
     },
     // SQLite leaves foreign keys (and so the cascades) off unless asked.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

@@ -213,6 +213,15 @@ class ApiSyncRepository implements SyncRepository {
           contractName: membership.contract.name,
           contractTimezone: membership.contract.timezone,
           position: position,
+          maxPrimaryPerUnit: Value(
+            membership.contract.maxPrimaryPerUnit.toInt(),
+          ),
+          maxSecondaryPerUnit: Value(
+            membership.contract.maxSecondaryPerUnit.toInt(),
+          ),
+          maxEmployeePerUnit: Value(
+            membership.contract.maxEmployeePerUnit.toInt(),
+          ),
         ),
       )
       // A window on a day or a service this app doesn't know can't be used:

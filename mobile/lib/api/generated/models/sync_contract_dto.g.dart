@@ -11,6 +11,9 @@ _SyncContractDto _$SyncContractDtoFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       name: json['name'] as String,
       timezone: json['timezone'] as String,
+      maxPrimaryPerUnit: json['maxPrimaryPerUnit'] as num,
+      maxSecondaryPerUnit: json['maxSecondaryPerUnit'] as num,
+      maxEmployeePerUnit: json['maxEmployeePerUnit'] as num,
     );
 
 Map<String, dynamic> _$SyncContractDtoToJson(_SyncContractDto instance) =>
@@ -18,4 +21,7 @@ Map<String, dynamic> _$SyncContractDtoToJson(_SyncContractDto instance) =>
       'id': instance.id,
       'name': instance.name,
       'timezone': instance.timezone,
+      'maxPrimaryPerUnit': instance.maxPrimaryPerUnit,
+      'maxSecondaryPerUnit': instance.maxSecondaryPerUnit,
+      'maxEmployeePerUnit': instance.maxEmployeePerUnit,
     };

@@ -43,6 +43,9 @@ export class PrismaSyncReadModel extends SyncReadModel {
         id: row.unit.contract.id,
         name: row.unit.contract.name,
         timezone: row.unit.contract.timezone,
+        maxPrimaryPerUnit: row.unit.contract.maxPrimaryPerUnit,
+        maxSecondaryPerUnit: row.unit.contract.maxSecondaryPerUnit,
+        maxEmployeePerUnit: row.unit.contract.maxEmployeePerUnit,
       },
     }));
   }

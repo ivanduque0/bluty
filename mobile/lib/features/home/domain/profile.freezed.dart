@@ -903,7 +903,9 @@ as DateTime,
 mixin _$Membership {
 
  String get id; MemberRole get role; bool get suspended; String get unitId; String get unitLabel; String get contractId; String get contractName;/// IANA zone the contract's schedules are written in.
- String get contractTimezone;
+ String get contractTimezone;/// How many members of each role the unit may have; null until a sync
+/// brings them.
+ MemberLimits? get limits;
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -915,20 +917,20 @@ $MembershipCopyWith<Membership> get copyWith => _$MembershipCopyWithImpl<Members
 @override
 bool operator ==(Object other) {
   final _this = this as Membership;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Membership&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.suspended, _this.suspended) || other.suspended == _this.suspended)&&(identical(other.unitId, _this.unitId) || other.unitId == _this.unitId)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel)&&(identical(other.contractId, _this.contractId) || other.contractId == _this.contractId)&&(identical(other.contractName, _this.contractName) || other.contractName == _this.contractName)&&(identical(other.contractTimezone, _this.contractTimezone) || other.contractTimezone == _this.contractTimezone));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Membership&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.suspended, _this.suspended) || other.suspended == _this.suspended)&&(identical(other.unitId, _this.unitId) || other.unitId == _this.unitId)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel)&&(identical(other.contractId, _this.contractId) || other.contractId == _this.contractId)&&(identical(other.contractName, _this.contractName) || other.contractName == _this.contractName)&&(identical(other.contractTimezone, _this.contractTimezone) || other.contractTimezone == _this.contractTimezone)&&(identical(other.limits, _this.limits) || other.limits == _this.limits));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Membership;
-  return Object.hash(runtimeType,_this.id,_this.role,_this.suspended,_this.unitId,_this.unitLabel,_this.contractId,_this.contractName,_this.contractTimezone);
+  return Object.hash(runtimeType,_this.id,_this.role,_this.suspended,_this.unitId,_this.unitLabel,_this.contractId,_this.contractName,_this.contractTimezone,_this.limits);
 }
 
 @override
 String toString() {
   final _this = this as Membership;
-  return 'Membership(id: ${_this.id}, role: ${_this.role}, suspended: ${_this.suspended}, unitId: ${_this.unitId}, unitLabel: ${_this.unitLabel}, contractId: ${_this.contractId}, contractName: ${_this.contractName}, contractTimezone: ${_this.contractTimezone})';
+  return 'Membership(id: ${_this.id}, role: ${_this.role}, suspended: ${_this.suspended}, unitId: ${_this.unitId}, unitLabel: ${_this.unitLabel}, contractId: ${_this.contractId}, contractName: ${_this.contractName}, contractTimezone: ${_this.contractTimezone}, limits: ${_this.limits})';
 }
 
 
@@ -939,11 +941,11 @@ abstract mixin class $MembershipCopyWith<$Res>  {
   factory $MembershipCopyWith(Membership value, $Res Function(Membership) _then) = _$MembershipCopyWithImpl;
 @useResult
 $Res call({
- String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone
+ String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone, MemberLimits? limits
 });
 
 
-
+$MemberLimitsCopyWith<$Res>? get limits;
 
 }
 /// @nodoc
@@ -956,7 +958,7 @@ class _$MembershipCopyWithImpl<$Res>
 
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,Object? limits = freezed,}) {
   return _then(Membership(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -966,10 +968,23 @@ as String,unitLabel: null == unitLabel ? _self.unitLabel : unitLabel // ignore: 
 as String,contractId: null == contractId ? _self.contractId : contractId // ignore: cast_nullable_to_non_nullable
 as String,contractName: null == contractName ? _self.contractName : contractName // ignore: cast_nullable_to_non_nullable
 as String,contractTimezone: null == contractTimezone ? _self.contractTimezone : contractTimezone // ignore: cast_nullable_to_non_nullable
-as String,
+as String,limits: freezed == limits ? _self.limits : limits // ignore: cast_nullable_to_non_nullable
+as MemberLimits?,
   ));
 }
+/// Create a copy of Membership
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MemberLimitsCopyWith<$Res>? get limits {
+    if (_self.limits == null) {
+    return null;
+  }
 
+  return $MemberLimitsCopyWith<$Res>(_self.limits!, (value) {
+    return _then(_self.copyWith(limits: value));
+  });
+}
 }
 
 
@@ -1051,10 +1066,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Membership() when $default != null:
-return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone);case _:
+return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits);case _:
   return orElse();
 
 }
@@ -1072,10 +1087,10 @@ return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits)  $default,) {final _that = this;
 switch (_that) {
 case _Membership():
-return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone);case _:
+return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1092,10 +1107,10 @@ return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits)?  $default,) {final _that = this;
 switch (_that) {
 case _Membership() when $default != null:
-return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone);case _:
+return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits);case _:
   return null;
 
 }
@@ -1107,7 +1122,7 @@ return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel
 
 
 class _Membership implements Membership {
-  const _Membership({required this.id, required this.role, required this.suspended, required this.unitId, required this.unitLabel, required this.contractId, required this.contractName, required this.contractTimezone});
+  const _Membership({required this.id, required this.role, required this.suspended, required this.unitId, required this.unitLabel, required this.contractId, required this.contractName, required this.contractTimezone, this.limits});
   
 
 @override final  String id;
@@ -1119,6 +1134,9 @@ class _Membership implements Membership {
 @override final  String contractName;
 /// IANA zone the contract's schedules are written in.
 @override final  String contractTimezone;
+/// How many members of each role the unit may have; null until a sync
+/// brings them.
+@override final  MemberLimits? limits;
 
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
@@ -1130,18 +1148,18 @@ _$MembershipCopyWith<_Membership> get copyWith => __$MembershipCopyWithImpl<_Mem
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Membership&&(identical(other.id, id) || other.id == id)&&(identical(other.role, role) || other.role == role)&&(identical(other.suspended, suspended) || other.suspended == suspended)&&(identical(other.unitId, unitId) || other.unitId == unitId)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel)&&(identical(other.contractId, contractId) || other.contractId == contractId)&&(identical(other.contractName, contractName) || other.contractName == contractName)&&(identical(other.contractTimezone, contractTimezone) || other.contractTimezone == contractTimezone));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Membership&&(identical(other.id, id) || other.id == id)&&(identical(other.role, role) || other.role == role)&&(identical(other.suspended, suspended) || other.suspended == suspended)&&(identical(other.unitId, unitId) || other.unitId == unitId)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel)&&(identical(other.contractId, contractId) || other.contractId == contractId)&&(identical(other.contractName, contractName) || other.contractName == contractName)&&(identical(other.contractTimezone, contractTimezone) || other.contractTimezone == contractTimezone)&&(identical(other.limits, limits) || other.limits == limits));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,role,suspended,unitId,unitLabel,contractId,contractName,contractTimezone);
+    return Object.hash(runtimeType,id,role,suspended,unitId,unitLabel,contractId,contractName,contractTimezone,limits);
 }
 
 @override
 String toString() {
-    return 'Membership(id: $id, role: $role, suspended: $suspended, unitId: $unitId, unitLabel: $unitLabel, contractId: $contractId, contractName: $contractName, contractTimezone: $contractTimezone)';
+    return 'Membership(id: $id, role: $role, suspended: $suspended, unitId: $unitId, unitLabel: $unitLabel, contractId: $contractId, contractName: $contractName, contractTimezone: $contractTimezone, limits: $limits)';
 }
 
 
@@ -1152,11 +1170,11 @@ abstract mixin class _$MembershipCopyWith<$Res> implements $MembershipCopyWith<$
   factory _$MembershipCopyWith(_Membership value, $Res Function(_Membership) _then) = __$MembershipCopyWithImpl;
 @override @useResult
 $Res call({
- String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone
+ String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone, MemberLimits? limits
 });
 
 
-
+@override $MemberLimitsCopyWith<$Res>? get limits;
 
 }
 /// @nodoc
@@ -1169,7 +1187,7 @@ class __$MembershipCopyWithImpl<$Res>
 
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,Object? limits = freezed,}) {
   return _then(_Membership(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -1179,7 +1197,290 @@ as String,unitLabel: null == unitLabel ? _self.unitLabel : unitLabel // ignore: 
 as String,contractId: null == contractId ? _self.contractId : contractId // ignore: cast_nullable_to_non_nullable
 as String,contractName: null == contractName ? _self.contractName : contractName // ignore: cast_nullable_to_non_nullable
 as String,contractTimezone: null == contractTimezone ? _self.contractTimezone : contractTimezone // ignore: cast_nullable_to_non_nullable
-as String,
+as String,limits: freezed == limits ? _self.limits : limits // ignore: cast_nullable_to_non_nullable
+as MemberLimits?,
+  ));
+}
+
+/// Create a copy of Membership
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MemberLimitsCopyWith<$Res>? get limits {
+    if (_self.limits == null) {
+    return null;
+  }
+
+  return $MemberLimitsCopyWith<$Res>(_self.limits!, (value) {
+    return _then(_self.copyWith(limits: value));
+  });
+}
+}
+
+/// @nodoc
+mixin _$MemberLimits {
+
+ int get primary; int get secondary; int get employee;
+/// Create a copy of MemberLimits
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MemberLimitsCopyWith<MemberLimits> get copyWith => _$MemberLimitsCopyWithImpl<MemberLimits>(this as MemberLimits, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as MemberLimits;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberLimits&&(identical(other.primary, _this.primary) || other.primary == _this.primary)&&(identical(other.secondary, _this.secondary) || other.secondary == _this.secondary)&&(identical(other.employee, _this.employee) || other.employee == _this.employee));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as MemberLimits;
+  return Object.hash(runtimeType,_this.primary,_this.secondary,_this.employee);
+}
+
+@override
+String toString() {
+  final _this = this as MemberLimits;
+  return 'MemberLimits(primary: ${_this.primary}, secondary: ${_this.secondary}, employee: ${_this.employee})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MemberLimitsCopyWith<$Res>  {
+  factory $MemberLimitsCopyWith(MemberLimits value, $Res Function(MemberLimits) _then) = _$MemberLimitsCopyWithImpl;
+@useResult
+$Res call({
+ int primary, int secondary, int employee
+});
+
+
+
+
+}
+/// @nodoc
+class _$MemberLimitsCopyWithImpl<$Res>
+    implements $MemberLimitsCopyWith<$Res> {
+  _$MemberLimitsCopyWithImpl(this._self, this._then);
+
+  final MemberLimits _self;
+  final $Res Function(MemberLimits) _then;
+
+/// Create a copy of MemberLimits
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? primary = null,Object? secondary = null,Object? employee = null,}) {
+  return _then(MemberLimits(
+primary: null == primary ? _self.primary : primary // ignore: cast_nullable_to_non_nullable
+as int,secondary: null == secondary ? _self.secondary : secondary // ignore: cast_nullable_to_non_nullable
+as int,employee: null == employee ? _self.employee : employee // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [MemberLimits].
+extension MemberLimitsPatterns on MemberLimits {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _MemberLimits value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _MemberLimits() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _MemberLimits value)  $default,){
+final _that = this;
+switch (_that) {
+case _MemberLimits():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _MemberLimits value)?  $default,){
+final _that = this;
+switch (_that) {
+case _MemberLimits() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int primary,  int secondary,  int employee)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _MemberLimits() when $default != null:
+return $default(_that.primary,_that.secondary,_that.employee);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int primary,  int secondary,  int employee)  $default,) {final _that = this;
+switch (_that) {
+case _MemberLimits():
+return $default(_that.primary,_that.secondary,_that.employee);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int primary,  int secondary,  int employee)?  $default,) {final _that = this;
+switch (_that) {
+case _MemberLimits() when $default != null:
+return $default(_that.primary,_that.secondary,_that.employee);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _MemberLimits implements MemberLimits {
+  const _MemberLimits({required this.primary, required this.secondary, required this.employee});
+  
+
+@override final  int primary;
+@override final  int secondary;
+@override final  int employee;
+
+/// Create a copy of MemberLimits
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MemberLimitsCopyWith<_MemberLimits> get copyWith => __$MemberLimitsCopyWithImpl<_MemberLimits>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MemberLimits&&(identical(other.primary, primary) || other.primary == primary)&&(identical(other.secondary, secondary) || other.secondary == secondary)&&(identical(other.employee, employee) || other.employee == employee));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,primary,secondary,employee);
+}
+
+@override
+String toString() {
+    return 'MemberLimits(primary: $primary, secondary: $secondary, employee: $employee)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MemberLimitsCopyWith<$Res> implements $MemberLimitsCopyWith<$Res> {
+  factory _$MemberLimitsCopyWith(_MemberLimits value, $Res Function(_MemberLimits) _then) = __$MemberLimitsCopyWithImpl;
+@override @useResult
+$Res call({
+ int primary, int secondary, int employee
+});
+
+
+
+
+}
+/// @nodoc
+class __$MemberLimitsCopyWithImpl<$Res>
+    implements _$MemberLimitsCopyWith<$Res> {
+  __$MemberLimitsCopyWithImpl(this._self, this._then);
+
+  final _MemberLimits _self;
+  final $Res Function(_MemberLimits) _then;
+
+/// Create a copy of MemberLimits
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? primary = null,Object? secondary = null,Object? employee = null,}) {
+  return _then(_MemberLimits(
+primary: null == primary ? _self.primary : primary // ignore: cast_nullable_to_non_nullable
+as int,secondary: null == secondary ? _self.secondary : secondary // ignore: cast_nullable_to_non_nullable
+as int,employee: null == employee ? _self.employee : employee // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

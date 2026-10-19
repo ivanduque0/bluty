@@ -15,6 +15,16 @@ abstract class SyncContractDto with _$SyncContractDto {
 
     /// IANA time zone in which the schedule is evaluated.
     required String timezone,
+
+    /// How many primary members a unit may have. Suspended members count; a removed one.
+    /// frees the slot.
+    required num maxPrimaryPerUnit,
+
+    /// How many secondary members a unit may have (shown to primaries when adding one).
+    required num maxSecondaryPerUnit,
+
+    /// How many employees a unit may have.
+    required num maxEmployeePerUnit,
   }) = _SyncContractDto;
   
   factory SyncContractDto.fromJson(Map<String, Object?> json) => _$SyncContractDtoFromJson(json);

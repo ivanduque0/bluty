@@ -23,6 +23,9 @@ MembershipsCompanion _membership(
   contractName: 'Building $id',
   contractTimezone: 'America/Caracas',
   position: position,
+  maxPrimaryPerUnit: const Value(2),
+  maxSecondaryPerUnit: const Value(4),
+  maxEmployeePerUnit: const Value(3),
 );
 
 void main() {
@@ -83,10 +86,34 @@ void main() {
       (first.role, first.unitLabel, first.contractName, first.suspended),
       (MemberRole.employee, 'Apto m1', 'Building m1', false),
     );
+    expect(
+      first.limits,
+      const MemberLimits(primary: 2, secondary: 4, employee: 3),
+    );
     expect(profile.validity.syncedAt.toUtc(), DateTime.utc(2026, 10, 18, 12));
     expect(profile.validity.validityDays, 7);
     expect(profile.activeMembershipId, isNull);
   });
+
+  test(
+    'without known limits (not synced since schema 5) there are none',
+    () async {
+      await synced();
+      await db
+          .update(db.memberships)
+          .write(
+            const MembershipsCompanion(
+              maxPrimaryPerUnit: Value(null),
+              maxSecondaryPerUnit: Value(null),
+              maxEmployeePerUnit: Value(null),
+            ),
+          );
+
+      final profile = (await repository.watchProfile().first)!;
+
+      expect(profile.memberships.first.limits, isNull);
+    },
+  );
 
   test('without a known bound phone there is no device', () async {
     await synced();

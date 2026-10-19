@@ -11,7 +11,17 @@ export interface SyncMembership {
   scheduleMode: ScheduleMode;
   scheduleRules: ScheduleRule[];
   unit: { id: string; label: string };
-  contract: { id: string; name: string; timezone: string };
+  contract: SyncContract;
+}
+
+export interface SyncContract {
+  id: string;
+  name: string;
+  timezone: string;
+  /** How many members of each role a unit may have (suspended ones count). */
+  maxPrimaryPerUnit: number;
+  maxSecondaryPerUnit: number;
+  maxEmployeePerUnit: number;
 }
 
 export interface SyncGate {

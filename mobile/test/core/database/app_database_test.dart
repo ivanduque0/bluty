@@ -16,6 +16,16 @@ MembershipsCompanion _membership(String id) => MembershipsCompanion.insert(
   position: 0,
 );
 
+/// `memberships` as schemas 1 to 4 had it (before the contract's limits): the
+/// raw databases the upgrade tests start from need it, like a real one.
+const _membershipsBeforeSchema5 =
+    'CREATE TABLE memberships (id TEXT NOT NULL PRIMARY KEY, '
+    'role TEXT NOT NULL, suspended INTEGER NOT NULL, '
+    'schedule_mode TEXT NOT NULL, unit_id TEXT NOT NULL, '
+    'unit_label TEXT NOT NULL, contract_id TEXT NOT NULL, '
+    'contract_name TEXT NOT NULL, contract_timezone TEXT NOT NULL, '
+    'position INTEGER NOT NULL)';
+
 void main() {
   late AppDatabase db;
 
@@ -170,6 +180,7 @@ void main() {
     db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) => raw
+          ..execute(_membershipsBeforeSchema5)
           ..execute(
             'CREATE TABLE users (id TEXT NOT NULL PRIMARY KEY, '
             'full_name TEXT NOT NULL, phone TEXT NOT NULL)',
@@ -197,10 +208,36 @@ void main() {
     expect(await db.deviceSetting('missing'), isNull);
   });
 
+  test('upgrading from schema 4 adds the contract limits, unknown until the '
+      'next sync', () async {
+    await db.close();
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(_membershipsBeforeSchema5)
+          ..execute(
+            "INSERT INTO memberships VALUES ('m1', 'primary', 0, 'always', "
+            "'un1', 'Apto 301', 'c1', 'Torres del Parque', "
+            "'America/Caracas', 0)",
+          )
+          ..userVersion = 4,
+      ),
+    );
+
+    final membership = await db.select(db.memberships).getSingle();
+
+    expect(membership.unitLabel, 'Apto 301');
+    expect(membership.maxSecondaryPerUnit, isNull);
+  });
+
   test('upgrading from schema 3 adds the phone settings', () async {
     await db.close();
     db = AppDatabase(
-      NativeDatabase.memory(setup: (raw) => raw.userVersion = 3),
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(_membershipsBeforeSchema5)
+          ..userVersion = 3,
+      ),
     );
 
     await db.setDeviceSetting('language', 'es');

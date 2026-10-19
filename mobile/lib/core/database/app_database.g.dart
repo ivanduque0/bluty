@@ -116,6 +116,37 @@ class $MembershipsTable extends Memberships
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _maxPrimaryPerUnitMeta = const VerificationMeta(
+    'maxPrimaryPerUnit',
+  );
+  @override
+  late final GeneratedColumn<int> maxPrimaryPerUnit = GeneratedColumn<int>(
+    'max_primary_per_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxSecondaryPerUnitMeta =
+      const VerificationMeta('maxSecondaryPerUnit');
+  @override
+  late final GeneratedColumn<int> maxSecondaryPerUnit = GeneratedColumn<int>(
+    'max_secondary_per_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxEmployeePerUnitMeta =
+      const VerificationMeta('maxEmployeePerUnit');
+  @override
+  late final GeneratedColumn<int> maxEmployeePerUnit = GeneratedColumn<int>(
+    'max_employee_per_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -128,6 +159,9 @@ class $MembershipsTable extends Memberships
     contractName,
     contractTimezone,
     position,
+    maxPrimaryPerUnit,
+    maxSecondaryPerUnit,
+    maxEmployeePerUnit,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -227,6 +261,33 @@ class $MembershipsTable extends Memberships
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
+    if (data.containsKey('max_primary_per_unit')) {
+      context.handle(
+        _maxPrimaryPerUnitMeta,
+        maxPrimaryPerUnit.isAcceptableOrUnknown(
+          data['max_primary_per_unit']!,
+          _maxPrimaryPerUnitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_secondary_per_unit')) {
+      context.handle(
+        _maxSecondaryPerUnitMeta,
+        maxSecondaryPerUnit.isAcceptableOrUnknown(
+          data['max_secondary_per_unit']!,
+          _maxSecondaryPerUnitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_employee_per_unit')) {
+      context.handle(
+        _maxEmployeePerUnitMeta,
+        maxEmployeePerUnit.isAcceptableOrUnknown(
+          data['max_employee_per_unit']!,
+          _maxEmployeePerUnitMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -276,6 +337,18 @@ class $MembershipsTable extends Memberships
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      maxPrimaryPerUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_primary_per_unit'],
+      ),
+      maxSecondaryPerUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_secondary_per_unit'],
+      ),
+      maxEmployeePerUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_employee_per_unit'],
+      ),
     );
   }
 
@@ -302,6 +375,12 @@ class Membership extends DataClass implements Insertable<Membership> {
 
   /// The API's order.
   final int position;
+
+  /// The contract's limits per role in a unit (suspended members count); null
+  /// until the first sync of schema 5.
+  final int? maxPrimaryPerUnit;
+  final int? maxSecondaryPerUnit;
+  final int? maxEmployeePerUnit;
   const Membership({
     required this.id,
     required this.role,
@@ -313,6 +392,9 @@ class Membership extends DataClass implements Insertable<Membership> {
     required this.contractName,
     required this.contractTimezone,
     required this.position,
+    this.maxPrimaryPerUnit,
+    this.maxSecondaryPerUnit,
+    this.maxEmployeePerUnit,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -327,6 +409,15 @@ class Membership extends DataClass implements Insertable<Membership> {
     map['contract_name'] = Variable<String>(contractName);
     map['contract_timezone'] = Variable<String>(contractTimezone);
     map['position'] = Variable<int>(position);
+    if (!nullToAbsent || maxPrimaryPerUnit != null) {
+      map['max_primary_per_unit'] = Variable<int>(maxPrimaryPerUnit);
+    }
+    if (!nullToAbsent || maxSecondaryPerUnit != null) {
+      map['max_secondary_per_unit'] = Variable<int>(maxSecondaryPerUnit);
+    }
+    if (!nullToAbsent || maxEmployeePerUnit != null) {
+      map['max_employee_per_unit'] = Variable<int>(maxEmployeePerUnit);
+    }
     return map;
   }
 
@@ -342,6 +433,15 @@ class Membership extends DataClass implements Insertable<Membership> {
       contractName: Value(contractName),
       contractTimezone: Value(contractTimezone),
       position: Value(position),
+      maxPrimaryPerUnit: maxPrimaryPerUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxPrimaryPerUnit),
+      maxSecondaryPerUnit: maxSecondaryPerUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxSecondaryPerUnit),
+      maxEmployeePerUnit: maxEmployeePerUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxEmployeePerUnit),
     );
   }
 
@@ -361,6 +461,11 @@ class Membership extends DataClass implements Insertable<Membership> {
       contractName: serializer.fromJson<String>(json['contractName']),
       contractTimezone: serializer.fromJson<String>(json['contractTimezone']),
       position: serializer.fromJson<int>(json['position']),
+      maxPrimaryPerUnit: serializer.fromJson<int?>(json['maxPrimaryPerUnit']),
+      maxSecondaryPerUnit: serializer.fromJson<int?>(
+        json['maxSecondaryPerUnit'],
+      ),
+      maxEmployeePerUnit: serializer.fromJson<int?>(json['maxEmployeePerUnit']),
     );
   }
   @override
@@ -377,6 +482,9 @@ class Membership extends DataClass implements Insertable<Membership> {
       'contractName': serializer.toJson<String>(contractName),
       'contractTimezone': serializer.toJson<String>(contractTimezone),
       'position': serializer.toJson<int>(position),
+      'maxPrimaryPerUnit': serializer.toJson<int?>(maxPrimaryPerUnit),
+      'maxSecondaryPerUnit': serializer.toJson<int?>(maxSecondaryPerUnit),
+      'maxEmployeePerUnit': serializer.toJson<int?>(maxEmployeePerUnit),
     };
   }
 
@@ -391,6 +499,9 @@ class Membership extends DataClass implements Insertable<Membership> {
     String? contractName,
     String? contractTimezone,
     int? position,
+    Value<int?> maxPrimaryPerUnit = const Value.absent(),
+    Value<int?> maxSecondaryPerUnit = const Value.absent(),
+    Value<int?> maxEmployeePerUnit = const Value.absent(),
   }) => Membership(
     id: id ?? this.id,
     role: role ?? this.role,
@@ -402,6 +513,15 @@ class Membership extends DataClass implements Insertable<Membership> {
     contractName: contractName ?? this.contractName,
     contractTimezone: contractTimezone ?? this.contractTimezone,
     position: position ?? this.position,
+    maxPrimaryPerUnit: maxPrimaryPerUnit.present
+        ? maxPrimaryPerUnit.value
+        : this.maxPrimaryPerUnit,
+    maxSecondaryPerUnit: maxSecondaryPerUnit.present
+        ? maxSecondaryPerUnit.value
+        : this.maxSecondaryPerUnit,
+    maxEmployeePerUnit: maxEmployeePerUnit.present
+        ? maxEmployeePerUnit.value
+        : this.maxEmployeePerUnit,
   );
   Membership copyWithCompanion(MembershipsCompanion data) {
     return Membership(
@@ -423,6 +543,15 @@ class Membership extends DataClass implements Insertable<Membership> {
           ? data.contractTimezone.value
           : this.contractTimezone,
       position: data.position.present ? data.position.value : this.position,
+      maxPrimaryPerUnit: data.maxPrimaryPerUnit.present
+          ? data.maxPrimaryPerUnit.value
+          : this.maxPrimaryPerUnit,
+      maxSecondaryPerUnit: data.maxSecondaryPerUnit.present
+          ? data.maxSecondaryPerUnit.value
+          : this.maxSecondaryPerUnit,
+      maxEmployeePerUnit: data.maxEmployeePerUnit.present
+          ? data.maxEmployeePerUnit.value
+          : this.maxEmployeePerUnit,
     );
   }
 
@@ -438,7 +567,10 @@ class Membership extends DataClass implements Insertable<Membership> {
           ..write('contractId: $contractId, ')
           ..write('contractName: $contractName, ')
           ..write('contractTimezone: $contractTimezone, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('maxPrimaryPerUnit: $maxPrimaryPerUnit, ')
+          ..write('maxSecondaryPerUnit: $maxSecondaryPerUnit, ')
+          ..write('maxEmployeePerUnit: $maxEmployeePerUnit')
           ..write(')'))
         .toString();
   }
@@ -455,6 +587,9 @@ class Membership extends DataClass implements Insertable<Membership> {
     contractName,
     contractTimezone,
     position,
+    maxPrimaryPerUnit,
+    maxSecondaryPerUnit,
+    maxEmployeePerUnit,
   );
   @override
   bool operator ==(Object other) =>
@@ -469,7 +604,10 @@ class Membership extends DataClass implements Insertable<Membership> {
           other.contractId == this.contractId &&
           other.contractName == this.contractName &&
           other.contractTimezone == this.contractTimezone &&
-          other.position == this.position);
+          other.position == this.position &&
+          other.maxPrimaryPerUnit == this.maxPrimaryPerUnit &&
+          other.maxSecondaryPerUnit == this.maxSecondaryPerUnit &&
+          other.maxEmployeePerUnit == this.maxEmployeePerUnit);
 }
 
 class MembershipsCompanion extends UpdateCompanion<Membership> {
@@ -483,6 +621,9 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
   final Value<String> contractName;
   final Value<String> contractTimezone;
   final Value<int> position;
+  final Value<int?> maxPrimaryPerUnit;
+  final Value<int?> maxSecondaryPerUnit;
+  final Value<int?> maxEmployeePerUnit;
   final Value<int> rowid;
   const MembershipsCompanion({
     this.id = const Value.absent(),
@@ -495,6 +636,9 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
     this.contractName = const Value.absent(),
     this.contractTimezone = const Value.absent(),
     this.position = const Value.absent(),
+    this.maxPrimaryPerUnit = const Value.absent(),
+    this.maxSecondaryPerUnit = const Value.absent(),
+    this.maxEmployeePerUnit = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MembershipsCompanion.insert({
@@ -508,6 +652,9 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
     required String contractName,
     required String contractTimezone,
     required int position,
+    this.maxPrimaryPerUnit = const Value.absent(),
+    this.maxSecondaryPerUnit = const Value.absent(),
+    this.maxEmployeePerUnit = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        role = Value(role),
@@ -530,6 +677,9 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
     Expression<String>? contractName,
     Expression<String>? contractTimezone,
     Expression<int>? position,
+    Expression<int>? maxPrimaryPerUnit,
+    Expression<int>? maxSecondaryPerUnit,
+    Expression<int>? maxEmployeePerUnit,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -543,6 +693,11 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
       if (contractName != null) 'contract_name': contractName,
       if (contractTimezone != null) 'contract_timezone': contractTimezone,
       if (position != null) 'position': position,
+      if (maxPrimaryPerUnit != null) 'max_primary_per_unit': maxPrimaryPerUnit,
+      if (maxSecondaryPerUnit != null)
+        'max_secondary_per_unit': maxSecondaryPerUnit,
+      if (maxEmployeePerUnit != null)
+        'max_employee_per_unit': maxEmployeePerUnit,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -558,6 +713,9 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
     Value<String>? contractName,
     Value<String>? contractTimezone,
     Value<int>? position,
+    Value<int?>? maxPrimaryPerUnit,
+    Value<int?>? maxSecondaryPerUnit,
+    Value<int?>? maxEmployeePerUnit,
     Value<int>? rowid,
   }) {
     return MembershipsCompanion(
@@ -571,6 +729,9 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
       contractName: contractName ?? this.contractName,
       contractTimezone: contractTimezone ?? this.contractTimezone,
       position: position ?? this.position,
+      maxPrimaryPerUnit: maxPrimaryPerUnit ?? this.maxPrimaryPerUnit,
+      maxSecondaryPerUnit: maxSecondaryPerUnit ?? this.maxSecondaryPerUnit,
+      maxEmployeePerUnit: maxEmployeePerUnit ?? this.maxEmployeePerUnit,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -608,6 +769,15 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (maxPrimaryPerUnit.present) {
+      map['max_primary_per_unit'] = Variable<int>(maxPrimaryPerUnit.value);
+    }
+    if (maxSecondaryPerUnit.present) {
+      map['max_secondary_per_unit'] = Variable<int>(maxSecondaryPerUnit.value);
+    }
+    if (maxEmployeePerUnit.present) {
+      map['max_employee_per_unit'] = Variable<int>(maxEmployeePerUnit.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -627,6 +797,9 @@ class MembershipsCompanion extends UpdateCompanion<Membership> {
           ..write('contractName: $contractName, ')
           ..write('contractTimezone: $contractTimezone, ')
           ..write('position: $position, ')
+          ..write('maxPrimaryPerUnit: $maxPrimaryPerUnit, ')
+          ..write('maxSecondaryPerUnit: $maxSecondaryPerUnit, ')
+          ..write('maxEmployeePerUnit: $maxEmployeePerUnit, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3328,6 +3501,9 @@ typedef $$MembershipsTableCreateCompanionBuilder =
       required String contractName,
       required String contractTimezone,
       required int position,
+      Value<int?> maxPrimaryPerUnit,
+      Value<int?> maxSecondaryPerUnit,
+      Value<int?> maxEmployeePerUnit,
       Value<int> rowid,
     });
 typedef $$MembershipsTableUpdateCompanionBuilder =
@@ -3342,6 +3518,9 @@ typedef $$MembershipsTableUpdateCompanionBuilder =
       Value<String> contractName,
       Value<String> contractTimezone,
       Value<int> position,
+      Value<int?> maxPrimaryPerUnit,
+      Value<int?> maxSecondaryPerUnit,
+      Value<int?> maxEmployeePerUnit,
       Value<int> rowid,
     });
 
@@ -3464,6 +3643,21 @@ class $$MembershipsTableFilterComposer
 
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxPrimaryPerUnit => $composableBuilder(
+    column: $table.maxPrimaryPerUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxSecondaryPerUnit => $composableBuilder(
+    column: $table.maxSecondaryPerUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxEmployeePerUnit => $composableBuilder(
+    column: $table.maxEmployeePerUnit,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3601,6 +3795,21 @@ class $$MembershipsTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get maxPrimaryPerUnit => $composableBuilder(
+    column: $table.maxPrimaryPerUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxSecondaryPerUnit => $composableBuilder(
+    column: $table.maxSecondaryPerUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxEmployeePerUnit => $composableBuilder(
+    column: $table.maxEmployeePerUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MembershipsTableAnnotationComposer
@@ -3649,6 +3858,21 @@ class $$MembershipsTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<int> get maxPrimaryPerUnit => $composableBuilder(
+    column: $table.maxPrimaryPerUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxSecondaryPerUnit => $composableBuilder(
+    column: $table.maxSecondaryPerUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxEmployeePerUnit => $composableBuilder(
+    column: $table.maxEmployeePerUnit,
+    builder: (column) => column,
+  );
 
   Expression<T> scheduleWindowsRefs<T extends Object>(
     Expression<T> Function($$ScheduleWindowsTableAnnotationComposer a) f,
@@ -3768,6 +3992,9 @@ class $$MembershipsTableTableManager
                 Value<String> contractName = const Value.absent(),
                 Value<String> contractTimezone = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<int?> maxPrimaryPerUnit = const Value.absent(),
+                Value<int?> maxSecondaryPerUnit = const Value.absent(),
+                Value<int?> maxEmployeePerUnit = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MembershipsCompanion(
                 id: id,
@@ -3780,6 +4007,9 @@ class $$MembershipsTableTableManager
                 contractName: contractName,
                 contractTimezone: contractTimezone,
                 position: position,
+                maxPrimaryPerUnit: maxPrimaryPerUnit,
+                maxSecondaryPerUnit: maxSecondaryPerUnit,
+                maxEmployeePerUnit: maxEmployeePerUnit,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3794,6 +4024,9 @@ class $$MembershipsTableTableManager
                 required String contractName,
                 required String contractTimezone,
                 required int position,
+                Value<int?> maxPrimaryPerUnit = const Value.absent(),
+                Value<int?> maxSecondaryPerUnit = const Value.absent(),
+                Value<int?> maxEmployeePerUnit = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MembershipsCompanion.insert(
                 id: id,
@@ -3806,6 +4039,9 @@ class $$MembershipsTableTableManager
                 contractName: contractName,
                 contractTimezone: contractTimezone,
                 position: position,
+                maxPrimaryPerUnit: maxPrimaryPerUnit,
+                maxSecondaryPerUnit: maxSecondaryPerUnit,
+                maxEmployeePerUnit: maxEmployeePerUnit,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
