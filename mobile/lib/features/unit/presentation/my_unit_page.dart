@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/core/widgets/status_chip.dart';
@@ -35,13 +36,14 @@ class MyUnitPage extends StatelessWidget {
         },
       ),
     ],
-    child: _MyUnitView(unitId: unitId),
+    child: _MyUnitView(contractId: contractId, unitId: unitId),
   );
 }
 
 class _MyUnitView extends StatelessWidget {
-  const _MyUnitView({required this.unitId});
+  const _MyUnitView({required this.contractId, required this.unitId});
 
+  final String contractId;
   final String unitId;
 
   @override
@@ -100,7 +102,11 @@ class _MyUnitView extends StatelessWidget {
                 Expanded(
                   child: TabBarView(
                     children: [
-                      _UsersTab(selfUserId: profile?.user.id),
+                      _UsersTab(
+                        contractId: contractId,
+                        unitId: unitId,
+                        selfUserId: profile?.user.id,
+                      ),
                       // The access log comes with T5.
                       const SizedBox.shrink(),
                     ],
@@ -118,8 +124,14 @@ class _MyUnitView extends StatelessWidget {
 enum _RoleFilter { all, secondaries, employees }
 
 class _UsersTab extends StatefulWidget {
-  const _UsersTab({required this.selfUserId});
+  const _UsersTab({
+    required this.contractId,
+    required this.unitId,
+    required this.selfUserId,
+  });
 
+  final String contractId;
+  final String unitId;
   final String? selfUserId;
 
   @override
@@ -138,48 +150,81 @@ class _UsersTabState extends State<_UsersTab> {
           child: CircularProgressIndicator(),
         ),
         UnitMembersFailed(:final failure) => _Failure(failure: failure),
-        UnitMembersLoaded(:final members) => RefreshIndicator(
-          onRefresh: () => context.read<UnitMembersCubit>().refresh(),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            // Pullable even when it fits the screen.
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final (filter, label) in [
-                    (_RoleFilter.all, l10n.filterAll(members.length)),
-                    (_RoleFilter.secondaries, l10n.filterSecondaries),
-                    (_RoleFilter.employees, l10n.filterEmployees),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _filter == filter,
-                      onSelected: (_) => setState(() => _filter = filter),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    for (final (index, member)
-                        in members.where(_shown).indexed) ...[
-                      if (index > 0) const Divider(height: 1),
-                      _MemberRow(
-                        member: member,
-                        isSelf: member.userId == widget.selfUserId,
-                      ),
-                    ],
-                  ],
+        UnitMembersLoaded(:final members) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _list(context, members)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
                 ),
+                icon: const Icon(Icons.add_rounded),
+                label: Text(l10n.addUser),
+                onPressed: () => _add(context, members),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       },
+    );
+  }
+
+  /// Back with `true` once someone was added: the list (and the slots used)
+  /// then reloads.
+  Future<void> _add(BuildContext context, List<UnitMember> members) async {
+    final cubit = context.read<UnitMembersCubit>();
+    final added = await AddMemberRoute(
+      contractId: widget.contractId,
+      unitId: widget.unitId,
+      $extra: members,
+    ).push<bool>(context);
+    if (added ?? false) await cubit.reload();
+  }
+
+  Widget _list(BuildContext context, List<UnitMember> members) {
+    final l10n = AppLocalizations.of(context);
+    return RefreshIndicator(
+      onRefresh: () => context.read<UnitMembersCubit>().refresh(),
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        // Pullable even when it fits the screen.
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (filter, label) in [
+                (_RoleFilter.all, l10n.filterAll(members.length)),
+                (_RoleFilter.secondaries, l10n.filterSecondaries),
+                (_RoleFilter.employees, l10n.filterEmployees),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _filter == filter,
+                  onSelected: (_) => setState(() => _filter = filter),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (index, member)
+                    in members.where(_shown).indexed) ...[
+                  if (index > 0) const Divider(height: 1),
+                  _MemberRow(
+                    member: member,
+                    isSelf: member.userId == widget.selfUserId,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

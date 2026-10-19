@@ -374,6 +374,174 @@ abstract class AppLocalizations {
   /// **'Sun'**
   String get weekdaySun;
 
+  /// No description provided for @addUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Add user'**
+  String get addUser;
+
+  /// No description provided for @lookupExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Already uses Bluty: added with their name'**
+  String get lookupExisting;
+
+  /// No description provided for @lookupNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn\'t use Bluty yet: type their name'**
+  String get lookupNew;
+
+  /// No description provided for @fullNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullNameLabel;
+
+  /// No description provided for @lookupAlreadyInUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in this unit'**
+  String get lookupAlreadyInUnit;
+
+  /// No description provided for @roleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get roleLabel;
+
+  /// No description provided for @scheduleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get scheduleLabel;
+
+  /// No description provided for @scheduleAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get scheduleAlways;
+
+  /// No description provided for @scheduleScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get scheduleScheduled;
+
+  /// No description provided for @slotsSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary members left: {left} of {max}'**
+  String slotsSecondary(int left, int max);
+
+  /// No description provided for @slotsEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Employees left: {left} of {max}'**
+  String slotsEmployee(int left, int max);
+
+  /// No description provided for @addToUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the unit'**
+  String get addToUnit;
+
+  /// No description provided for @addScheduleWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add hours'**
+  String get addScheduleWindow;
+
+  /// No description provided for @removeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeWindow;
+
+  /// No description provided for @scheduleDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get scheduleDays;
+
+  /// No description provided for @scheduleFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get scheduleFrom;
+
+  /// No description provided for @scheduleTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get scheduleTo;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @scheduleNoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one day'**
+  String get scheduleNoDays;
+
+  /// No description provided for @scheduleEndBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be after the start'**
+  String get scheduleEndBeforeStart;
+
+  /// No description provided for @scheduleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one time window'**
+  String get scheduleEmpty;
+
+  /// No description provided for @addLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'No slots left for that role'**
+  String get addLimitReached;
+
+  /// No description provided for @addInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the number'**
+  String get addInvalidPhone;
+
+  /// No description provided for @addFullNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Type their name'**
+  String get addFullNameRequired;
+
+  /// No description provided for @addInvalidSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the schedule'**
+  String get addInvalidSchedule;
+
+  /// No description provided for @addTooManyLookups.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many searches. Try again in a while.'**
+  String get addTooManyLookups;
+
+  /// No description provided for @addOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Try again.'**
+  String get addOffline;
+
+  /// No description provided for @addError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add them. Try again.'**
+  String get addError;
+
   /// No description provided for @myProfile.
   ///
   /// In en, this message translates to:

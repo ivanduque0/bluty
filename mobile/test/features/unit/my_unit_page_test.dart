@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/widgets/status_chip.dart';
 import 'package:bluty/features/home/domain/profile.dart';
@@ -8,7 +9,8 @@ import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/unit/domain/unit_failure.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/domain/weekly_schedule.dart';
-import 'package:bluty/features/unit/presentation/my_unit_page.dart';
+import 'package:bluty/features/unit/presentation/add_member_cubit.dart';
+import 'package:bluty/features/unit/presentation/add_member_page.dart';
 import 'package:bluty/features/unit/presentation/unit_members_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +24,8 @@ class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
 
 class _MockMembersCubit extends MockCubit<UnitMembersState>
     implements UnitMembersCubit;
+
+class _MockAddCubit extends MockCubit<AddMemberState> implements AddMemberCubit;
 
 UnitMember _member(
   String id,
@@ -94,22 +98,9 @@ void main() {
 
   tearDown(getIt.reset);
 
+  /// The app's routes: "Mi unidad" opened from Inicio, as in the app.
   Future<AppLocalizations> pumpUnit(WidgetTester tester) async {
-    final router = GoRouter(
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (_, _) => const Text('home'),
-          routes: [
-            GoRoute(
-              path: 'unit',
-              builder: (_, _) =>
-                  const MyUnitPage(contractId: 'c1', unitId: 'un1'),
-            ),
-          ],
-        ),
-      ],
-    );
+    final router = GoRouter(routes: $appRoutes);
     await tester.pumpWidget(
       MaterialApp.router(
         locale: const Locale('es'),
@@ -118,7 +109,9 @@ void main() {
         routerConfig: router,
       ),
     );
-    unawaited(router.push('/unit'));
+    unawaited(
+      router.push(const MyUnitRoute(contractId: 'c1', unitId: 'un1').location),
+    );
     await tester.pumpAndSettle();
     return await AppLocalizations.delegate.load(const Locale('es'));
   }
@@ -162,6 +155,35 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(members.refresh).called(1);
+  });
+
+  testWidgets('adds a user, and reloads the list once added', (tester) async {
+    final add = _MockAddCubit();
+    when(
+      () => add.start(
+        contractId: any(named: 'contractId'),
+        unitId: any(named: 'unitId'),
+      ),
+    ).thenReturn(null);
+    whenListen(
+      add,
+      Stream<AddMemberState>.fromFuture(
+        Future<void>.delayed(const Duration(milliseconds: 100))
+            .then((_) => const AddMemberState(added: true)),
+      ),
+      initialState: const AddMemberState(),
+    );
+    getIt.registerFactory<AddMemberCubit>(() => add);
+    final l10n = await pumpUnit(tester);
+
+    await tester.tap(find.text(l10n.addUser));
+    await tester.pump();
+    expect(find.byType(AddMemberPage), findsOneWidget);
+    verify(() => add.start(contractId: 'c1', unitId: 'un1')).called(1);
+    await tester.pumpAndSettle(const Duration(milliseconds: 200));
+
+    expect(find.byType(AddMemberPage), findsNothing);
+    verify(members.reload).called(1);
   });
 
   testWidgets('filters by role', (tester) async {

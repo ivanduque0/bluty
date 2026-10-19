@@ -1,6 +1,10 @@
 import 'package:bluty/core/result.dart';
+import 'package:bluty/features/home/domain/profile.dart';
+import 'package:bluty/features/unit/domain/add_member_failure.dart';
+import 'package:bluty/features/unit/domain/phone_lookup.dart';
 import 'package:bluty/features/unit/domain/unit_failure.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
+import 'package:bluty/features/unit/domain/weekly_schedule.dart';
 
 /// A unit as its primary members manage it, straight from the backend.
 abstract interface class UnitRepository {
@@ -8,5 +12,24 @@ abstract interface class UnitRepository {
   Future<Result<List<UnitMember>, UnitFailure>> members({
     required String contractId,
     required String unitId,
+  });
+
+  /// Whether [phone] (E.164) already uses Bluty, and is already in the unit.
+  /// Limited to a few look-ups an hour.
+  Future<Result<PhoneLookup, AddMemberFailure>> lookUp({
+    required String contractId,
+    required String unitId,
+    required String phone,
+  });
+
+  /// Adds [phone] as a secondary member or an employee. [fullName] only for
+  /// a phone without an account; an empty [schedule] means at any time.
+  Future<Result<void, AddMemberFailure>> addMember({
+    required String contractId,
+    required String unitId,
+    required String phone,
+    required MemberRole role,
+    required List<WeeklyWindow> schedule,
+    String? fullName,
   });
 }

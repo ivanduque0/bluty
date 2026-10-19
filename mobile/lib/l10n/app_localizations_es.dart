@@ -161,6 +161,95 @@ class AppLocalizationsEs extends AppLocalizations {
   String get weekdaySun => 'Dom';
 
   @override
+  String get addUser => 'Agregar usuario';
+
+  @override
+  String get lookupExisting => 'Ya usa Bluty: se agregará con su nombre';
+
+  @override
+  String get lookupNew => 'Aún no usa Bluty: escribe su nombre';
+
+  @override
+  String get fullNameLabel => 'Nombre completo';
+
+  @override
+  String get lookupAlreadyInUnit => 'Ya está en esta unidad';
+
+  @override
+  String get roleLabel => 'Rol';
+
+  @override
+  String get scheduleLabel => 'Horario';
+
+  @override
+  String get scheduleAlways => 'Siempre';
+
+  @override
+  String get scheduleScheduled => 'Por horario';
+
+  @override
+  String slotsSecondary(int left, int max) {
+    return 'Secundarios disponibles: $left de $max';
+  }
+
+  @override
+  String slotsEmployee(int left, int max) {
+    return 'Empleados disponibles: $left de $max';
+  }
+
+  @override
+  String get addToUnit => 'Agregar a la unidad';
+
+  @override
+  String get addScheduleWindow => 'Agregar horario';
+
+  @override
+  String get removeWindow => 'Quitar';
+
+  @override
+  String get scheduleDays => 'Días';
+
+  @override
+  String get scheduleFrom => 'Desde';
+
+  @override
+  String get scheduleTo => 'Hasta';
+
+  @override
+  String get save => 'Guardar';
+
+  @override
+  String get scheduleNoDays => 'Elige al menos un día';
+
+  @override
+  String get scheduleEndBeforeStart =>
+      'La hora de fin debe ser después de la de inicio';
+
+  @override
+  String get scheduleEmpty => 'Agrega al menos un horario';
+
+  @override
+  String get addLimitReached => 'No quedan cupos para ese rol';
+
+  @override
+  String get addInvalidPhone => 'Revisa el número';
+
+  @override
+  String get addFullNameRequired => 'Escribe su nombre';
+
+  @override
+  String get addInvalidSchedule => 'Revisa el horario';
+
+  @override
+  String get addTooManyLookups => 'Demasiadas búsquedas. Prueba en un rato.';
+
+  @override
+  String get addOffline => 'Sin conexión. Inténtalo de nuevo.';
+
+  @override
+  String get addError => 'No se pudo agregar. Inténtalo de nuevo.';
+
+  @override
   String get myProfile => 'Mi perfil';
 
   @override

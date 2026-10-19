@@ -61,6 +61,46 @@
   "weekdayFri": "Fri",
   "weekdaySat": "Sat",
   "weekdaySun": "Sun",
+  "addUser": "Add user",
+  "lookupExisting": "Already uses Bluty: added with their name",
+  "lookupNew": "Doesn't use Bluty yet: type their name",
+  "fullNameLabel": "Full name",
+  "lookupAlreadyInUnit": "Already in this unit",
+  "roleLabel": "Role",
+  "scheduleLabel": "Schedule",
+  "scheduleAlways": "Always",
+  "scheduleScheduled": "Scheduled",
+  "slotsSecondary": "Secondary members left: {left} of {max}",
+  "@slotsSecondary": {
+    "placeholders": {
+      "left": {"type": "int"},
+      "max": {"type": "int"}
+    }
+  },
+  "slotsEmployee": "Employees left: {left} of {max}",
+  "@slotsEmployee": {
+    "placeholders": {
+      "left": {"type": "int"},
+      "max": {"type": "int"}
+    }
+  },
+  "addToUnit": "Add to the unit",
+  "addScheduleWindow": "Add hours",
+  "removeWindow": "Remove",
+  "scheduleDays": "Days",
+  "scheduleFrom": "From",
+  "scheduleTo": "To",
+  "save": "Save",
+  "scheduleNoDays": "Choose at least one day",
+  "scheduleEndBeforeStart": "The end must be after the start",
+  "scheduleEmpty": "Add at least one time window",
+  "addLimitReached": "No slots left for that role",
+  "addInvalidPhone": "Check the number",
+  "addFullNameRequired": "Type their name",
+  "addInvalidSchedule": "Check the schedule",
+  "addTooManyLookups": "Too many searches. Try again in a while.",
+  "addOffline": "No connection. Try again.",
+  "addError": "Couldn't add them. Try again.",
   "myProfile": "My profile",
   "myProfileSubtitle": "Fingerprint / Face ID, language and session",
   "biometrics": "Fingerprint / Face ID to open",

@@ -47,6 +47,8 @@ import 'package:bluty/features/sync/domain/sync_repository.dart' as _i298;
 import 'package:bluty/features/sync/presentation/sync_scheduler.dart' as _i539;
 import 'package:bluty/features/unit/data/api_unit_repository.dart' as _i225;
 import 'package:bluty/features/unit/domain/unit_repository.dart' as _i571;
+import 'package:bluty/features/unit/presentation/add_member_cubit.dart'
+    as _i128;
 import 'package:bluty/features/unit/presentation/unit_members_cubit.dart'
     as _i708;
 import 'package:connectivity_plus/connectivity_plus.dart' as _i895;
@@ -161,6 +163,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i979.SessionCubit>(),
         gh<_i895.Connectivity>(),
         gh<_i207.Talker>(),
+      ),
+    );
+    gh.factory<_i128.AddMemberCubit>(
+      () => _i128.AddMemberCubit(
+        gh<_i571.UnitRepository>(),
+        gh<_i539.SyncScheduler>(),
       ),
     );
     gh.factory<_i708.UnitMembersCubit>(

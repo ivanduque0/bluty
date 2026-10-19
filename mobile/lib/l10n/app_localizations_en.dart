@@ -162,6 +162,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekdaySun => 'Sun';
 
   @override
+  String get addUser => 'Add user';
+
+  @override
+  String get lookupExisting => 'Already uses Bluty: added with their name';
+
+  @override
+  String get lookupNew => 'Doesn\'t use Bluty yet: type their name';
+
+  @override
+  String get fullNameLabel => 'Full name';
+
+  @override
+  String get lookupAlreadyInUnit => 'Already in this unit';
+
+  @override
+  String get roleLabel => 'Role';
+
+  @override
+  String get scheduleLabel => 'Schedule';
+
+  @override
+  String get scheduleAlways => 'Always';
+
+  @override
+  String get scheduleScheduled => 'Scheduled';
+
+  @override
+  String slotsSecondary(int left, int max) {
+    return 'Secondary members left: $left of $max';
+  }
+
+  @override
+  String slotsEmployee(int left, int max) {
+    return 'Employees left: $left of $max';
+  }
+
+  @override
+  String get addToUnit => 'Add to the unit';
+
+  @override
+  String get addScheduleWindow => 'Add hours';
+
+  @override
+  String get removeWindow => 'Remove';
+
+  @override
+  String get scheduleDays => 'Days';
+
+  @override
+  String get scheduleFrom => 'From';
+
+  @override
+  String get scheduleTo => 'To';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get scheduleNoDays => 'Choose at least one day';
+
+  @override
+  String get scheduleEndBeforeStart => 'The end must be after the start';
+
+  @override
+  String get scheduleEmpty => 'Add at least one time window';
+
+  @override
+  String get addLimitReached => 'No slots left for that role';
+
+  @override
+  String get addInvalidPhone => 'Check the number';
+
+  @override
+  String get addFullNameRequired => 'Type their name';
+
+  @override
+  String get addInvalidSchedule => 'Check the schedule';
+
+  @override
+  String get addTooManyLookups => 'Too many searches. Try again in a while.';
+
+  @override
+  String get addOffline => 'No connection. Try again.';
+
+  @override
+  String get addError => 'Couldn\'t add them. Try again.';
+
+  @override
   String get myProfile => 'My profile';
 
   @override
