@@ -59,12 +59,14 @@ class AddMemberRoute extends GoRouteData with $AddMemberRoute {
   const AddMemberRoute({
     required this.contractId,
     required this.unitId,
-    this.$extra = const [],
+    this.$extra,
   });
 
   final String contractId;
   final String unitId;
-  final List<UnitMember> $extra;
+
+  /// Null when opened by its address: the page then shows no slots.
+  final List<UnitMember>? $extra;
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>

@@ -92,7 +92,10 @@ void main() {
 
   tearDown(getIt.reset);
 
-  Future<AppLocalizations> pumpAdd(WidgetTester tester) async {
+  Future<AppLocalizations> pumpAdd(
+    WidgetTester tester, {
+    bool withMembers = true,
+  }) async {
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -104,7 +107,7 @@ void main() {
               builder: (_, _) => AddMemberPage(
                 contractId: 'c1',
                 unitId: 'un1',
-                members: members,
+                members: withMembers ? members : null,
               ),
             ),
           ],
@@ -139,6 +142,37 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     verify(() => cubit.lookUp(_phone)).called(1);
+  });
+
+  testWidgets('a keystroke that leaves the same number looks up nothing new', (
+    tester,
+  ) async {
+    await pumpAdd(tester);
+    final field = find.byType(TextField).first;
+
+    await tester.enterText(field, '0414 555 0101');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(field, '0414 555 0101 ');
+    await tester.pump(const Duration(seconds: 1));
+
+    verify(() => cubit.lookUp(_phone)).called(1);
+    // Only when the number first changed, not for the space.
+    verify(cubit.phoneEdited).called(1);
+  });
+
+  testWidgets('without the members (opened by its address) it still works, '
+      'without the slots', (tester) async {
+    final l10n = await pumpAdd(tester, withMembers: false);
+
+    expect(find.text(l10n.addToUnit), findsOneWidget);
+    expect(find.text(l10n.slotsSecondary(2, 4)), findsNothing);
+  });
+
+  testWidgets('by schedule without hours says to add some', (tester) async {
+    when(() => cubit.state).thenReturn(const AddMemberState(scheduled: true));
+    final l10n = await pumpAdd(tester);
+
+    expect(find.text(l10n.scheduleEmpty), findsOneWidget);
   });
 
   testWidgets('shows who it is when the phone already uses Bluty', (

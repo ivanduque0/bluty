@@ -28,8 +28,10 @@ class AddMemberPage extends StatelessWidget {
   final String contractId;
   final String unitId;
 
-  /// The unit's members, to count the slots used per role.
-  final List<UnitMember> members;
+  /// The unit's members, to count the slots used per role; null when opened
+  /// without them (e.g. by its address): the slots aren't shown, the backend
+  /// still checks them.
+  final List<UnitMember>? members;
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
@@ -53,7 +55,7 @@ class _AddMemberView extends StatefulWidget {
   const _AddMemberView({required this.unitId, required this.members});
 
   final String unitId;
-  final List<UnitMember> members;
+  final List<UnitMember>? members;
 
   @override
   State<_AddMemberView> createState() => _AddMemberViewState();
@@ -64,6 +66,10 @@ class _AddMemberViewState extends State<_AddMemberView> {
   PhoneCountry _country = PhoneCountry.fallback;
   Timer? _lookUpSoon;
 
+  /// The number as last typed (E.164): a keystroke that leaves it the same
+  /// (a space, a digit deleted and typed again) doesn't look it up again.
+  String _typed = '';
+
   @override
   void dispose() {
     _lookUpSoon?.cancel();
@@ -72,11 +78,15 @@ class _AddMemberViewState extends State<_AddMemberView> {
   }
 
   /// Looked up once the number looks complete, after a pause in typing: the
-  /// backend allows a few look-ups an hour.
+  /// backend allows 20 look-ups an hour.
   void _phoneChanged(String typed) {
+    final e164 = _country.toE164(typed);
+    if (e164 == _typed) return;
+    _typed = e164;
     final cubit = context.read<AddMemberCubit>()..phoneEdited();
     _lookUpSoon?.cancel();
-    final e164 = _country.toE164(typed);
+    // Digits after the country code. A Venezuelan mobile has 10 (412 123
+    // 4567, without the 0); elsewhere 7 is the shortest a phone can be.
     final national = e164.length - 1 - _country.dialCode.length;
     if (national < (_country.isoCode == 'VE' ? 10 : 7)) return;
     _lookUpSoon = Timer(
@@ -195,6 +205,10 @@ class _AddMemberViewState extends State<_AddMemberView> {
                             windows: state.schedule,
                             onChanged: cubit.scheduleChanged,
                           ),
+                          if (state.schedule.isEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(l10n.scheduleEmpty, style: text.bodySmall),
+                          ],
                         ],
                         if (slots case (final left, final max)) ...[
                           const SizedBox(height: 16),
@@ -222,8 +236,7 @@ class _AddMemberViewState extends State<_AddMemberView> {
                       ],
                     ),
                   ),
-                  if (state.lookupStatus != LookupStatus.failed &&
-                      state.failure != null) ...[
+                  if (state.failure != null) ...[
                     Text(
                       _failureText(l10n, state.failure!),
                       style: text.bodySmall?.copyWith(color: c.dangerText),
@@ -256,12 +269,13 @@ class _AddMemberViewState extends State<_AddMemberView> {
 
   /// (left, max) for [role]; null while the limits aren't known.
   (int, int)? _slots(MemberLimits? limits, MemberRole role) {
-    if (limits == null) return null;
+    final members = widget.members;
+    if (limits == null || members == null) return null;
     final max = role == MemberRole.employee
         ? limits.employee
         : limits.secondary;
     // Suspended members count, as in the backend.
-    final used = widget.members.where((m) => m.role == role).length;
+    final used = members.where((m) => m.role == role).length;
     return ((max - used).clamp(0, max), max);
   }
 }
@@ -285,7 +299,7 @@ class _LookupResult extends StatelessWidget {
       LookupStatus.idle => const SizedBox.shrink(),
       LookupStatus.searching => const LinearProgressIndicator(),
       LookupStatus.failed => Text(
-        _failureText(l10n, state.failure ?? AddMemberFailure.unknown),
+        _failureText(l10n, state.lookupFailure ?? AddMemberFailure.unknown),
         style: text.bodySmall?.copyWith(color: c.dangerText),
       ),
       LookupStatus.found when lookup != null && lookup.alreadyInUnit => Text(

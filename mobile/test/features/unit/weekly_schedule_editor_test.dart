@@ -42,14 +42,14 @@ void main() {
   testWidgets('shows the windows grouped by days, as in the design', (
     tester,
   ) async {
-    await pumpEditor(tester, [
+    final l10n = await pumpEditor(tester, [
       ...weekdays,
       const WeeklyWindow(day: Weekday.saturday, start: '09:00', end: '12:00'),
     ]);
 
     expect(find.text('Lun – Vie'), findsOneWidget);
     expect(find.text('8:00 – 14:00'), findsOneWidget);
-    expect(find.text('Sábado'.substring(0, 3)), findsOneWidget);
+    expect(find.text(l10n.weekdaySat), findsOneWidget);
     expect(find.text('9:00 – 12:00'), findsOneWidget);
   });
 

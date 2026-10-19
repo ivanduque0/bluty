@@ -29,6 +29,12 @@ abstract class AddMemberState with _$AddMemberState {
     /// Only for a phone without an account.
     @Default('') String fullName,
     @Default(false) bool submitting,
+
+    /// Why the look-up failed; kept apart from [failure] (adding), so
+    /// choosing the rest doesn't hide it.
+    AddMemberFailure? lookupFailure,
+
+    /// Why adding failed.
     AddMemberFailure? failure,
     @Default(false) bool added,
   }) = _AddMemberState;
@@ -93,7 +99,7 @@ class AddMemberCubit extends Cubit<AddMemberState> {
       ),
       Failure(:final failure) => state.copyWith(
         lookupStatus: LookupStatus.failed,
-        failure: failure,
+        lookupFailure: failure,
       ),
     });
   }

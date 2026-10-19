@@ -18,7 +18,10 @@ mixin _$AddMemberState {
 /// The phone looked up (E.164).
  String? get phone; LookupStatus get lookupStatus; PhoneLookup? get lookup; MemberRole get role;/// "Por horario"; otherwise "Siempre".
  bool get scheduled; List<WeeklyWindow> get schedule;/// Only for a phone without an account.
- String get fullName; bool get submitting; AddMemberFailure? get failure; bool get added;
+ String get fullName; bool get submitting;/// Why the look-up failed; kept apart from [failure] (adding), so
+/// choosing the rest doesn't hide it.
+ AddMemberFailure? get lookupFailure;/// Why adding failed.
+ AddMemberFailure? get failure; bool get added;
 /// Create a copy of AddMemberState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +33,20 @@ $AddMemberStateCopyWith<AddMemberState> get copyWith => _$AddMemberStateCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as AddMemberState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddMemberState&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.lookupStatus, _this.lookupStatus) || other.lookupStatus == _this.lookupStatus)&&(identical(other.lookup, _this.lookup) || other.lookup == _this.lookup)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.scheduled, _this.scheduled) || other.scheduled == _this.scheduled)&&const DeepCollectionEquality().equals(other.schedule, _this.schedule)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&(identical(other.failure, _this.failure) || other.failure == _this.failure)&&(identical(other.added, _this.added) || other.added == _this.added));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddMemberState&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.lookupStatus, _this.lookupStatus) || other.lookupStatus == _this.lookupStatus)&&(identical(other.lookup, _this.lookup) || other.lookup == _this.lookup)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.scheduled, _this.scheduled) || other.scheduled == _this.scheduled)&&const DeepCollectionEquality().equals(other.schedule, _this.schedule)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.submitting, _this.submitting) || other.submitting == _this.submitting)&&(identical(other.lookupFailure, _this.lookupFailure) || other.lookupFailure == _this.lookupFailure)&&(identical(other.failure, _this.failure) || other.failure == _this.failure)&&(identical(other.added, _this.added) || other.added == _this.added));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AddMemberState;
-  return Object.hash(runtimeType,_this.phone,_this.lookupStatus,_this.lookup,_this.role,_this.scheduled,const DeepCollectionEquality().hash(_this.schedule),_this.fullName,_this.submitting,_this.failure,_this.added);
+  return Object.hash(runtimeType,_this.phone,_this.lookupStatus,_this.lookup,_this.role,_this.scheduled,const DeepCollectionEquality().hash(_this.schedule),_this.fullName,_this.submitting,_this.lookupFailure,_this.failure,_this.added);
 }
 
 @override
 String toString() {
   final _this = this as AddMemberState;
-  return 'AddMemberState(phone: ${_this.phone}, lookupStatus: ${_this.lookupStatus}, lookup: ${_this.lookup}, role: ${_this.role}, scheduled: ${_this.scheduled}, schedule: ${_this.schedule}, fullName: ${_this.fullName}, submitting: ${_this.submitting}, failure: ${_this.failure}, added: ${_this.added})';
+  return 'AddMemberState(phone: ${_this.phone}, lookupStatus: ${_this.lookupStatus}, lookup: ${_this.lookup}, role: ${_this.role}, scheduled: ${_this.scheduled}, schedule: ${_this.schedule}, fullName: ${_this.fullName}, submitting: ${_this.submitting}, lookupFailure: ${_this.lookupFailure}, failure: ${_this.failure}, added: ${_this.added})';
 }
 
 
@@ -54,7 +57,7 @@ abstract mixin class $AddMemberStateCopyWith<$Res>  {
   factory $AddMemberStateCopyWith(AddMemberState value, $Res Function(AddMemberState) _then) = _$AddMemberStateCopyWithImpl;
 @useResult
 $Res call({
- String? phone, LookupStatus lookupStatus, PhoneLookup? lookup, MemberRole role, bool scheduled, List<WeeklyWindow> schedule, String fullName, bool submitting, AddMemberFailure? failure, bool added
+ String? phone, LookupStatus lookupStatus, PhoneLookup? lookup, MemberRole role, bool scheduled, List<WeeklyWindow> schedule, String fullName, bool submitting, AddMemberFailure? lookupFailure, AddMemberFailure? failure, bool added
 });
 
 
@@ -71,7 +74,7 @@ class _$AddMemberStateCopyWithImpl<$Res>
 
 /// Create a copy of AddMemberState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? phone = freezed,Object? lookupStatus = null,Object? lookup = freezed,Object? role = null,Object? scheduled = null,Object? schedule = null,Object? fullName = null,Object? submitting = null,Object? failure = freezed,Object? added = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? phone = freezed,Object? lookupStatus = null,Object? lookup = freezed,Object? role = null,Object? scheduled = null,Object? schedule = null,Object? fullName = null,Object? submitting = null,Object? lookupFailure = freezed,Object? failure = freezed,Object? added = null,}) {
   return _then(AddMemberState(
 phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String?,lookupStatus: null == lookupStatus ? _self.lookupStatus : lookupStatus // ignore: cast_nullable_to_non_nullable
@@ -81,7 +84,8 @@ as MemberRole,scheduled: null == scheduled ? _self.scheduled : scheduled // igno
 as bool,schedule: null == schedule ? _self.schedule : schedule // ignore: cast_nullable_to_non_nullable
 as List<WeeklyWindow>,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable
-as bool,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
+as bool,lookupFailure: freezed == lookupFailure ? _self.lookupFailure : lookupFailure // ignore: cast_nullable_to_non_nullable
+as AddMemberFailure?,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
 as AddMemberFailure?,added: null == added ? _self.added : added // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -180,10 +184,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? phone,  LookupStatus lookupStatus,  PhoneLookup? lookup,  MemberRole role,  bool scheduled,  List<WeeklyWindow> schedule,  String fullName,  bool submitting,  AddMemberFailure? failure,  bool added)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? phone,  LookupStatus lookupStatus,  PhoneLookup? lookup,  MemberRole role,  bool scheduled,  List<WeeklyWindow> schedule,  String fullName,  bool submitting,  AddMemberFailure? lookupFailure,  AddMemberFailure? failure,  bool added)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AddMemberState() when $default != null:
-return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.scheduled,_that.schedule,_that.fullName,_that.submitting,_that.failure,_that.added);case _:
+return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.scheduled,_that.schedule,_that.fullName,_that.submitting,_that.lookupFailure,_that.failure,_that.added);case _:
   return orElse();
 
 }
@@ -201,10 +205,10 @@ return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.sch
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? phone,  LookupStatus lookupStatus,  PhoneLookup? lookup,  MemberRole role,  bool scheduled,  List<WeeklyWindow> schedule,  String fullName,  bool submitting,  AddMemberFailure? failure,  bool added)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? phone,  LookupStatus lookupStatus,  PhoneLookup? lookup,  MemberRole role,  bool scheduled,  List<WeeklyWindow> schedule,  String fullName,  bool submitting,  AddMemberFailure? lookupFailure,  AddMemberFailure? failure,  bool added)  $default,) {final _that = this;
 switch (_that) {
 case _AddMemberState():
-return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.scheduled,_that.schedule,_that.fullName,_that.submitting,_that.failure,_that.added);case _:
+return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.scheduled,_that.schedule,_that.fullName,_that.submitting,_that.lookupFailure,_that.failure,_that.added);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -221,10 +225,10 @@ return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.sch
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? phone,  LookupStatus lookupStatus,  PhoneLookup? lookup,  MemberRole role,  bool scheduled,  List<WeeklyWindow> schedule,  String fullName,  bool submitting,  AddMemberFailure? failure,  bool added)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? phone,  LookupStatus lookupStatus,  PhoneLookup? lookup,  MemberRole role,  bool scheduled,  List<WeeklyWindow> schedule,  String fullName,  bool submitting,  AddMemberFailure? lookupFailure,  AddMemberFailure? failure,  bool added)?  $default,) {final _that = this;
 switch (_that) {
 case _AddMemberState() when $default != null:
-return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.scheduled,_that.schedule,_that.fullName,_that.submitting,_that.failure,_that.added);case _:
+return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.scheduled,_that.schedule,_that.fullName,_that.submitting,_that.lookupFailure,_that.failure,_that.added);case _:
   return null;
 
 }
@@ -236,7 +240,7 @@ return $default(_that.phone,_that.lookupStatus,_that.lookup,_that.role,_that.sch
 
 
 class _AddMemberState extends AddMemberState {
-  const _AddMemberState({this.phone, this.lookupStatus = LookupStatus.idle, this.lookup, this.role = MemberRole.secondary, this.scheduled = false,  List<WeeklyWindow> schedule = const <WeeklyWindow>[], this.fullName = '', this.submitting = false, this.failure, this.added = false}): _schedule = schedule,super._();
+  const _AddMemberState({this.phone, this.lookupStatus = LookupStatus.idle, this.lookup, this.role = MemberRole.secondary, this.scheduled = false,  List<WeeklyWindow> schedule = const <WeeklyWindow>[], this.fullName = '', this.submitting = false, this.lookupFailure, this.failure, this.added = false}): _schedule = schedule,super._();
   
 
 /// The phone looked up (E.164).
@@ -256,6 +260,10 @@ class _AddMemberState extends AddMemberState {
 /// Only for a phone without an account.
 @override@JsonKey() final  String fullName;
 @override@JsonKey() final  bool submitting;
+/// Why the look-up failed; kept apart from [failure] (adding), so
+/// choosing the rest doesn't hide it.
+@override final  AddMemberFailure? lookupFailure;
+/// Why adding failed.
 @override final  AddMemberFailure? failure;
 @override@JsonKey() final  bool added;
 
@@ -269,18 +277,18 @@ _$AddMemberStateCopyWith<_AddMemberState> get copyWith => __$AddMemberStateCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddMemberState&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.lookupStatus, lookupStatus) || other.lookupStatus == lookupStatus)&&(identical(other.lookup, lookup) || other.lookup == lookup)&&(identical(other.role, role) || other.role == role)&&(identical(other.scheduled, scheduled) || other.scheduled == scheduled)&&const DeepCollectionEquality().equals(other.schedule, _schedule)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.added, added) || other.added == added));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddMemberState&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.lookupStatus, lookupStatus) || other.lookupStatus == lookupStatus)&&(identical(other.lookup, lookup) || other.lookup == lookup)&&(identical(other.role, role) || other.role == role)&&(identical(other.scheduled, scheduled) || other.scheduled == scheduled)&&const DeepCollectionEquality().equals(other.schedule, _schedule)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.lookupFailure, lookupFailure) || other.lookupFailure == lookupFailure)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.added, added) || other.added == added));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,phone,lookupStatus,lookup,role,scheduled,const DeepCollectionEquality().hash(_schedule),fullName,submitting,failure,added);
+    return Object.hash(runtimeType,phone,lookupStatus,lookup,role,scheduled,const DeepCollectionEquality().hash(_schedule),fullName,submitting,lookupFailure,failure,added);
 }
 
 @override
 String toString() {
-    return 'AddMemberState(phone: $phone, lookupStatus: $lookupStatus, lookup: $lookup, role: $role, scheduled: $scheduled, schedule: $schedule, fullName: $fullName, submitting: $submitting, failure: $failure, added: $added)';
+    return 'AddMemberState(phone: $phone, lookupStatus: $lookupStatus, lookup: $lookup, role: $role, scheduled: $scheduled, schedule: $schedule, fullName: $fullName, submitting: $submitting, lookupFailure: $lookupFailure, failure: $failure, added: $added)';
 }
 
 
@@ -291,7 +299,7 @@ abstract mixin class _$AddMemberStateCopyWith<$Res> implements $AddMemberStateCo
   factory _$AddMemberStateCopyWith(_AddMemberState value, $Res Function(_AddMemberState) _then) = __$AddMemberStateCopyWithImpl;
 @override @useResult
 $Res call({
- String? phone, LookupStatus lookupStatus, PhoneLookup? lookup, MemberRole role, bool scheduled, List<WeeklyWindow> schedule, String fullName, bool submitting, AddMemberFailure? failure, bool added
+ String? phone, LookupStatus lookupStatus, PhoneLookup? lookup, MemberRole role, bool scheduled, List<WeeklyWindow> schedule, String fullName, bool submitting, AddMemberFailure? lookupFailure, AddMemberFailure? failure, bool added
 });
 
 
@@ -308,7 +316,7 @@ class __$AddMemberStateCopyWithImpl<$Res>
 
 /// Create a copy of AddMemberState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? phone = freezed,Object? lookupStatus = null,Object? lookup = freezed,Object? role = null,Object? scheduled = null,Object? schedule = null,Object? fullName = null,Object? submitting = null,Object? failure = freezed,Object? added = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? phone = freezed,Object? lookupStatus = null,Object? lookup = freezed,Object? role = null,Object? scheduled = null,Object? schedule = null,Object? fullName = null,Object? submitting = null,Object? lookupFailure = freezed,Object? failure = freezed,Object? added = null,}) {
   return _then(_AddMemberState(
 phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String?,lookupStatus: null == lookupStatus ? _self.lookupStatus : lookupStatus // ignore: cast_nullable_to_non_nullable
@@ -318,7 +326,8 @@ as MemberRole,scheduled: null == scheduled ? _self.scheduled : scheduled // igno
 as bool,schedule: null == schedule ? _self._schedule : schedule // ignore: cast_nullable_to_non_nullable
 as List<WeeklyWindow>,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable
-as bool,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
+as bool,lookupFailure: freezed == lookupFailure ? _self.lookupFailure : lookupFailure // ignore: cast_nullable_to_non_nullable
+as AddMemberFailure?,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
 as AddMemberFailure?,added: null == added ? _self.added : added // ignore: cast_nullable_to_non_nullable
 as bool,
   ));

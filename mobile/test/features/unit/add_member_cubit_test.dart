@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/core/result.dart';
 import 'package:bluty/features/home/domain/profile.dart';
@@ -103,10 +105,87 @@ void main() {
       AddMemberState(
         phone: _phone,
         lookupStatus: LookupStatus.failed,
-        failure: AddMemberFailure.tooManyLookups,
+        lookupFailure: AddMemberFailure.tooManyLookups,
       ),
     ],
   );
+
+  test('a failed look-up keeps its reason while choosing the rest', () async {
+    lookUpReturns(const Result.failure(AddMemberFailure.tooManyLookups));
+    final cubit = build();
+    await cubit.lookUp(_phone);
+
+    cubit
+      ..roleChanged(MemberRole.employee)
+      ..scheduledChanged(scheduled: true)
+      ..scheduleChanged([_saturday])
+      ..nameChanged('José');
+
+    expect(cubit.state.lookupFailure, AddMemberFailure.tooManyLookups);
+  });
+
+  test('a failed look-up can be tried again', () async {
+    lookUpReturns(const Result.failure(AddMemberFailure.offline));
+    final cubit = build();
+    await cubit.lookUp(_phone);
+    lookUpReturns(const Result.ok(_known));
+
+    await cubit.lookUp(_phone);
+
+    expect(cubit.state.lookup, _known);
+    verify(() => units.lookUp(contractId: 'c1', unitId: 'un1', phone: _phone))
+        .called(2);
+  });
+
+  test(
+    'an answer that arrives after the phone was edited is ignored',
+    () async {
+      final answer = Completer<Result<PhoneLookup, AddMemberFailure>>();
+      when(() => units.lookUp(contractId: 'c1', unitId: 'un1', phone: _phone))
+          .thenAnswer((_) => answer.future);
+      final cubit = build();
+
+      final lookingUp = cubit.lookUp(_phone);
+      cubit.phoneEdited();
+      answer.complete(const Result.ok(_known));
+      await lookingUp;
+
+      expect(cubit.state, const AddMemberState());
+    },
+  );
+
+  test('adding twice while it adds sends it once', () async {
+    lookUpReturns(const Result.ok(_known));
+    final added = Completer<Result<void, AddMemberFailure>>();
+    when(
+      () => units.addMember(
+        contractId: any(named: 'contractId'),
+        unitId: any(named: 'unitId'),
+        phone: any(named: 'phone'),
+        role: any(named: 'role'),
+        schedule: any(named: 'schedule'),
+        fullName: any(named: 'fullName'),
+      ),
+    ).thenAnswer((_) => added.future);
+    final cubit = build();
+    await cubit.lookUp(_phone);
+
+    final first = cubit.submit(slotsLeft: 1);
+    final second = cubit.submit(slotsLeft: 1);
+    added.complete(const Result.ok(null));
+    await Future.wait([first, second]);
+
+    verify(
+      () => units.addMember(
+        contractId: any(named: 'contractId'),
+        unitId: any(named: 'unitId'),
+        phone: any(named: 'phone'),
+        role: any(named: 'role'),
+        schedule: any(named: 'schedule'),
+        fullName: any(named: 'fullName'),
+      ),
+    ).called(1);
+  });
 
   blocTest<AddMemberCubit, AddMemberState>(
     'editing the phone forgets the previous look-up',

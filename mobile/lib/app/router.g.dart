@@ -130,7 +130,7 @@ mixin $AddMemberRoute on GoRouteData {
   static AddMemberRoute _fromState(GoRouterState state) => AddMemberRoute(
     contractId: state.pathParameters['contractId']!,
     unitId: state.pathParameters['unitId']!,
-    $extra: state.extra as List<UnitMember>,
+    $extra: state.extra as List<UnitMember>?,
   );
 
   AddMemberRoute get _self => this as AddMemberRoute;
