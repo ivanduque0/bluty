@@ -214,6 +214,11 @@ void main() {
             routes: $appRoutes,
             initialLocation: const OpenRoute().location,
           ),
+          // Navigation only: "Activa el Bluetooth" animates for ever.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
         ),
       );
       await tester.pumpAndSettle();

@@ -7,6 +7,7 @@ import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/presentation/scan_cubit.dart';
+import 'package:bluty/features/opening/presentation/waves.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -116,37 +117,11 @@ class _Searching extends StatelessWidget {
     final c = BlutyColors.of(context);
     final text = Theme.of(context).textTheme;
 
-    Widget ring(double size, Color color, Widget child) => Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: child,
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Spacer(),
-        Center(
-          child: ring(
-            260,
-            c.primarySoft.withValues(alpha: 0.5),
-            ring(
-              190,
-              c.primarySoft,
-              ring(
-                120,
-                c.primary.withValues(alpha: 0.2),
-                ring(
-                  68,
-                  c.primary,
-                  Icon(Icons.bluetooth_rounded, size: 32, color: c.onHero),
-                ),
-              ),
-            ),
-          ),
-        ),
+        const Center(child: _Radar()),
         const SizedBox(height: 32),
         Text(
           l10n.scanSearching,
@@ -166,6 +141,91 @@ class _Searching extends StatelessWidget {
           child: Text(l10n.cancel),
         ),
       ],
+    );
+  }
+}
+
+/// The Bluetooth circle sending out green waves while it searches: the rings
+/// are the waves. When the phone asks for less motion, the design's still
+/// rings instead.
+class _Radar extends StatefulWidget {
+  const _Radar();
+
+  static const size = 260.0;
+  static const core = 68.0;
+
+  @override
+  State<_Radar> createState() => _RadarState();
+}
+
+class _RadarState extends State<_Radar> with SingleTickerProviderStateMixin {
+  late final AnimationController _waves = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waves.stop();
+    } else if (!_waves.isAnimating) {
+      _waves.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _waves.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BlutyColors.of(context);
+
+    Widget ring(double size, Color color) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+
+    return SizedBox.square(
+      dimension: _Radar.size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (MediaQuery.disableAnimationsOf(context))
+            Stack(
+              key: const ValueKey('still-rings'),
+              alignment: Alignment.center,
+              children: [
+                ring(_Radar.size, c.primarySoft.withValues(alpha: 0.5)),
+                ring(190, c.primarySoft),
+                ring(120, c.primary.withValues(alpha: 0.2)),
+              ],
+            )
+          else
+            AnimatedBuilder(
+              animation: _waves,
+              builder: (context, _) => CustomPaint(
+                size: const Size.square(_Radar.size),
+                painter: WavesPainter(
+                  progress: _waves.value,
+                  color: c.primary,
+                  from: _Radar.core / 2,
+                  count: 3,
+                ),
+              ),
+            ),
+          Container(
+            width: _Radar.core,
+            height: _Radar.core,
+            decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
+            child: Icon(Icons.bluetooth_rounded, size: 32, color: c.onHero),
+          ),
+        ],
+      ),
     );
   }
 }

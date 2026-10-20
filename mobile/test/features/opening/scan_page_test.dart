@@ -11,6 +11,7 @@ import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
 import 'package:bluty/features/opening/presentation/scan_cubit.dart';
 import 'package:bluty/features/opening/presentation/scan_page.dart';
+import 'package:bluty/features/opening/presentation/waves.dart';
 import 'package:bluty/features/sync/domain/sync_repository.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -108,9 +109,13 @@ void main() {
 
   tearDown(getIt.reset);
 
+  /// [searching]: the waves never stop, so it can't wait for the screen
+  /// to settle.
   Future<void> pumpPage(
     WidgetTester tester, {
     OpenDirection direction = OpenDirection.entry,
+    bool searching = false,
+    bool reduceMotion = false,
   }) async {
     final router = GoRouter(
       routes: [
@@ -132,10 +137,30 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: reduceMotion),
+          child: child!,
+        ),
       ),
     );
     unawaited(router.push<Object?>('/scan').then((value) => popped = value));
-    await tester.pumpAndSettle();
+    if (searching) {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    } else {
+      await tester.pumpAndSettle();
+    }
+  }
+
+  double? waves(WidgetTester tester) {
+    final paints = tester.widgetList<CustomPaint>(find.byType(CustomPaint));
+    for (final paint in paints) {
+      if (paint.painter case final WavesPainter waves) {
+        return waves.progress;
+      }
+    }
+    return null;
   }
 
   testWidgets('searching, with "Cancelar" back to Abrir (frame 07)', (
@@ -143,7 +168,7 @@ void main() {
   ) async {
     final endless = _EndlessGateway();
     bluetooth = endless;
-    await pumpPage(tester);
+    await pumpPage(tester, searching: true);
 
     for (final text in [
       'Entrar',
@@ -159,6 +184,32 @@ void main() {
 
     expect(popped, isNull);
     expect(endless.sightings.hasListener, isFalse);
+  });
+
+  testWidgets('searching: green waves spread out from the Bluetooth circle', (
+    tester,
+  ) async {
+    bluetooth = _EndlessGateway();
+    await pumpPage(tester, searching: true);
+
+    final before = waves(tester);
+    await tester.pump(const Duration(milliseconds: 600));
+    final after = waves(tester);
+
+    expect(before, isNotNull);
+    expect(after, isNot(before));
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    // The rings are the waves: nothing still behind them.
+    expect(find.byKey(const ValueKey('still-rings')), findsNothing);
+  });
+
+  testWidgets('with "reduce motion" on the phone: still', (tester) async {
+    bluetooth = _EndlessGateway();
+    await pumpPage(tester, reduceMotion: true);
+
+    expect(find.text('Buscando accesos cercanos…'), findsOneWidget);
+    expect(waves(tester), isNull);
+    expect(find.byKey(const ValueKey('still-rings')), findsOneWidget);
   });
 
   testWidgets('the controllers found, with the gates to open and the locked '

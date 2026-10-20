@@ -5,6 +5,7 @@ import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
+import 'package:bluty/features/opening/presentation/waves.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -103,22 +104,13 @@ class _BluetoothNeededViewState extends State<_BluetoothNeededView> {
                     ],
                   ),
                   const Spacer(),
-                  Center(
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: c.primarySoft,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.bluetooth_rounded,
-                        size: 44,
-                        color: c.primaryText,
-                      ),
-                    ),
+                  const Center(child: _CallingRings()),
+                  // The ring grows past the symbol: room for it, so it never
+                  // reaches the title (and the symbol sits higher).
+                  const SizedBox(
+                    height:
+                        24 + (_CallingRings.reach - _CallingRings.outer) / 2,
                   ),
-                  const SizedBox(height: 24),
                   Text(
                     l10n.bluetoothNeededTitle,
                     style: text.titleLarge,
@@ -163,6 +155,108 @@ class _BluetoothNeededViewState extends State<_BluetoothNeededView> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// The Bluetooth icon with one ring slowly growing out of it and fading: a
+/// soft call to turn it on, not a search (that's three quick waves). When the
+/// phone asks for less motion, the design's two still rings instead. The
+/// icon's circle stays either way.
+class _CallingRings extends StatefulWidget {
+  const _CallingRings();
+
+  static const outer = 180.0;
+  static const inner = 110.0;
+
+  /// How far the ring grows: past where the design's outer ring ends.
+  static const reach = 240.0;
+
+  @override
+  State<_CallingRings> createState() => _CallingRingsState();
+}
+
+class _CallingRingsState extends State<_CallingRings>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _wave.stop();
+    } else if (!_wave.isAnimating) {
+      _wave.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = BlutyColors.of(context);
+    // Opaque (the design's tone on the outer ring), so the wave starts hidden
+    // behind it.
+    final circle = Container(
+      key: const ValueKey('bluetooth-ring-inner'),
+      width: _CallingRings.inner,
+      height: _CallingRings.inner,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          c.primary.withValues(alpha: 0.12),
+          c.primarySoft,
+        ),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(Icons.bluetooth_rounded, size: 48, color: c.primaryText),
+    );
+
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Container(
+        key: const ValueKey('bluetooth-ring-outer'),
+        width: _CallingRings.outer,
+        height: _CallingRings.outer,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: c.primarySoft, shape: BoxShape.circle),
+        child: circle,
+      );
+    }
+
+    return SizedBox.square(
+      dimension: _CallingRings.outer,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          // Wider than its place: the ring grows past it without taking more
+          // room on the screen.
+          OverflowBox(
+            maxWidth: _CallingRings.reach,
+            maxHeight: _CallingRings.reach,
+            child: AnimatedBuilder(
+              animation: _wave,
+              builder: (context, _) => CustomPaint(
+                size: const Size.square(_CallingRings.reach),
+                painter: WavesPainter(
+                  progress: _wave.value,
+                  color: c.primary,
+                  from: _CallingRings.inner / 2,
+                  count: 1,
+                ),
+              ),
+            ),
+          ),
+          circle,
+        ],
       ),
     );
   }
