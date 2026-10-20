@@ -1,0 +1,3 @@
+/* English texts of the system prompts (the same as Info.plist's). */
+"NSFaceIDUsageDescription" = "Bluty asks for your Face ID before opening a gate, if you turn it on.";
+"NSBluetoothAlwaysUsageDescription" = "Bluty uses Bluetooth to talk to the gates of your buildings, even without internet. It only looks for devices of your buildings.";

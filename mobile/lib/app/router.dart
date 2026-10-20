@@ -6,6 +6,8 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/opening/domain/ble_protocol.dart';
+import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/presentation/add_member_page.dart';
@@ -63,6 +65,18 @@ class OpenRoute extends GoRouteData with $OpenRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => const OpenPage();
+}
+
+/// "Activa el Bluetooth", from "Abrir"; pops `true` once Bluetooth is ready.
+@TypedGoRoute<BluetoothNeededRoute>(path: '/bluetooth')
+class BluetoothNeededRoute extends GoRouteData with $BluetoothNeededRoute {
+  const BluetoothNeededRoute({required this.direction});
+
+  final OpenDirection direction;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      BluetoothNeededPage(direction: direction);
 }
 
 /// "My contracts", to switch the active one.

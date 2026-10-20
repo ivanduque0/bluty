@@ -770,6 +770,48 @@ abstract class AppLocalizations {
   /// **'Not available until updated'**
   String get openUnavailable;
 
+  /// No description provided for @byBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Over Bluetooth'**
+  String get byBluetooth;
+
+  /// No description provided for @openByInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open over the internet'**
+  String get openByInternet;
+
+  /// No description provided for @bluetoothNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Bluetooth'**
+  String get bluetoothNeededTitle;
+
+  /// No description provided for @bluetoothNeededBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluty uses it to talk to the gate, even without internet. It only looks for devices of your buildings.'**
+  String get bluetoothNeededBody;
+
+  /// No description provided for @bluetoothNeededAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Bluetooth'**
+  String get bluetoothNeededAction;
+
+  /// No description provided for @bluetoothNeededHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you denied the permission, the button opens the phone\'s settings.'**
+  String get bluetoothNeededHint;
+
+  /// No description provided for @bluetoothUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no Bluetooth LE: it can open over the internet.'**
+  String get bluetoothUnsupported;
+
   /// No description provided for @searchNameOrPhone.
   ///
   /// In en, this message translates to:

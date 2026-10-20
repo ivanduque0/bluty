@@ -8,6 +8,7 @@ part of 'router.dart';
 
 List<RouteBase> get $appRoutes => [
   $appShellRoute,
+  $bluetoothNeededRoute,
   $contractsRoute,
   $myUnitRoute,
   $profileRoute,
@@ -81,6 +82,52 @@ mixin $OpenRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $bluetoothNeededRoute => GoRouteData.$route(
+  path: '/bluetooth',
+  hasOverriddenOnExit: false,
+  factory: $BluetoothNeededRoute._fromState,
+);
+
+mixin $BluetoothNeededRoute on GoRouteData {
+  static BluetoothNeededRoute _fromState(GoRouterState state) =>
+      BluetoothNeededRoute(
+        direction: _$OpenDirectionEnumMap._$fromName(
+          state.uri.queryParameters['direction']!,
+        )!,
+      );
+
+  BluetoothNeededRoute get _self => this as BluetoothNeededRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/bluetooth',
+    queryParams: {'direction': _$OpenDirectionEnumMap[_self.direction]},
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+const _$OpenDirectionEnumMap = {
+  OpenDirection.entry: 'entry',
+  OpenDirection.exit: 'exit',
+};
+
+extension<T extends Enum> on Map<T, String> {
+  T? _$fromName(String? value) =>
+      entries.where((element) => element.value == value).firstOrNull?.key;
 }
 
 RouteBase get $contractsRoute => GoRouteData.$route(

@@ -1,11 +1,17 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
+import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
+import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
+import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fixtures.dart';
@@ -14,6 +20,7 @@ class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
 
 void main() {
   late _MockProfileCubit cubit;
+  late FakeBluetoothGateway bluetooth;
 
   /// Synced [ago], valid 7 days.
   ProfileState syncedAgo(Duration ago) => ProfileState.loaded(
@@ -31,6 +38,10 @@ void main() {
     when(cubit.refresh).thenAnswer((_) async => true);
     when(() => cubit.state).thenReturn(syncedAgo(const Duration(hours: 1)));
     getIt.registerFactory<ProfileCubit>(() => cubit);
+    bluetooth = FakeBluetoothGateway();
+    getIt.registerFactory<BluetoothReadinessCubit>(
+      () => BluetoothReadinessCubit(bluetooth),
+    );
   });
 
   tearDown(getIt.reset);
@@ -114,5 +125,69 @@ void main() {
     await tester.pump();
 
     verify(cubit.refresh).called(1);
+  });
+
+  group('"Entrar" / "Salir" check the Bluetooth first', () {
+    /// "Abrir" in the app's routes, so the screens it opens are the app's.
+    Future<void> pumpRoutes(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp.router(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: GoRouter(
+            routes: $appRoutes,
+            initialLocation: const OpenRoute().location,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('off: "Activa el Bluetooth", for the way chosen', (
+      tester,
+    ) async {
+      bluetooth.radioState = RadioState.off;
+      await pumpRoutes(tester);
+
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BluetoothNeededPage), findsOneWidget);
+      expect(find.text('Salir'), findsOneWidget);
+    });
+
+    testWidgets('two quick taps open it once', (tester) async {
+      bluetooth.radioState = RadioState.off;
+      await pumpRoutes(tester);
+
+      await tester.tap(find.text('Entrar'));
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BluetoothNeededPage), findsNothing);
+    });
+
+    testWidgets('ready: no detour', (tester) async {
+      await pumpRoutes(tester);
+
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BluetoothNeededPage), findsNothing);
+    });
+
+    testWidgets('expired: the cards do nothing', (tester) async {
+      when(() => cubit.state).thenReturn(syncedAgo(const Duration(days: 8)));
+      bluetooth.radioState = RadioState.off;
+      await pumpRoutes(tester);
+
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BluetoothNeededPage), findsNothing);
+    });
   });
 }

@@ -404,6 +404,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openUnavailable => 'Not available until updated';
 
   @override
+  String get byBluetooth => 'Over Bluetooth';
+
+  @override
+  String get openByInternet => 'Open over the internet';
+
+  @override
+  String get bluetoothNeededTitle => 'Turn on Bluetooth';
+
+  @override
+  String get bluetoothNeededBody =>
+      'Bluty uses it to talk to the gate, even without internet. It only looks for devices of your buildings.';
+
+  @override
+  String get bluetoothNeededAction => 'Turn on Bluetooth';
+
+  @override
+  String get bluetoothNeededHint =>
+      'If you denied the permission, the button opens the phone\'s settings.';
+
+  @override
+  String get bluetoothUnsupported =>
+      'This phone has no Bluetooth LE: it can open over the internet.';
+
+  @override
   String get searchNameOrPhone => 'Name or phone';
 
   @override

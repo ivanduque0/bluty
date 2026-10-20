@@ -28,9 +28,16 @@ import 'package:bluty/features/home/data/local_profile_repository.dart'
     as _i241;
 import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
+import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart'
+    as _i977;
 import 'package:bluty/features/opening/data/local_opening_repository.dart'
     as _i272;
+import 'package:bluty/features/opening/data/universal_ble_gateway.dart'
+    as _i578;
+import 'package:bluty/features/opening/domain/bluetooth_gateway.dart' as _i78;
 import 'package:bluty/features/opening/domain/opening_repository.dart' as _i864;
+import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart'
+    as _i1004;
 import 'package:bluty/features/settings/data/local_biometric_repository.dart'
     as _i393;
 import 'package:bluty/features/settings/data/local_settings_repository.dart'
@@ -70,6 +77,9 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:local_auth/local_auth.dart' as _i152;
 import 'package:talker_flutter/talker_flutter.dart' as _i207;
 
+const String _test = 'test';
+const String _app = 'app';
+
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
   _i174.GetIt init({
@@ -90,11 +100,22 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i895.Connectivity>(() => thirdPartyModule.connectivity);
     gh.lazySingleton<_i230.AppDatabase>(() => thirdPartyModule.database());
+    gh.lazySingleton<_i78.BluetoothGateway>(
+      () => _i977.FakeBluetoothGateway.empty(),
+      registerFor: {_test},
+    );
+    gh.lazySingleton<_i78.BluetoothGateway>(
+      () => _i578.UniversalBleGateway(gh<_i207.Talker>()),
+      registerFor: {_app},
+    );
     gh.lazySingleton<_i364.SessionStore>(
       () => _i364.SessionStore(gh<_i558.FlutterSecureStorage>()),
     );
     gh.lazySingleton<_i1044.ControllerSecretStore>(
       () => _i1044.ControllerSecretStore(gh<_i558.FlutterSecureStorage>()),
+    );
+    gh.factory<_i1004.BluetoothReadinessCubit>(
+      () => _i1004.BluetoothReadinessCubit(gh<_i78.BluetoothGateway>()),
     );
     gh.lazySingleton<_i173.BiometricRepository>(
       () => _i393.LocalBiometricRepository(

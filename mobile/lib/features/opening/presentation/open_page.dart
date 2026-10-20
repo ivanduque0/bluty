@@ -1,9 +1,13 @@
 import 'dart:async';
 
+import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/opening/domain/ble_protocol.dart';
+import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/open_channel.dart';
+import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/features/sync/presentation/validity_notice.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -18,8 +22,11 @@ class OpenPage extends StatelessWidget {
   const OpenPage({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<ProfileCubit>()..watch(),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (_) => getIt<ProfileCubit>()..watch()),
+      BlocProvider(create: (_) => getIt<BluetoothReadinessCubit>()),
+    ],
     child: const _OpenView(),
   );
 }
@@ -98,6 +105,9 @@ class _DirectionCardsState extends State<_DirectionCards> {
   late final AppLifecycleListener _lifecycle;
   Timer? _expiry;
 
+  /// One opening at a time: a second tap meanwhile does nothing.
+  bool _opening = false;
+
   @override
   void initState() {
     super.initState();
@@ -130,11 +140,29 @@ class _DirectionCardsState extends State<_DirectionCards> {
     _expiry = Timer(left + const Duration(seconds: 1), _refresh);
   }
 
+  /// "Entrar" / "Salir": Bluetooth must be ready first ("Activa el
+  /// Bluetooth" otherwise); then the scan (T5).
+  Future<void> _open(OpenDirection direction) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      final readiness = context.read<BluetoothReadinessCubit>();
+      if (await readiness.check() != RadioState.ready) {
+        if (!mounted) return;
+        final ready = await BluetoothNeededRoute(direction: direction)
+            .push<bool>(context);
+        if (ready != true) return;
+      }
+      // The scan and the opening come with T5.
+    } finally {
+      _opening = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final usable = widget.validity.isValidAt(DateTime.now());
-    // The scan and the opening come with T5 (stage 5).
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -143,6 +171,7 @@ class _DirectionCardsState extends State<_DirectionCards> {
           icon: Icons.login_rounded,
           usable: usable,
           emphasized: true,
+          onTap: () => unawaited(_open(OpenDirection.entry)),
         ),
         const SizedBox(height: 14),
         _DirectionCard(
@@ -150,6 +179,7 @@ class _DirectionCardsState extends State<_DirectionCards> {
           icon: Icons.logout_rounded,
           usable: usable,
           emphasized: false,
+          onTap: () => unawaited(_open(OpenDirection.exit)),
         ),
       ],
     );
@@ -164,12 +194,14 @@ class _DirectionCard extends StatelessWidget {
     required this.icon,
     required this.usable,
     required this.emphasized,
+    required this.onTap,
   });
 
   final String title;
   final IconData icon;
   final bool usable;
   final bool emphasized;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -183,70 +215,77 @@ class _DirectionCard extends StatelessWidget {
         ? c.onHero
         : c.ink;
 
-    return Container(
-      height: 172,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: !usable
-            ? c.surfaceAlt
-            : onGradient
-            ? null
-            : c.surface,
-        gradient: onGradient
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [c.heroTop, c.heroBottom],
-              )
-            : null,
-        border: usable && !emphasized ? Border.all(color: c.line) : null,
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
         borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (usable)
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: onGradient ? c.surface : c.primarySoft,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: c.primaryText),
-            ),
-          const Spacer(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+        onTap: usable ? onTap : null,
+        child: Ink(
+          height: 172,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: !usable
+                ? c.surfaceAlt
+                : onGradient
+                ? null
+                : c.surface,
+            gradient: onGradient
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [c.heroTop, c.heroBottom],
+                  )
+                : null,
+            border: usable && !emphasized ? Border.all(color: c.line) : null,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: text.headlineSmall?.copyWith(
-                        color: ink,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      usable ? l10n.openSearchHint : l10n.openUnavailable,
-                      style: text.bodySmall?.copyWith(
-                        color: onGradient ? c.onHeroSoft : c.inkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               if (usable)
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: onGradient ? c.onHero : c.primaryText,
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: onGradient ? c.surface : c.primarySoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: c.primaryText),
                 ),
+              const Spacer(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: text.headlineSmall?.copyWith(
+                            color: ink,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          usable ? l10n.openSearchHint : l10n.openUnavailable,
+                          style: text.bodySmall?.copyWith(
+                            color: onGradient ? c.onHeroSoft : c.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (usable)
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: onGradient ? c.onHero : c.primaryText,
+                    ),
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

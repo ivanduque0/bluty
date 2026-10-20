@@ -68,6 +68,15 @@
 		</array>
 		<key>NSFaceIDUsageDescription</key>
 		<string>Bluty asks for your Face ID before opening a gate, if you turn it on.</string>
+		<!-- The languages the app speaks, so iOS shows its prompts in Spanish
+		     (es.lproj/InfoPlist.strings) to Spanish speakers. -->
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>en</string>
+			<string>es</string>
+		</array>
+		<key>NSBluetoothAlwaysUsageDescription</key>
+		<string>Bluty uses Bluetooth to talk to the gates of your buildings, even without internet. It only looks for devices of your buildings.</string>
 		<!-- Plain HTTP only to local addresses (the API on your machine in dev); HTTPS everywhere else. -->
 		<key>NSAppTransportSecurity</key>
 		<dict>
