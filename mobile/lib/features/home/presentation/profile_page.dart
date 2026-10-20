@@ -5,7 +5,9 @@ import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/settings/domain/app_appearance.dart';
 import 'package:bluty/features/settings/domain/app_language.dart';
+import 'package:bluty/features/settings/presentation/appearance_cubit.dart';
 import 'package:bluty/features/settings/presentation/biometric_cubit.dart';
 import 'package:bluty/features/settings/presentation/language_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -65,6 +67,7 @@ class _ProfileView extends StatelessWidget {
                               _BoundPhoneRow(device: device),
                             const _BiometricsRow(),
                             const _LanguageRow(),
+                            const _AppearanceRow(),
                           ],
                         ),
                       ],
@@ -295,6 +298,61 @@ class _LanguageRow extends StatelessWidget {
                     Navigator.of(sheet).pop();
                     if (language != current) {
                       unawaited(context.read<LanguageCubit>().choose(language));
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Apariencia": light, dark or the phone's, kept on the phone.
+class _AppearanceRow extends StatelessWidget {
+  const _AppearanceRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = BlutyColors.of(context);
+    final current = context.watch<AppearanceCubit>().state;
+    String label(AppAppearance appearance) => switch (appearance) {
+      AppAppearance.system => l10n.appearanceSystem,
+      AppAppearance.light => l10n.appearanceLight,
+      AppAppearance.dark => l10n.appearanceDark,
+    };
+
+    return _SettingRow(
+      icon: Icons.contrast_rounded,
+      title: l10n.appearance,
+      subtitle: label(current),
+      trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        builder: (sheet) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text(
+                  l10n.appearance,
+                  style: Theme.of(sheet).textTheme.titleMedium,
+                ),
+              ),
+              for (final appearance in AppAppearance.values)
+                ListTile(
+                  title: Text(label(appearance)),
+                  trailing: appearance == current
+                      ? Icon(Icons.check_rounded, color: c.primaryText)
+                      : null,
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    if (appearance != current) {
+                      unawaited(
+                        context.read<AppearanceCubit>().choose(appearance),
+                      );
                     }
                   },
                 ),

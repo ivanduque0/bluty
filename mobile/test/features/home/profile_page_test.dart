@@ -6,7 +6,9 @@ import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/settings/domain/app_appearance.dart';
 import 'package:bluty/features/settings/domain/app_language.dart';
+import 'package:bluty/features/settings/presentation/appearance_cubit.dart';
 import 'package:bluty/features/settings/presentation/biometric_cubit.dart';
 import 'package:bluty/features/settings/presentation/language_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -25,6 +27,9 @@ class _MockSessionCubit extends MockCubit<SessionState> implements SessionCubit;
 class _MockLanguageCubit extends MockCubit<AppLanguage?>
     implements LanguageCubit;
 
+class _MockAppearanceCubit extends MockCubit<AppAppearance>
+    implements AppearanceCubit;
+
 class _MockBiometricCubit extends MockCubit<BiometricState>
     implements BiometricCubit;
 
@@ -32,15 +37,22 @@ void main() {
   late _MockProfileCubit cubit;
   late _MockSessionCubit session;
   late _MockLanguageCubit language;
+  late _MockAppearanceCubit appearance;
   late _MockBiometricCubit biometrics;
 
-  setUpAll(() => registerFallbackValue(AppLanguage.spanish));
+  setUpAll(() {
+    registerFallbackValue(AppLanguage.spanish);
+    registerFallbackValue(AppAppearance.system);
+  });
 
   setUp(() {
     cubit = _MockProfileCubit();
     language = _MockLanguageCubit();
     when(() => language.state).thenReturn(null);
     when(() => language.choose(any())).thenAnswer((_) async {});
+    appearance = _MockAppearanceCubit();
+    when(() => appearance.state).thenReturn(AppAppearance.system);
+    when(() => appearance.choose(any())).thenAnswer((_) async {});
     biometrics = _MockBiometricCubit();
     when(() => biometrics.load()).thenAnswer((_) async {});
     when(() => biometrics.toggle(any())).thenAnswer((_) async {});
@@ -76,6 +88,7 @@ void main() {
         providers: [
           BlocProvider<SessionCubit>.value(value: session),
           BlocProvider<LanguageCubit>.value(value: language),
+          BlocProvider<AppearanceCubit>.value(value: appearance),
         ],
         child: MaterialApp.router(
           locale: const Locale('es'),
@@ -154,6 +167,50 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => language.choose(AppLanguage.english)).called(1);
+  });
+
+  testWidgets("shows the appearance (the phone's by default) and lets the "
+      'person choose light or dark', (tester) async {
+    final l10n = await pumpProfile(tester);
+    expect(find.text('Apariencia'), findsOneWidget);
+    expect(find.text('Sistema'), findsOneWidget);
+
+    await tester.tap(find.text(l10n.appearance));
+    await tester.pumpAndSettle();
+    for (final option in ['Sistema', 'Claro', 'Oscuro']) {
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text(option),
+        ),
+        findsOneWidget,
+        reason: option,
+      );
+    }
+    await tester.tap(find.text('Oscuro'));
+    await tester.pumpAndSettle();
+
+    verify(() => appearance.choose(AppAppearance.dark)).called(1);
+  });
+
+  testWidgets('choosing the appearance already in use changes nothing', (
+    tester,
+  ) async {
+    when(() => appearance.state).thenReturn(AppAppearance.dark);
+    final l10n = await pumpProfile(tester);
+    expect(find.text('Oscuro'), findsOneWidget);
+
+    await tester.tap(find.text(l10n.appearance));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Oscuro'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    verifyNever(() => appearance.choose(any()));
   });
 
   testWidgets('switches the fingerprint / Face ID before opening', (

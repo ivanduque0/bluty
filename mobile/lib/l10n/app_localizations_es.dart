@@ -112,7 +112,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get unitUsers => 'Usuarios';
 
   @override
-  String get unitAccesses => 'Accesos';
+  String get accessLog => 'Registro de accesos';
+
+  @override
+  String get memberAccesses => 'Accesos';
 
   @override
   String filterAll(int count) {
@@ -273,6 +276,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get language => 'Idioma';
 
   @override
+  String get appearance => 'Apariencia';
+
+  @override
+  String get appearanceSystem => 'Sistema';
+
+  @override
+  String get appearanceLight => 'Claro';
+
+  @override
+  String get appearanceDark => 'Oscuro';
+
+  @override
   String get boundPhone => 'Teléfono vinculado';
 
   @override
@@ -308,8 +323,41 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get dataExpired =>
-      'Tus datos vencieron · conéctate a internet para actualizarlos';
+  String dataExpiring(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Tus datos vencen en $days días',
+      one: 'Tus datos vencen en 1 día',
+      zero: 'Tus datos vencen en menos de un día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dataExpiringBody =>
+      'Actualízalos con internet para seguir abriendo por Bluetooth.';
+
+  @override
+  String get dataExpiredTitle => 'Tus datos vencieron';
+
+  @override
+  String dataExpiredBody(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Hace $days días que no te conectas. Conéctate a internet para volver a abrir por Bluetooth.',
+      one: 'Hace 1 día que no te conectas. Conéctate a internet para volver a abrir por Bluetooth.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get updateNow => 'Actualizar ahora';
+
+  @override
+  String get updateFailed => 'No se pudo actualizar. Revisa tu conexión.';
 
   @override
   String get noUnits => 'No perteneces a ninguna unidad.';
@@ -572,6 +620,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get remoteOpen => 'Apertura por internet';
+
+  @override
+  String get bleOpen => 'Apertura por Bluetooth';
+
+  @override
+  String get gatesSection => 'Puertas';
+
+  @override
+  String get openingSection => 'Formas de abrir';
 
   @override
   String get accessesError => 'No se pudieron cargar sus accesos.';

@@ -36,6 +36,8 @@ import 'package:bluty/features/settings/domain/biometric_repository.dart'
     as _i173;
 import 'package:bluty/features/settings/domain/settings_repository.dart'
     as _i389;
+import 'package:bluty/features/settings/presentation/appearance_cubit.dart'
+    as _i643;
 import 'package:bluty/features/settings/presentation/biometric_cubit.dart'
     as _i370;
 import 'package:bluty/features/settings/presentation/language_cubit.dart'
@@ -132,6 +134,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i574.BlutyApi>(
       () => thirdPartyModule.api(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i643.AppearanceCubit>(
+      () => _i643.AppearanceCubit(gh<_i389.SettingsRepository>()),
     );
     gh.lazySingleton<_i182.LanguageCubit>(
       () => _i182.LanguageCubit(gh<_i389.SettingsRepository>()),

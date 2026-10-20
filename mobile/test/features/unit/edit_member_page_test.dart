@@ -70,7 +70,10 @@ void main() {
     ],
   );
 
-  setUpAll(() => registerFallbackValue(MemberRole.secondary));
+  setUpAll(() {
+    registerFallbackValue(MemberRole.secondary);
+    registerFallbackValue(OpeningService.bluetooth);
+  });
 
   setUp(() {
     popped = 'not popped';
@@ -87,7 +90,7 @@ void main() {
     when(() => cubit.roleChanged(any())).thenAnswer((_) async {});
     when(() => cubit.setGateAllowed(any(), allowed: any(named: 'allowed')))
         .thenAnswer((_) async {});
-    when(() => cubit.setRemoteOpenAllowed(allowed: any(named: 'allowed')))
+    when(() => cubit.setServiceAllowed(any(), allowed: any(named: 'allowed')))
         .thenAnswer((_) async {});
     when(() => cubit.setSuspended(suspended: any(named: 'suspended')))
         .thenAnswer((_) async {});
@@ -150,12 +153,22 @@ void main() {
     verify(() => cubit.roleChanged(MemberRole.secondary)).called(1);
   });
 
-  testWidgets("a switch per gate; the administration's can't be changed", (
-    tester,
-  ) async {
+  testWidgets('gates and ways of opening apart: a switch each; the '
+      "administration's can't be changed", (tester) async {
     final l10n = await pumpEdit(tester);
-    await tester.tap(find.text(l10n.unitAccesses));
+    await tester.tap(find.text(l10n.memberAccesses));
     await tester.pumpAndSettle();
+
+    expect(find.text('PUERTAS'), findsOneWidget);
+    expect(find.text('FORMAS DE ABRIR'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Garaje')).dy,
+      lessThan(tester.getTopLeft(find.text('FORMAS DE ABRIR')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Apertura por Bluetooth')).dy,
+      greaterThan(tester.getTopLeft(find.text('FORMAS DE ABRIR')).dy),
+    );
 
     expect(find.text(l10n.restrictedByAdministration), findsOneWidget);
     final gym = tester.widget<SwitchListTile>(
@@ -167,8 +180,15 @@ void main() {
     await tester.tap(find.widgetWithText(SwitchListTile, 'Garaje'));
     verify(() => cubit.setGateAllowed('garage', allowed: false)).called(1);
 
+    await tester.tap(find.widgetWithText(SwitchListTile, l10n.bleOpen));
+    verify(
+      () => cubit.setServiceAllowed(OpeningService.bluetooth, allowed: false),
+    ).called(1);
+
     await tester.tap(find.widgetWithText(SwitchListTile, l10n.remoteOpen));
-    verify(() => cubit.setRemoteOpenAllowed(allowed: false)).called(1);
+    verify(
+      () => cubit.setServiceAllowed(OpeningService.internet, allowed: false),
+    ).called(1);
   });
 
   testWidgets('what the administration restricted for the whole unit or '
@@ -187,7 +207,10 @@ void main() {
                   restrictedForUnit: true,
                 ),
               ],
-              remoteOpenRestrictedForUnit: true,
+              servicesRestrictedForUnit: const {
+                OpeningService.bluetooth,
+                OpeningService.internet,
+              },
             ),
           ],
         ),
@@ -196,11 +219,11 @@ void main() {
     when(() => cubit.state)
         .thenReturn(_state(restrictions: const MemberRestrictions()));
     final l10n = await pumpEdit(tester);
-    await tester.tap(find.text(l10n.unitAccesses));
+    await tester.tap(find.text(l10n.memberAccesses));
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.restrictedByAdministration), findsNWidgets(2));
-    for (final title in ['Piscina', l10n.remoteOpen]) {
+    expect(find.text(l10n.restrictedByAdministration), findsNWidgets(3));
+    for (final title in ['Piscina', l10n.bleOpen, l10n.remoteOpen]) {
       final tile = tester.widget<SwitchListTile>(
         find.widgetWithText(SwitchListTile, title),
       );

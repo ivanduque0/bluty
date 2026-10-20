@@ -63,16 +63,18 @@ class SyncScheduler {
     if (_signedIn) _inBackground(_run);
   }
 
-  /// Pull to refresh: a sync, done when it is (failed or not: the screen then
-  /// shows what's stored).
-  Future<void> refresh() async {
-    if (!_signedIn) return;
+  /// Pull to refresh or "Actualizar ahora": a sync, done when it is. True if
+  /// the data was updated; false if not (the screen then shows what's
+  /// stored), never throws.
+  Future<bool> refresh() async {
+    if (!_signedIn) return false;
     try {
-      await _run();
+      return await _run();
       // Logged like the background ones; the gesture just ends.
       // ignore: avoid_catches_without_on_clauses
     } catch (error) {
       _talker.warning('Sync task failed (${error.runtimeType})');
+      return false;
     }
   }
 
@@ -106,7 +108,8 @@ class SyncScheduler {
   static bool _isOnline(List<ConnectivityResult> results) =>
       results.any((result) => result != ConnectivityResult.none);
 
-  Future<void> _run() async {
+  /// True if it synced.
+  Future<bool> _run() async {
     final generation = _sessionGeneration;
     final result = await _sync.sync();
     final sameSession = generation == _sessionGeneration && _signedIn;
@@ -114,6 +117,7 @@ class SyncScheduler {
         when sameSession) {
       await _auth.signOut(SignedOutReason.deviceReleased);
     }
+    return result is Ok;
   }
 
   /// Nobody waits for these: an error is logged (its type only, as it may

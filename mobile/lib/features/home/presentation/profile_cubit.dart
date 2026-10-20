@@ -44,8 +44,9 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
   }
 
-  /// Pull to refresh: a sync; the profile follows what it stores.
-  Future<void> refresh() => _scheduler.refresh();
+  /// Pull to refresh or "Actualizar ahora": a sync; the profile follows what
+  /// it stores. True if the data was updated.
+  Future<bool> refresh() => _scheduler.refresh();
 
   /// Shows [membershipId]'s contract; the stored profile then updates. False
   /// if the phone couldn't keep the choice.

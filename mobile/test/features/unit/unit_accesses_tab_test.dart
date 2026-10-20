@@ -137,7 +137,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final l10n = await AppLocalizations.delegate.load(const Locale('es'));
-    await tester.tap(find.text(l10n.unitAccesses));
+    await tester.tap(find.text(l10n.accessLog));
     await tester.pumpAndSettle();
     return l10n;
   }

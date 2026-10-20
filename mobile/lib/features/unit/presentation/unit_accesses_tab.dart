@@ -10,7 +10,8 @@ import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// "Accesos" in "Mi unidad": the unit's access log, by day, newest first.
+/// "Registro de accesos" in "Mi unidad": the unit's access log, by day,
+/// newest first.
 /// Expects a [UnitAccessesCubit] (started) and a [ProfileCubit] above.
 class UnitAccessesTab extends StatefulWidget {
   const UnitAccessesTab({required this.unitId, super.key});

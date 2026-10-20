@@ -284,11 +284,17 @@ abstract class AppLocalizations {
   /// **'Users'**
   String get unitUsers;
 
-  /// No description provided for @unitAccesses.
+  /// No description provided for @accessLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Access log'**
+  String get accessLog;
+
+  /// No description provided for @memberAccesses.
   ///
   /// In en, this message translates to:
   /// **'Accesses'**
-  String get unitAccesses;
+  String get memberAccesses;
 
   /// No description provided for @filterAll.
   ///
@@ -584,6 +590,30 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get language;
 
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @appearanceSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get appearanceSystem;
+
+  /// No description provided for @appearanceLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceLight;
+
+  /// No description provided for @appearanceDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceDark;
+
   /// No description provided for @boundPhone.
   ///
   /// In en, this message translates to:
@@ -614,11 +644,41 @@ abstract class AppLocalizations {
   /// **'{days, plural, =0{Up to date · valid less than a day more offline} =1{Up to date · valid 1 more day offline} other{Up to date · valid {days} more days offline}}'**
   String dataValid(int days);
 
-  /// No description provided for @dataExpired.
+  /// No description provided for @dataExpiring.
   ///
   /// In en, this message translates to:
-  /// **'Your data expired · connect to the internet to update it'**
-  String get dataExpired;
+  /// **'{days, plural, =0{Your data expires in less than a day} =1{Your data expires in 1 day} other{Your data expires in {days} days}}'**
+  String dataExpiring(int days);
+
+  /// No description provided for @dataExpiringBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Update it with internet to keep opening over Bluetooth.'**
+  String get dataExpiringBody;
+
+  /// No description provided for @dataExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data expired'**
+  String get dataExpiredTitle;
+
+  /// No description provided for @dataExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{You haven\'t connected for 1 day. Connect to the internet to open over Bluetooth again.} other{You haven\'t connected for {days} days. Connect to the internet to open over Bluetooth again.}}'**
+  String dataExpiredBody(int days);
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNow;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update. Check your connection.'**
+  String get updateFailed;
 
   /// No description provided for @noUnits.
   ///
@@ -1069,6 +1129,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opening over the internet'**
   String get remoteOpen;
+
+  /// No description provided for @bleOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening over Bluetooth'**
+  String get bleOpen;
+
+  /// No description provided for @gatesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Gates'**
+  String get gatesSection;
+
+  /// No description provided for @openingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Ways of opening'**
+  String get openingSection;
 
   /// No description provided for @accessesError.
   ///

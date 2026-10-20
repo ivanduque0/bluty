@@ -192,20 +192,29 @@ class EditMemberCubit extends Cubit<EditMemberState> {
     );
   }
 
-  Future<void> setRemoteOpenAllowed({required bool allowed}) async {
-    final by = state.restrictions.remoteOpen;
+  /// Opening over Bluetooth or the internet, each on its own.
+  Future<void> setServiceAllowed(
+    OpeningService service, {
+    required bool allowed,
+  }) async {
+    final by = state.restrictions.services[service];
     if (state.busy || (by == null) == allowed) return;
     if (by == RestrictedBy.administration) return;
+    final services = {...state.restrictions.services};
+    if (allowed) {
+      services.remove(service);
+    } else {
+      services[service] = RestrictedBy.primary;
+    }
     await _saveRestrictions(
-      _units.setRemoteOpenAllowed(
+      _units.setServiceAllowed(
         contractId: _contractId,
         unitId: _unitId,
         membershipId: state.member.membershipId,
+        service: service,
         allowed: allowed,
       ),
-      state.restrictions.copyWith(
-        remoteOpen: allowed ? null : RestrictedBy.primary,
-      ),
+      state.restrictions.copyWith(services: services),
     );
   }
 

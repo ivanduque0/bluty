@@ -181,10 +181,29 @@ void main() {
     scheduler.start();
     await settle();
 
-    await scheduler.refresh();
+    expect(await scheduler.refresh(), isFalse);
 
     verifyNever(sync.sync);
   });
+
+  test(
+    'refreshing says whether the data was updated ("Actualizar ahora")',
+    () async {
+      await signedIn();
+      scheduler.start();
+      await settle();
+
+      when(sync.sync).thenAnswer((_) async => const Result.ok(null));
+      expect(await scheduler.refresh(), isTrue);
+
+      when(sync.sync)
+          .thenAnswer((_) async => const Result.failure(SyncFailure.offline));
+      expect(await scheduler.refresh(), isFalse);
+
+      when(sync.sync).thenThrow(StateError('boom'));
+      expect(await scheduler.refresh(), isFalse);
+    },
+  );
 
   group('does not sync', () {
     test('without a session', () async {

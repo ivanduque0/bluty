@@ -907,9 +907,9 @@ mixin _$Membership {
 /// brings them.
  MemberLimits? get limits;/// Every gate of the contract, by name, whether this member may open it
 /// or not.
- List<ContractGate> get gates;/// Opening over the internet is restricted for the whole unit or
-/// contract, so for everyone in the unit.
- bool get remoteOpenRestrictedForUnit;
+ List<ContractGate> get gates;/// Ways of opening restricted for the whole unit or contract, so for
+/// everyone in the unit.
+ Set<OpeningService> get servicesRestrictedForUnit;
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -921,20 +921,20 @@ $MembershipCopyWith<Membership> get copyWith => _$MembershipCopyWithImpl<Members
 @override
 bool operator ==(Object other) {
   final _this = this as Membership;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Membership&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.suspended, _this.suspended) || other.suspended == _this.suspended)&&(identical(other.unitId, _this.unitId) || other.unitId == _this.unitId)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel)&&(identical(other.contractId, _this.contractId) || other.contractId == _this.contractId)&&(identical(other.contractName, _this.contractName) || other.contractName == _this.contractName)&&(identical(other.contractTimezone, _this.contractTimezone) || other.contractTimezone == _this.contractTimezone)&&(identical(other.limits, _this.limits) || other.limits == _this.limits)&&const DeepCollectionEquality().equals(other.gates, _this.gates)&&(identical(other.remoteOpenRestrictedForUnit, _this.remoteOpenRestrictedForUnit) || other.remoteOpenRestrictedForUnit == _this.remoteOpenRestrictedForUnit));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Membership&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.suspended, _this.suspended) || other.suspended == _this.suspended)&&(identical(other.unitId, _this.unitId) || other.unitId == _this.unitId)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel)&&(identical(other.contractId, _this.contractId) || other.contractId == _this.contractId)&&(identical(other.contractName, _this.contractName) || other.contractName == _this.contractName)&&(identical(other.contractTimezone, _this.contractTimezone) || other.contractTimezone == _this.contractTimezone)&&(identical(other.limits, _this.limits) || other.limits == _this.limits)&&const DeepCollectionEquality().equals(other.gates, _this.gates)&&const DeepCollectionEquality().equals(other.servicesRestrictedForUnit, _this.servicesRestrictedForUnit));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Membership;
-  return Object.hash(runtimeType,_this.id,_this.role,_this.suspended,_this.unitId,_this.unitLabel,_this.contractId,_this.contractName,_this.contractTimezone,_this.limits,const DeepCollectionEquality().hash(_this.gates),_this.remoteOpenRestrictedForUnit);
+  return Object.hash(runtimeType,_this.id,_this.role,_this.suspended,_this.unitId,_this.unitLabel,_this.contractId,_this.contractName,_this.contractTimezone,_this.limits,const DeepCollectionEquality().hash(_this.gates),const DeepCollectionEquality().hash(_this.servicesRestrictedForUnit));
 }
 
 @override
 String toString() {
   final _this = this as Membership;
-  return 'Membership(id: ${_this.id}, role: ${_this.role}, suspended: ${_this.suspended}, unitId: ${_this.unitId}, unitLabel: ${_this.unitLabel}, contractId: ${_this.contractId}, contractName: ${_this.contractName}, contractTimezone: ${_this.contractTimezone}, limits: ${_this.limits}, gates: ${_this.gates}, remoteOpenRestrictedForUnit: ${_this.remoteOpenRestrictedForUnit})';
+  return 'Membership(id: ${_this.id}, role: ${_this.role}, suspended: ${_this.suspended}, unitId: ${_this.unitId}, unitLabel: ${_this.unitLabel}, contractId: ${_this.contractId}, contractName: ${_this.contractName}, contractTimezone: ${_this.contractTimezone}, limits: ${_this.limits}, gates: ${_this.gates}, servicesRestrictedForUnit: ${_this.servicesRestrictedForUnit})';
 }
 
 
@@ -945,7 +945,7 @@ abstract mixin class $MembershipCopyWith<$Res>  {
   factory $MembershipCopyWith(Membership value, $Res Function(Membership) _then) = _$MembershipCopyWithImpl;
 @useResult
 $Res call({
- String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone, MemberLimits? limits, List<ContractGate> gates, bool remoteOpenRestrictedForUnit
+ String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone, MemberLimits? limits, List<ContractGate> gates, Set<OpeningService> servicesRestrictedForUnit
 });
 
 
@@ -962,7 +962,7 @@ class _$MembershipCopyWithImpl<$Res>
 
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,Object? limits = freezed,Object? gates = null,Object? remoteOpenRestrictedForUnit = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,Object? limits = freezed,Object? gates = null,Object? servicesRestrictedForUnit = null,}) {
   return _then(Membership(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -974,8 +974,8 @@ as String,contractName: null == contractName ? _self.contractName : contractName
 as String,contractTimezone: null == contractTimezone ? _self.contractTimezone : contractTimezone // ignore: cast_nullable_to_non_nullable
 as String,limits: freezed == limits ? _self.limits : limits // ignore: cast_nullable_to_non_nullable
 as MemberLimits?,gates: null == gates ? _self.gates : gates // ignore: cast_nullable_to_non_nullable
-as List<ContractGate>,remoteOpenRestrictedForUnit: null == remoteOpenRestrictedForUnit ? _self.remoteOpenRestrictedForUnit : remoteOpenRestrictedForUnit // ignore: cast_nullable_to_non_nullable
-as bool,
+as List<ContractGate>,servicesRestrictedForUnit: null == servicesRestrictedForUnit ? _self.servicesRestrictedForUnit : servicesRestrictedForUnit // ignore: cast_nullable_to_non_nullable
+as Set<OpeningService>,
   ));
 }
 /// Create a copy of Membership
@@ -1072,10 +1072,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits,  List<ContractGate> gates,  bool remoteOpenRestrictedForUnit)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits,  List<ContractGate> gates,  Set<OpeningService> servicesRestrictedForUnit)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Membership() when $default != null:
-return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits,_that.gates,_that.remoteOpenRestrictedForUnit);case _:
+return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits,_that.gates,_that.servicesRestrictedForUnit);case _:
   return orElse();
 
 }
@@ -1093,10 +1093,10 @@ return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits,  List<ContractGate> gates,  bool remoteOpenRestrictedForUnit)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits,  List<ContractGate> gates,  Set<OpeningService> servicesRestrictedForUnit)  $default,) {final _that = this;
 switch (_that) {
 case _Membership():
-return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits,_that.gates,_that.remoteOpenRestrictedForUnit);case _:
+return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits,_that.gates,_that.servicesRestrictedForUnit);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1113,10 +1113,10 @@ return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits,  List<ContractGate> gates,  bool remoteOpenRestrictedForUnit)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  MemberRole role,  bool suspended,  String unitId,  String unitLabel,  String contractId,  String contractName,  String contractTimezone,  MemberLimits? limits,  List<ContractGate> gates,  Set<OpeningService> servicesRestrictedForUnit)?  $default,) {final _that = this;
 switch (_that) {
 case _Membership() when $default != null:
-return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits,_that.gates,_that.remoteOpenRestrictedForUnit);case _:
+return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel,_that.contractId,_that.contractName,_that.contractTimezone,_that.limits,_that.gates,_that.servicesRestrictedForUnit);case _:
   return null;
 
 }
@@ -1128,7 +1128,7 @@ return $default(_that.id,_that.role,_that.suspended,_that.unitId,_that.unitLabel
 
 
 class _Membership implements Membership {
-  const _Membership({required this.id, required this.role, required this.suspended, required this.unitId, required this.unitLabel, required this.contractId, required this.contractName, required this.contractTimezone, this.limits,  List<ContractGate> gates = const <ContractGate>[], this.remoteOpenRestrictedForUnit = false}): _gates = gates;
+  const _Membership({required this.id, required this.role, required this.suspended, required this.unitId, required this.unitLabel, required this.contractId, required this.contractName, required this.contractTimezone, this.limits,  List<ContractGate> gates = const <ContractGate>[],  Set<OpeningService> servicesRestrictedForUnit = const <OpeningService>{}}): _gates = gates,_servicesRestrictedForUnit = servicesRestrictedForUnit;
   
 
 @override final  String id;
@@ -1154,9 +1154,17 @@ class _Membership implements Membership {
   return EqualUnmodifiableListView(_gates);
 }
 
-/// Opening over the internet is restricted for the whole unit or
-/// contract, so for everyone in the unit.
-@override@JsonKey() final  bool remoteOpenRestrictedForUnit;
+/// Ways of opening restricted for the whole unit or contract, so for
+/// everyone in the unit.
+ final  Set<OpeningService> _servicesRestrictedForUnit;
+/// Ways of opening restricted for the whole unit or contract, so for
+/// everyone in the unit.
+@override@JsonKey() Set<OpeningService> get servicesRestrictedForUnit {
+  if (_servicesRestrictedForUnit is EqualUnmodifiableSetView) return _servicesRestrictedForUnit;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_servicesRestrictedForUnit);
+}
+
 
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
@@ -1168,18 +1176,18 @@ _$MembershipCopyWith<_Membership> get copyWith => __$MembershipCopyWithImpl<_Mem
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Membership&&(identical(other.id, id) || other.id == id)&&(identical(other.role, role) || other.role == role)&&(identical(other.suspended, suspended) || other.suspended == suspended)&&(identical(other.unitId, unitId) || other.unitId == unitId)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel)&&(identical(other.contractId, contractId) || other.contractId == contractId)&&(identical(other.contractName, contractName) || other.contractName == contractName)&&(identical(other.contractTimezone, contractTimezone) || other.contractTimezone == contractTimezone)&&(identical(other.limits, limits) || other.limits == limits)&&const DeepCollectionEquality().equals(other.gates, _gates)&&(identical(other.remoteOpenRestrictedForUnit, remoteOpenRestrictedForUnit) || other.remoteOpenRestrictedForUnit == remoteOpenRestrictedForUnit));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Membership&&(identical(other.id, id) || other.id == id)&&(identical(other.role, role) || other.role == role)&&(identical(other.suspended, suspended) || other.suspended == suspended)&&(identical(other.unitId, unitId) || other.unitId == unitId)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel)&&(identical(other.contractId, contractId) || other.contractId == contractId)&&(identical(other.contractName, contractName) || other.contractName == contractName)&&(identical(other.contractTimezone, contractTimezone) || other.contractTimezone == contractTimezone)&&(identical(other.limits, limits) || other.limits == limits)&&const DeepCollectionEquality().equals(other.gates, _gates)&&const DeepCollectionEquality().equals(other.servicesRestrictedForUnit, _servicesRestrictedForUnit));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,role,suspended,unitId,unitLabel,contractId,contractName,contractTimezone,limits,const DeepCollectionEquality().hash(_gates),remoteOpenRestrictedForUnit);
+    return Object.hash(runtimeType,id,role,suspended,unitId,unitLabel,contractId,contractName,contractTimezone,limits,const DeepCollectionEquality().hash(_gates),const DeepCollectionEquality().hash(_servicesRestrictedForUnit));
 }
 
 @override
 String toString() {
-    return 'Membership(id: $id, role: $role, suspended: $suspended, unitId: $unitId, unitLabel: $unitLabel, contractId: $contractId, contractName: $contractName, contractTimezone: $contractTimezone, limits: $limits, gates: $gates, remoteOpenRestrictedForUnit: $remoteOpenRestrictedForUnit)';
+    return 'Membership(id: $id, role: $role, suspended: $suspended, unitId: $unitId, unitLabel: $unitLabel, contractId: $contractId, contractName: $contractName, contractTimezone: $contractTimezone, limits: $limits, gates: $gates, servicesRestrictedForUnit: $servicesRestrictedForUnit)';
 }
 
 
@@ -1190,7 +1198,7 @@ abstract mixin class _$MembershipCopyWith<$Res> implements $MembershipCopyWith<$
   factory _$MembershipCopyWith(_Membership value, $Res Function(_Membership) _then) = __$MembershipCopyWithImpl;
 @override @useResult
 $Res call({
- String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone, MemberLimits? limits, List<ContractGate> gates, bool remoteOpenRestrictedForUnit
+ String id, MemberRole role, bool suspended, String unitId, String unitLabel, String contractId, String contractName, String contractTimezone, MemberLimits? limits, List<ContractGate> gates, Set<OpeningService> servicesRestrictedForUnit
 });
 
 
@@ -1207,7 +1215,7 @@ class __$MembershipCopyWithImpl<$Res>
 
 /// Create a copy of Membership
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,Object? limits = freezed,Object? gates = null,Object? remoteOpenRestrictedForUnit = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? role = null,Object? suspended = null,Object? unitId = null,Object? unitLabel = null,Object? contractId = null,Object? contractName = null,Object? contractTimezone = null,Object? limits = freezed,Object? gates = null,Object? servicesRestrictedForUnit = null,}) {
   return _then(_Membership(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -1219,8 +1227,8 @@ as String,contractName: null == contractName ? _self.contractName : contractName
 as String,contractTimezone: null == contractTimezone ? _self.contractTimezone : contractTimezone // ignore: cast_nullable_to_non_nullable
 as String,limits: freezed == limits ? _self.limits : limits // ignore: cast_nullable_to_non_nullable
 as MemberLimits?,gates: null == gates ? _self._gates : gates // ignore: cast_nullable_to_non_nullable
-as List<ContractGate>,remoteOpenRestrictedForUnit: null == remoteOpenRestrictedForUnit ? _self.remoteOpenRestrictedForUnit : remoteOpenRestrictedForUnit // ignore: cast_nullable_to_non_nullable
-as bool,
+as List<ContractGate>,servicesRestrictedForUnit: null == servicesRestrictedForUnit ? _self._servicesRestrictedForUnit : servicesRestrictedForUnit // ignore: cast_nullable_to_non_nullable
+as Set<OpeningService>,
   ));
 }
 

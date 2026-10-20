@@ -90,15 +90,20 @@ void main() {
     await cubit.close();
   });
 
-  test('pulling to refresh waits for a sync', () async {
-    when(scheduler.refresh).thenAnswer((_) async {});
-    final cubit = ProfileCubit(profiles, scheduler);
+  test(
+    'pulling to refresh waits for a sync, and says whether it updated',
+    () async {
+      final cubit = ProfileCubit(profiles, scheduler);
 
-    await cubit.refresh();
+      when(scheduler.refresh).thenAnswer((_) async => true);
+      expect(await cubit.refresh(), isTrue);
+      when(scheduler.refresh).thenAnswer((_) async => false);
+      expect(await cubit.refresh(), isFalse);
 
-    verify(scheduler.refresh).called(1);
-    await cubit.close();
-  });
+      verify(scheduler.refresh).called(2);
+      await cubit.close();
+    },
+  );
 
   test('switching the contract syncs, to bring its data up to date', () async {
     final cubit = ProfileCubit(profiles, scheduler);

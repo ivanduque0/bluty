@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bluty/core/database/app_database.dart';
 import 'package:bluty/features/settings/data/local_settings_repository.dart';
+import 'package:bluty/features/settings/domain/app_appearance.dart';
 import 'package:bluty/features/settings/domain/app_language.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,4 +50,38 @@ void main() {
       expect(await repository.watchLanguage().first, isNull);
     },
   );
+
+  group('appearance', () {
+    test("without a choice, follows the phone's", () async {
+      expect(await repository.watchAppearance().first, AppAppearance.system);
+    });
+
+    test('keeps the chosen one and tells when it changes', () async {
+      final appearances = StreamIterator<AppAppearance>(
+        repository.watchAppearance(),
+      );
+      await appearances.moveNext();
+
+      await repository.setAppearance(AppAppearance.dark);
+      await appearances.moveNext();
+
+      expect(appearances.current, AppAppearance.dark);
+      expect(await db.deviceSetting('appearance'), 'dark');
+      await appearances.cancel();
+    });
+
+    test('survives signing out', () async {
+      await repository.setAppearance(AppAppearance.light);
+
+      await db.clear();
+
+      expect(await repository.watchAppearance().first, AppAppearance.light);
+    });
+
+    test("one this version doesn't know follows the phone's", () async {
+      await db.setDeviceSetting('appearance', 'sepia');
+
+      expect(await repository.watchAppearance().first, AppAppearance.system);
+    });
+  });
 }

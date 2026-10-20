@@ -65,7 +65,7 @@ void main() {
     'pulling to refresh syncs and reloads, keeping the list while it does',
     setUp: () {
       respond(const Result.ok([_luisa]));
-      when(scheduler.refresh).thenAnswer((_) async {});
+      when(scheduler.refresh).thenAnswer((_) async => true);
     },
     build: () => UnitMembersCubit(units, scheduler),
     act: (cubit) async {

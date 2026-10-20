@@ -16,8 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$MemberRestrictions {
 
 /// Restricted gates, by gate id.
- Map<String, RestrictedBy> get gates;/// Set when opening over the internet is restricted.
- RestrictedBy? get remoteOpen;
+ Map<String, RestrictedBy> get gates;/// Restricted ways of opening (Bluetooth, internet).
+ Map<OpeningService, RestrictedBy> get services;
 /// Create a copy of MemberRestrictions
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,20 +29,20 @@ $MemberRestrictionsCopyWith<MemberRestrictions> get copyWith => _$MemberRestrict
 @override
 bool operator ==(Object other) {
   final _this = this as MemberRestrictions;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberRestrictions&&const DeepCollectionEquality().equals(other.gates, _this.gates)&&(identical(other.remoteOpen, _this.remoteOpen) || other.remoteOpen == _this.remoteOpen));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberRestrictions&&const DeepCollectionEquality().equals(other.gates, _this.gates)&&const DeepCollectionEquality().equals(other.services, _this.services));
 }
 
 
 @override
 int get hashCode {
   final _this = this as MemberRestrictions;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.gates),_this.remoteOpen);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.gates),const DeepCollectionEquality().hash(_this.services));
 }
 
 @override
 String toString() {
   final _this = this as MemberRestrictions;
-  return 'MemberRestrictions(gates: ${_this.gates}, remoteOpen: ${_this.remoteOpen})';
+  return 'MemberRestrictions(gates: ${_this.gates}, services: ${_this.services})';
 }
 
 
@@ -53,7 +53,7 @@ abstract mixin class $MemberRestrictionsCopyWith<$Res>  {
   factory $MemberRestrictionsCopyWith(MemberRestrictions value, $Res Function(MemberRestrictions) _then) = _$MemberRestrictionsCopyWithImpl;
 @useResult
 $Res call({
- Map<String, RestrictedBy> gates, RestrictedBy? remoteOpen
+ Map<String, RestrictedBy> gates, Map<OpeningService, RestrictedBy> services
 });
 
 
@@ -70,11 +70,11 @@ class _$MemberRestrictionsCopyWithImpl<$Res>
 
 /// Create a copy of MemberRestrictions
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? gates = null,Object? remoteOpen = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? gates = null,Object? services = null,}) {
   return _then(MemberRestrictions(
 gates: null == gates ? _self.gates : gates // ignore: cast_nullable_to_non_nullable
-as Map<String, RestrictedBy>,remoteOpen: freezed == remoteOpen ? _self.remoteOpen : remoteOpen // ignore: cast_nullable_to_non_nullable
-as RestrictedBy?,
+as Map<String, RestrictedBy>,services: null == services ? _self.services : services // ignore: cast_nullable_to_non_nullable
+as Map<OpeningService, RestrictedBy>,
   ));
 }
 
@@ -159,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Map<String, RestrictedBy> gates,  RestrictedBy? remoteOpen)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Map<String, RestrictedBy> gates,  Map<OpeningService, RestrictedBy> services)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MemberRestrictions() when $default != null:
-return $default(_that.gates,_that.remoteOpen);case _:
+return $default(_that.gates,_that.services);case _:
   return orElse();
 
 }
@@ -180,10 +180,10 @@ return $default(_that.gates,_that.remoteOpen);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Map<String, RestrictedBy> gates,  RestrictedBy? remoteOpen)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Map<String, RestrictedBy> gates,  Map<OpeningService, RestrictedBy> services)  $default,) {final _that = this;
 switch (_that) {
 case _MemberRestrictions():
-return $default(_that.gates,_that.remoteOpen);case _:
+return $default(_that.gates,_that.services);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +200,10 @@ return $default(_that.gates,_that.remoteOpen);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Map<String, RestrictedBy> gates,  RestrictedBy? remoteOpen)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Map<String, RestrictedBy> gates,  Map<OpeningService, RestrictedBy> services)?  $default,) {final _that = this;
 switch (_that) {
 case _MemberRestrictions() when $default != null:
-return $default(_that.gates,_that.remoteOpen);case _:
+return $default(_that.gates,_that.services);case _:
   return null;
 
 }
@@ -215,7 +215,7 @@ return $default(_that.gates,_that.remoteOpen);case _:
 
 
 class _MemberRestrictions implements MemberRestrictions {
-  const _MemberRestrictions({ Map<String, RestrictedBy> gates = const <String, RestrictedBy>{}, this.remoteOpen}): _gates = gates;
+  const _MemberRestrictions({ Map<String, RestrictedBy> gates = const <String, RestrictedBy>{},  Map<OpeningService, RestrictedBy> services = const <OpeningService, RestrictedBy>{}}): _gates = gates,_services = services;
   
 
 /// Restricted gates, by gate id.
@@ -227,8 +227,15 @@ class _MemberRestrictions implements MemberRestrictions {
   return EqualUnmodifiableMapView(_gates);
 }
 
-/// Set when opening over the internet is restricted.
-@override final  RestrictedBy? remoteOpen;
+/// Restricted ways of opening (Bluetooth, internet).
+ final  Map<OpeningService, RestrictedBy> _services;
+/// Restricted ways of opening (Bluetooth, internet).
+@override@JsonKey() Map<OpeningService, RestrictedBy> get services {
+  if (_services is EqualUnmodifiableMapView) return _services;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_services);
+}
+
 
 /// Create a copy of MemberRestrictions
 /// with the given fields replaced by the non-null parameter values.
@@ -240,18 +247,18 @@ _$MemberRestrictionsCopyWith<_MemberRestrictions> get copyWith => __$MemberRestr
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MemberRestrictions&&const DeepCollectionEquality().equals(other.gates, _gates)&&(identical(other.remoteOpen, remoteOpen) || other.remoteOpen == remoteOpen));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MemberRestrictions&&const DeepCollectionEquality().equals(other.gates, _gates)&&const DeepCollectionEquality().equals(other.services, _services));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_gates),remoteOpen);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_gates),const DeepCollectionEquality().hash(_services));
 }
 
 @override
 String toString() {
-    return 'MemberRestrictions(gates: $gates, remoteOpen: $remoteOpen)';
+    return 'MemberRestrictions(gates: $gates, services: $services)';
 }
 
 
@@ -262,7 +269,7 @@ abstract mixin class _$MemberRestrictionsCopyWith<$Res> implements $MemberRestri
   factory _$MemberRestrictionsCopyWith(_MemberRestrictions value, $Res Function(_MemberRestrictions) _then) = __$MemberRestrictionsCopyWithImpl;
 @override @useResult
 $Res call({
- Map<String, RestrictedBy> gates, RestrictedBy? remoteOpen
+ Map<String, RestrictedBy> gates, Map<OpeningService, RestrictedBy> services
 });
 
 
@@ -279,11 +286,11 @@ class __$MemberRestrictionsCopyWithImpl<$Res>
 
 /// Create a copy of MemberRestrictions
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? gates = null,Object? remoteOpen = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? gates = null,Object? services = null,}) {
   return _then(_MemberRestrictions(
 gates: null == gates ? _self._gates : gates // ignore: cast_nullable_to_non_nullable
-as Map<String, RestrictedBy>,remoteOpen: freezed == remoteOpen ? _self.remoteOpen : remoteOpen // ignore: cast_nullable_to_non_nullable
-as RestrictedBy?,
+as Map<String, RestrictedBy>,services: null == services ? _self._services : services // ignore: cast_nullable_to_non_nullable
+as Map<OpeningService, RestrictedBy>,
   ));
 }
 

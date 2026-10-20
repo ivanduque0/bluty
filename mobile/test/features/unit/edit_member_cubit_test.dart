@@ -428,23 +428,66 @@ void main() {
     blocTest<EditMemberCubit, EditMemberState>(
       'allowing internet opening again',
       setUp: () => when(
-        () => units.setRemoteOpenAllowed(
+        () => units.setServiceAllowed(
           contractId: 'c1',
           unitId: 'un1',
           membershipId: 'm3',
+          service: OpeningService.internet,
           allowed: true,
         ),
       ).thenAnswer((_) async => const Result.ok(null)),
       build: build,
       seed: () => loaded().copyWith(
-        restrictions: _restrictions.copyWith(remoteOpen: RestrictedBy.primary),
+        restrictions: _restrictions.copyWith(
+          services: {OpeningService.internet: RestrictedBy.primary},
+        ),
       ),
       act: (cubit) async {
         cubit.start(contractId: 'c1', unitId: 'un1');
-        await cubit.setRemoteOpenAllowed(allowed: true);
+        await cubit.setServiceAllowed(OpeningService.internet, allowed: true);
       },
       skip: 3,
       expect: () => [loaded()],
+    );
+
+    blocTest<EditMemberCubit, EditMemberState>(
+      'restricting Bluetooth opening leaves internet as it is',
+      setUp: () => when(
+        () => units.setServiceAllowed(
+          contractId: 'c1',
+          unitId: 'un1',
+          membershipId: 'm3',
+          service: OpeningService.bluetooth,
+          allowed: false,
+        ),
+      ).thenAnswer((_) async => const Result.ok(null)),
+      build: build,
+      seed: loaded,
+      act: (cubit) async {
+        cubit.start(contractId: 'c1', unitId: 'un1');
+        await cubit.setServiceAllowed(OpeningService.bluetooth, allowed: false);
+      },
+      skip: 3,
+      expect: () => [
+        loaded().copyWith(
+          restrictions: _restrictions.copyWith(
+            services: {OpeningService.bluetooth: RestrictedBy.primary},
+          ),
+        ),
+      ],
+    );
+
+    blocTest<EditMemberCubit, EditMemberState>(
+      "the administration's restriction on a way of opening can't be lifted",
+      build: build,
+      seed: () => loaded().copyWith(
+        restrictions: _restrictions.copyWith(
+          services: {OpeningService.bluetooth: RestrictedBy.administration},
+        ),
+      ),
+      act: (cubit) =>
+          cubit.setServiceAllowed(OpeningService.bluetooth, allowed: true),
+      expect: () => <EditMemberState>[],
     );
   });
 }

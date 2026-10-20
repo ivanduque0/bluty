@@ -83,11 +83,12 @@ abstract interface class UnitRepository {
     String? cursor,
   });
 
-  /// Opening over the internet.
-  Future<Result<void, EditMemberFailure>> setRemoteOpenAllowed({
+  /// Opening over Bluetooth or over the internet, each on its own.
+  Future<Result<void, EditMemberFailure>> setServiceAllowed({
     required String contractId,
     required String unitId,
     required String membershipId,
+    required OpeningService service,
     required bool allowed,
   });
 }

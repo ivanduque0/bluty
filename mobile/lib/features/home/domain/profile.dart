@@ -108,11 +108,14 @@ abstract class Membership with _$Membership {
     /// or not.
     @Default(<ContractGate>[]) List<ContractGate> gates,
 
-    /// Opening over the internet is restricted for the whole unit or
-    /// contract, so for everyone in the unit.
-    @Default(false) bool remoteOpenRestrictedForUnit,
+    /// Ways of opening restricted for the whole unit or contract, so for
+    /// everyone in the unit.
+    @Default(<OpeningService>{}) Set<OpeningService> servicesRestrictedForUnit,
   }) = _Membership;
 }
+
+/// A way of opening a gate, each one allowed or restricted on its own.
+enum OpeningService { bluetooth, internet }
 
 /// A gate of a contract.
 @freezed

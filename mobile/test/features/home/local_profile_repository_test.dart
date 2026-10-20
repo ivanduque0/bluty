@@ -166,14 +166,19 @@ void main() {
             ),
           );
     }
-    for (final (membership, level) in [('m1', 'membership'), ('m2', 'unit')]) {
+    for (final (membership, service, level) in [
+      ('m1', 'remote_open', 'membership'),
+      ('m1', 'ble_open', null),
+      ('m2', 'remote_open', 'unit'),
+      ('m2', 'ble_open', 'contract'),
+    ]) {
       await db
           .into(db.serviceAccesses)
           .insert(
             ServiceAccessesCompanion.insert(
               membershipId: membership,
-              service: 'remote_open',
-              allowed: false,
+              service: service,
+              allowed: level == null,
               restrictedAt: Value(level),
             ),
           );
@@ -185,8 +190,11 @@ void main() {
       [for (final g in profile.memberships.last.gates) g.restrictedForUnit],
       [true, true, false, true, false],
     );
-    expect(profile.memberships.first.remoteOpenRestrictedForUnit, isFalse);
-    expect(profile.memberships.last.remoteOpenRestrictedForUnit, isTrue);
+    expect(profile.memberships.first.servicesRestrictedForUnit, isEmpty);
+    expect(profile.memberships.last.servicesRestrictedForUnit, {
+      OpeningService.internet,
+      OpeningService.bluetooth,
+    });
   });
 
   test('without a known bound phone there is no device', () async {

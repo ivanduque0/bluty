@@ -37,8 +37,8 @@ class MyUnitPage extends StatelessWidget {
           return cubit;
         },
       ),
-      // Created (and loaded) when "Accesos" is first shown; kept while the
-      // page is open, so switching tabs doesn't reload it.
+      // Created (and loaded) when "Registro de accesos" is first shown;
+      // kept while the page is open, so switching tabs doesn't reload it.
       BlocProvider(
         create: (_) {
           final cubit = getIt<UnitAccessesCubit>();
@@ -106,7 +106,7 @@ class _MyUnitView extends StatelessWidget {
                 TabBar(
                   tabs: [
                     Tab(text: l10n.unitUsers),
-                    Tab(text: l10n.unitAccesses),
+                    Tab(text: l10n.accessLog),
                   ],
                 ),
                 const SizedBox(height: 12),

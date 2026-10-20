@@ -62,12 +62,17 @@ class LocalProfileRepository implements ProfileRepository {
         ),
       );
     }
-    final remoteOpenForUnit = {
-      for (final row in await (_db.select(
-        _db.serviceAccesses,
-      )..where((s) => s.service.equals('remote_open'))).get())
-        if (_forUnit(row.restrictedAt)) row.membershipId,
-    };
+    final servicesForUnit = <String, Set<OpeningService>>{};
+    for (final row in await _db.select(_db.serviceAccesses).get()) {
+      final service = switch (row.service) {
+        'ble_open' => OpeningService.bluetooth,
+        'remote_open' => OpeningService.internet,
+        _ => null,
+      };
+      if (service != null && _forUnit(row.restrictedAt)) {
+        (servicesForUnit[row.membershipId] ??= {}).add(service);
+      }
+    }
     return Profile(
       user: ProfileUser(
         id: user.id,
@@ -78,7 +83,7 @@ class LocalProfileRepository implements ProfileRepository {
         for (final row in memberships)
           row.toDomain(
             gates: gates[row.id] ?? const [],
-            remoteOpenRestrictedForUnit: remoteOpenForUnit.contains(row.id),
+            servicesRestrictedForUnit: servicesForUnit[row.id] ?? const {},
           ),
       ],
       validity: SyncValidity(
@@ -98,7 +103,7 @@ class LocalProfileRepository implements ProfileRepository {
 extension on stored.Membership {
   Membership toDomain({
     required List<ContractGate> gates,
-    required bool remoteOpenRestrictedForUnit,
+    required Set<OpeningService> servicesRestrictedForUnit,
   }) => Membership(
     id: id,
     // Stored as the API's text (the sync writes the enum's `json`), so it is
@@ -128,7 +133,7 @@ extension on stored.Membership {
       _ => null,
     },
     gates: gates,
-    remoteOpenRestrictedForUnit: remoteOpenRestrictedForUnit,
+    servicesRestrictedForUnit: servicesRestrictedForUnit,
   );
 }
 

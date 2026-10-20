@@ -199,9 +199,6 @@ class ApiUnitRepository implements UnitRepository {
           unitId: unitId,
           membershipId: membershipId,
         );
-    final remoteOpen = restrictions.services
-        .where((s) => s.service == ServiceRestrictionDtoService.remoteOpen)
-        .firstOrNull;
     return MemberRestrictions(
       gates: {
         for (final gate in restrictions.gates)
@@ -210,12 +207,18 @@ class ApiUnitRepository implements UnitRepository {
               ? RestrictedBy.administration
               : RestrictedBy.primary,
       },
-      remoteOpen: remoteOpen == null
-          ? null
-          : remoteOpen.createdByType ==
-                ServiceRestrictionDtoCreatedByType.cmsUser
-          ? RestrictedBy.administration
-          : RestrictedBy.primary,
+      services: {
+        // A service this version doesn't know is left out.
+        for (final restriction in restrictions.services)
+          ?switch (restriction.service) {
+            ServiceRestrictionDtoService.bleOpen => OpeningService.bluetooth,
+            ServiceRestrictionDtoService.remoteOpen => OpeningService.internet,
+            ServiceRestrictionDtoService.$unknown => null,
+          }: restriction.createdByType ==
+                  ServiceRestrictionDtoCreatedByType.cmsUser
+              ? RestrictedBy.administration
+              : RestrictedBy.primary,
+      },
     );
   });
 
@@ -248,20 +251,25 @@ class ApiUnitRepository implements UnitRepository {
   }
 
   @override
-  Future<Result<void, EditMemberFailure>> setRemoteOpenAllowed({
+  Future<Result<void, EditMemberFailure>> setServiceAllowed({
     required String contractId,
     required String unitId,
     required String membershipId,
+    required OpeningService service,
     required bool allowed,
   }) {
     final restrictions = _api.appMemberRestrictions;
+    final api = switch (service) {
+      OpeningService.bluetooth => Service.bleOpen,
+      OpeningService.internet => Service.remoteOpen,
+    };
     return allowed
         ? _lift(
             () => restrictions.appMemberRestrictionsLiftService(
               contractId: contractId,
               unitId: unitId,
               membershipId: membershipId,
-              service: Service.remoteOpen,
+              service: api,
             ),
           )
         : _edit(
@@ -269,7 +277,7 @@ class ApiUnitRepository implements UnitRepository {
               contractId: contractId,
               unitId: unitId,
               membershipId: membershipId,
-              service: Service.remoteOpen,
+              service: api,
             ),
           );
   }

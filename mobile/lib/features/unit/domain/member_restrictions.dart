@@ -1,3 +1,4 @@
+import 'package:bluty/features/home/domain/profile.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'member_restrictions.freezed.dart';
@@ -12,7 +13,8 @@ abstract class MemberRestrictions with _$MemberRestrictions {
     /// Restricted gates, by gate id.
     @Default(<String, RestrictedBy>{}) Map<String, RestrictedBy> gates,
 
-    /// Set when opening over the internet is restricted.
-    RestrictedBy? remoteOpen,
+    /// Restricted ways of opening (Bluetooth, internet).
+    @Default(<OpeningService, RestrictedBy>{})
+    Map<OpeningService, RestrictedBy> services,
   }) = _MemberRestrictions;
 }

@@ -36,7 +36,8 @@
   "myUnit": "My unit",
   "myUnitSubtitle": "Users and access log",
   "unitUsers": "Users",
-  "unitAccesses": "Accesses",
+  "accessLog": "Access log",
+  "memberAccesses": "Accesses",
   "filterAll": "All · {count}",
   "@filterAll": {
     "placeholders": {
@@ -108,6 +109,10 @@
   "biometricsUnavailable": "Your phone has no fingerprint or Face ID set up",
   "biometricsReason": "Confirm it's you to change this setting",
   "language": "Language",
+  "appearance": "Appearance",
+  "appearanceSystem": "System",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark",
   "boundPhone": "Bound phone",
   "boundPhoneSince": "{name} · since {date}",
   "@boundPhoneSince": {
@@ -129,7 +134,22 @@
       "days": {"type": "int"}
     }
   },
-  "dataExpired": "Your data expired · connect to the internet to update it",
+  "dataExpiring": "{days, plural, =0{Your data expires in less than a day} =1{Your data expires in 1 day} other{Your data expires in {days} days}}",
+  "@dataExpiring": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "dataExpiringBody": "Update it with internet to keep opening over Bluetooth.",
+  "dataExpiredTitle": "Your data expired",
+  "dataExpiredBody": "{days, plural, =1{You haven't connected for 1 day. Connect to the internet to open over Bluetooth again.} other{You haven't connected for {days} days. Connect to the internet to open over Bluetooth again.}}",
+  "@dataExpiredBody": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "updateNow": "Update now",
+  "updateFailed": "Couldn't update. Check your connection.",
   "noUnits": "You don't belong to any unit.",
   "suspended": "Suspended",
   "rolePrimary": "Primary",
@@ -247,6 +267,9 @@
   "suspendedByAdministration": "Suspended by the administration",
   "restrictedByAdministration": "Restricted by the administration",
   "remoteOpen": "Opening over the internet",
+  "bleOpen": "Opening over Bluetooth",
+  "gatesSection": "Gates",
+  "openingSection": "Ways of opening",
   "accessesError": "Couldn't load their accesses.",
   "noGates": "The building has no gates yet.",
   "editSetByAdministration": "The administration set this; only it can change it.",

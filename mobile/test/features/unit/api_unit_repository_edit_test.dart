@@ -385,6 +385,13 @@ void main() {
               createdById: 'u1',
               createdAt: DateTime.utc(2026, 10),
             ),
+            ServiceRestrictionDto(
+              service: ServiceRestrictionDtoService.bleOpen,
+              createdByType: ServiceRestrictionDtoCreatedByType.cmsUser,
+              id: 'r4',
+              createdById: 'admin',
+              createdAt: DateTime.utc(2026, 10),
+            ),
           ],
         ),
       );
@@ -401,7 +408,10 @@ void main() {
               'gym': RestrictedBy.administration,
               'garage': RestrictedBy.primary,
             },
-            remoteOpen: RestrictedBy.primary,
+            services: {
+              OpeningService.internet: RestrictedBy.primary,
+              OpeningService.bluetooth: RestrictedBy.administration,
+            },
           ),
         ),
       );
@@ -458,10 +468,11 @@ void main() {
       ).thenThrow(_status(404, errorCode: 'RESTRICTION_NOT_FOUND'));
 
       expect(
-        await repository.setRemoteOpenAllowed(
+        await repository.setServiceAllowed(
           contractId: 'c1',
           unitId: 'un1',
           membershipId: 'm3',
+          service: OpeningService.internet,
           allowed: true,
         ),
         const Result<void, EditMemberFailure>.ok(null),
@@ -516,25 +527,57 @@ void main() {
       );
     });
 
-    test('restricts internet opening', () async {
-      when(
-        () => restrictions.appMemberRestrictionsRestrictServiceFor(
-          contractId: 'c1',
-          unitId: 'un1',
-          membershipId: 'm3',
-          service: Service.remoteOpen,
-        ),
-      ).thenAnswer((_) async {});
+    test('restricts and lifts each way of opening on its own', () async {
+      for (final (service, api) in [
+        (OpeningService.internet, Service.remoteOpen),
+        (OpeningService.bluetooth, Service.bleOpen),
+      ]) {
+        when(
+          () => restrictions.appMemberRestrictionsRestrictServiceFor(
+            contractId: 'c1',
+            unitId: 'un1',
+            membershipId: 'm3',
+            service: api,
+          ),
+        ).thenAnswer((_) async {});
+        when(
+          () => restrictions.appMemberRestrictionsLiftService(
+            contractId: 'c1',
+            unitId: 'un1',
+            membershipId: 'm3',
+            service: api,
+          ),
+        ).thenAnswer((_) async {});
 
-      expect(
-        await repository.setRemoteOpenAllowed(
-          contractId: 'c1',
-          unitId: 'un1',
-          membershipId: 'm3',
-          allowed: false,
-        ),
-        const Result<void, EditMemberFailure>.ok(null),
-      );
+        for (final allowed in [false, true]) {
+          expect(
+            await repository.setServiceAllowed(
+              contractId: 'c1',
+              unitId: 'un1',
+              membershipId: 'm3',
+              service: service,
+              allowed: allowed,
+            ),
+            const Result<void, EditMemberFailure>.ok(null),
+          );
+        }
+        verify(
+          () => restrictions.appMemberRestrictionsRestrictServiceFor(
+            contractId: 'c1',
+            unitId: 'un1',
+            membershipId: 'm3',
+            service: api,
+          ),
+        ).called(1);
+        verify(
+          () => restrictions.appMemberRestrictionsLiftService(
+            contractId: 'c1',
+            unitId: 'un1',
+            membershipId: 'm3',
+            service: api,
+          ),
+        ).called(1);
+      }
     });
   });
 }

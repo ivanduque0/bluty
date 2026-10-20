@@ -7,6 +7,8 @@ import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/settings/domain/app_appearance.dart';
+import 'package:bluty/features/settings/presentation/appearance_cubit.dart';
 import 'package:bluty/features/settings/presentation/biometric_cubit.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/features/unit/presentation/my_unit_page.dart';
@@ -27,12 +29,16 @@ class _MockSessionCubit extends MockCubit<SessionState> implements SessionCubit;
 class _MockBiometricCubit extends MockCubit<BiometricState>
     implements BiometricCubit;
 
+class _MockAppearanceCubit extends MockCubit<AppAppearance>
+    implements AppearanceCubit;
+
 class _MockMembersCubit extends MockCubit<UnitMembersState>
     implements UnitMembersCubit;
 
 void main() {
   late _MockProfileCubit cubit;
   late _MockSessionCubit session;
+  late _MockAppearanceCubit appearance;
 
   /// Synced an hour ago, valid 7 days: 6 whole days left.
   final fresh = profile.copyWith(
@@ -52,6 +58,8 @@ void main() {
   setUp(() {
     cubit = _MockProfileCubit();
     session = _MockSessionCubit();
+    appearance = _MockAppearanceCubit();
+    when(() => appearance.state).thenReturn(AppAppearance.system);
     when(() => cubit.watch()).thenReturn(null);
     when(() => session.logout()).thenAnswer((_) async {});
     when(() => session.state).thenReturn(const SessionState.authenticated());
@@ -74,9 +82,13 @@ void main() {
   tearDown(getIt.reset);
 
   Future<AppLocalizations> pumpHome(WidgetTester tester) async {
+    // App-wide in the app (see BlutyApp).
     await tester.pumpWidget(
-      BlocProvider<SessionCubit>.value(
-        value: session,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<SessionCubit>.value(value: session),
+          BlocProvider<AppearanceCubit>.value(value: appearance),
+        ],
         child: MaterialApp.router(
           locale: const Locale('es'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -180,7 +192,49 @@ void main() {
     );
     final l10n = await pumpHome(tester);
 
-    expect(find.text(l10n.dataExpired), findsOneWidget);
+    expect(find.text(l10n.dataExpiredTitle), findsOneWidget);
+    expect(find.text(l10n.updateNow), findsOneWidget);
+  });
+
+  testWidgets('the warning to update comes first, above the contract', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(
+          validity: SyncValidity(
+            syncedAt: DateTime.now().subtract(const Duration(days: 5)),
+            validityDays: 7,
+          ),
+        ),
+      ),
+    );
+    final l10n = await pumpHome(tester);
+
+    expect(
+      tester.getTopLeft(find.text(l10n.dataExpiring(1))).dy,
+      lessThan(tester.getTopLeft(find.text('Torres del Parque')).dy),
+    );
+  });
+
+  testWidgets('"Actualizar ahora" syncs right away', (tester) async {
+    when(cubit.refresh).thenAnswer((_) async => true);
+    when(() => cubit.state).thenReturn(
+      ProfileState.loaded(
+        fresh.copyWith(
+          validity: SyncValidity(
+            syncedAt: DateTime.now().subtract(const Duration(days: 5)),
+            validityDays: 7,
+          ),
+        ),
+      ),
+    );
+    final l10n = await pumpHome(tester);
+
+    await tester.tap(find.text(l10n.updateNow));
+    await tester.pump();
+
+    verify(cubit.refresh).called(1);
   });
 
   testWidgets('turns to expired when the time comes, while Inicio stays open', (
@@ -199,7 +253,7 @@ void main() {
       ),
     );
     final l10n = await pumpHome(tester);
-    expect(find.text(l10n.dataValid(0)), findsOneWidget);
+    expect(find.text(l10n.dataExpiring(0)), findsOneWidget);
 
     // Real time passes; then the line's timer fires.
     await tester.runAsync(
@@ -207,7 +261,7 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.text(l10n.dataExpired), findsOneWidget);
+    expect(find.text(l10n.dataExpiredTitle), findsOneWidget);
   });
 
   testWidgets('says when there are no units', (tester) async {
@@ -219,7 +273,7 @@ void main() {
   });
 
   testWidgets('pulling down refreshes (a sync)', (tester) async {
-    when(cubit.refresh).thenAnswer((_) async {});
+    when(cubit.refresh).thenAnswer((_) async => true);
     when(() => cubit.state).thenReturn(ProfileState.loaded(fresh));
     await pumpHome(tester);
 

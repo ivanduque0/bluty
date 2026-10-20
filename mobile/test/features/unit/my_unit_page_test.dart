@@ -128,13 +128,17 @@ void main() {
     verify(() => members.load(contractId: 'c1', unitId: 'un1')).called(1);
   });
 
-  testWidgets('says which unit and offers its two tabs', (tester) async {
+  testWidgets('says which unit and offers its two tabs: "Registro de accesos", '
+      'not "Accesos" (that is what a user may open, when editing them)', (
+    tester,
+  ) async {
     final l10n = await pumpUnit(tester);
 
     expect(find.text(l10n.myUnit), findsOneWidget);
     expect(find.text('Apto 301 · Torres del Parque'), findsOneWidget);
-    expect(find.text(l10n.unitUsers), findsOneWidget);
-    expect(find.text(l10n.unitAccesses), findsOneWidget);
+    expect(find.text('Usuarios'), findsOneWidget);
+    expect(find.text('Registro de accesos'), findsOneWidget);
+    expect(find.text('Accesos'), findsNothing);
   });
 
   testWidgets('lists the users: oneself marked, then phone, schedule or '

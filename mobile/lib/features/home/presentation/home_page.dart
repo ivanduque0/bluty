@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
@@ -8,7 +6,7 @@ import 'package:bluty/core/widgets/status_chip.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/home/presentation/member_role_label.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
-import 'package:bluty/features/sync/domain/sync_validity.dart';
+import 'package:bluty/features/sync/presentation/validity_notice.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -69,6 +67,11 @@ class _HomeView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // First of all, as on Abrir: the person must see it.
+                      ValidityNotice.warning(
+                        validity: profile.validity,
+                        onUpdate: context.read<ProfileCubit>().refresh,
+                      ),
                       if (profile.activeMembership case final active?)
                         _ActiveContractCard(
                           membership: active,
@@ -105,7 +108,7 @@ class _HomeView extends StatelessWidget {
                         onTap: () => const ProfileRoute().push<void>(context),
                       ),
                       const SizedBox(height: 14),
-                      _ValidityLine(validity: profile.validity),
+                      ValidityNotice.line(validity: profile.validity),
                     ],
                   ),
                 ),
@@ -286,102 +289,6 @@ class _ActiveContractCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// "Up to date · valid N more days offline", or that the data expired. Kept
-/// current while Inicio stays open: redrawn when the day count changes and when
-/// the app comes back (timers may not run in the background).
-class _ValidityLine extends StatefulWidget {
-  const _ValidityLine({required this.validity});
-
-  final SyncValidity validity;
-
-  @override
-  State<_ValidityLine> createState() => _ValidityLineState();
-}
-
-class _ValidityLineState extends State<_ValidityLine> {
-  late final AppLifecycleListener _lifecycle;
-  Timer? _nextChange;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _refresh);
-    _schedule();
-  }
-
-  @override
-  void didUpdateWidget(_ValidityLine oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.validity != widget.validity) _schedule();
-  }
-
-  @override
-  void dispose() {
-    _nextChange?.cancel();
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  void _refresh() {
-    if (!mounted) return;
-    setState(() {});
-    _schedule();
-  }
-
-  /// The count drops when a whole day is used up, and the data expires at
-  /// `validUntil`; a second later, to be past it.
-  void _schedule() {
-    _nextChange?.cancel();
-    final now = DateTime.now();
-    final validity = widget.validity;
-    if (!validity.isValidAt(now)) return;
-    final change = validity.validUntil.subtract(
-      Duration(days: validity.daysLeftAt(now)),
-    );
-    _nextChange = Timer(
-      change.difference(now) + const Duration(seconds: 1),
-      _refresh,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final c = BlutyColors.of(context);
-    final text = Theme.of(context).textTheme;
-    final now = DateTime.now();
-    final validity = widget.validity;
-    final valid = validity.isValidAt(now);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: valid ? c.primary : c.danger,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              valid
-                  ? l10n.dataValid(validity.daysLeftAt(now))
-                  : l10n.dataExpired,
-              style: text.bodySmall?.copyWith(
-                color: valid ? null : c.dangerText,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

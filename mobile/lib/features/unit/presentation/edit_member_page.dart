@@ -122,7 +122,7 @@ class _EditMemberView extends StatelessWidget {
                         tabs: [
                           Tab(text: l10n.roleLabel),
                           Tab(text: l10n.scheduleLabel),
-                          Tab(text: l10n.unitAccesses),
+                          Tab(text: l10n.memberAccesses),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -328,8 +328,10 @@ class _AccessesTab extends StatelessWidget {
       case RestrictionsStatus.loaded:
         final restrictions = state.restrictions;
         final gates = unit?.gates ?? const <ContractGate>[];
+        final forUnit = unit?.servicesRestrictedForUnit ?? const {};
         return ListView(
           children: [
+            _SectionTitle(l10n.gatesSection),
             if (gates.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -345,20 +347,46 @@ class _AccessesTab extends StatelessWidget {
                 onChanged: (allowed) =>
                     unawaited(cubit.setGateAllowed(gate.id, allowed: allowed)),
               ),
-            const Divider(),
-            _AccessSwitch(
-              title: l10n.remoteOpen,
-              restrictedBy: (unit?.remoteOpenRestrictedForUnit ?? false)
-                  ? RestrictedBy.administration
-                  : restrictions.remoteOpen,
-              busy: state.busy,
-              onChanged: (allowed) =>
-                  unawaited(cubit.setRemoteOpenAllowed(allowed: allowed)),
-            ),
+            const SizedBox(height: 16),
+            _SectionTitle(l10n.openingSection),
+            for (final (service, title) in [
+              (OpeningService.bluetooth, l10n.bleOpen),
+              (OpeningService.internet, l10n.remoteOpen),
+            ])
+              _AccessSwitch(
+                title: title,
+                restrictedBy: forUnit.contains(service)
+                    ? RestrictedBy.administration
+                    : restrictions.services[service],
+                busy: state.busy,
+                onChanged: (allowed) => unawaited(
+                  cubit.setServiceAllowed(service, allowed: allowed),
+                ),
+              ),
           ],
         );
     }
   }
+}
+
+/// "PUERTAS", "FORMAS DE ABRIR".
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: BlutyColors.of(context).inkMuted,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.6,
+      ),
+    ),
+  );
 }
 
 class _AccessSwitch extends StatelessWidget {
