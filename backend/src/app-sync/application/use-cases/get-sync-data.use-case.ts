@@ -26,6 +26,7 @@ export interface SyncedMembership extends SyncMembership {
 export interface SyncedController {
   id: string;
   contractId: string;
+  name: string;
   bleName: string;
   /** In plain text, for the BLE challenge–response (ADR-0004). */
   secret: string;

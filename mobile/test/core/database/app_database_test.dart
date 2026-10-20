@@ -26,6 +26,21 @@ const _membershipsBeforeSchema5 =
     'contract_name TEXT NOT NULL, contract_timezone TEXT NOT NULL, '
     'position INTEGER NOT NULL)';
 
+/// `memberships` as schema 5 has it (with the contract's limits).
+const _membershipsSchema5 =
+    'CREATE TABLE memberships (id TEXT NOT NULL PRIMARY KEY, '
+    'role TEXT NOT NULL, suspended INTEGER NOT NULL, '
+    'schedule_mode TEXT NOT NULL, unit_id TEXT NOT NULL, '
+    'unit_label TEXT NOT NULL, contract_id TEXT NOT NULL, '
+    'contract_name TEXT NOT NULL, contract_timezone TEXT NOT NULL, '
+    'position INTEGER NOT NULL, max_primary_per_unit INTEGER, '
+    'max_secondary_per_unit INTEGER, max_employee_per_unit INTEGER)';
+
+/// `controllers` as schemas 1 to 5 had it (before their name).
+const _controllersBeforeSchema6 =
+    'CREATE TABLE controllers (id TEXT NOT NULL PRIMARY KEY, '
+    'contract_id TEXT NOT NULL, ble_name TEXT NOT NULL)';
+
 void main() {
   late AppDatabase db;
 
@@ -181,6 +196,7 @@ void main() {
       NativeDatabase.memory(
         setup: (raw) => raw
           ..execute(_membershipsBeforeSchema5)
+          ..execute(_controllersBeforeSchema6)
           ..execute(
             'CREATE TABLE users (id TEXT NOT NULL PRIMARY KEY, '
             'full_name TEXT NOT NULL, phone TEXT NOT NULL)',
@@ -215,6 +231,7 @@ void main() {
       NativeDatabase.memory(
         setup: (raw) => raw
           ..execute(_membershipsBeforeSchema5)
+          ..execute(_controllersBeforeSchema6)
           ..execute(
             "INSERT INTO memberships VALUES ('m1', 'primary', 0, 'always', "
             "'un1', 'Apto 301', 'c1', 'Torres del Parque', "
@@ -237,12 +254,33 @@ void main() {
     );
   });
 
+  test("upgrading from schema 5 adds the controllers' names, unknown until "
+      'the next sync', () async {
+    await db.close();
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(_membershipsSchema5)
+          ..execute(_controllersBeforeSchema6)
+          ..execute(
+            "INSERT INTO controllers VALUES ('ctl1', 'c1', 'BLUTY-AAA')",
+          )
+          ..userVersion = 5,
+      ),
+    );
+
+    final controller = await db.select(db.controllers).getSingle();
+
+    expect((controller.bleName, controller.name), ('BLUTY-AAA', null));
+  });
+
   test('upgrading from schema 3 adds the phone settings', () async {
     await db.close();
     db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) => raw
           ..execute(_membershipsBeforeSchema5)
+          ..execute(_controllersBeforeSchema6)
           ..userVersion = 3,
       ),
     );

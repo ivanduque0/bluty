@@ -1915,6 +1915,15 @@ class $ControllersTable extends Controllers
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _bleNameMeta = const VerificationMeta(
     'bleName',
   );
@@ -1927,7 +1936,7 @@ class $ControllersTable extends Controllers
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, contractId, bleName];
+  List<GeneratedColumn> get $columns => [id, contractId, name, bleName];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1952,6 +1961,12 @@ class $ControllersTable extends Controllers
       );
     } else if (isInserting) {
       context.missing(_contractIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     }
     if (data.containsKey('ble_name')) {
       context.handle(
@@ -1978,6 +1993,10 @@ class $ControllersTable extends Controllers
         DriftSqlType.string,
         data['${effectivePrefix}contract_id'],
       )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
       bleName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}ble_name'],
@@ -1994,10 +2013,15 @@ class $ControllersTable extends Controllers
 class Controller extends DataClass implements Insertable<Controller> {
   final String id;
   final String contractId;
+
+  /// As the CMS shows it ("Lobby principal"); null until the first sync of
+  /// schema 6.
+  final String? name;
   final String bleName;
   const Controller({
     required this.id,
     required this.contractId,
+    this.name,
     required this.bleName,
   });
   @override
@@ -2005,6 +2029,9 @@ class Controller extends DataClass implements Insertable<Controller> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['contract_id'] = Variable<String>(contractId);
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
     map['ble_name'] = Variable<String>(bleName);
     return map;
   }
@@ -2013,6 +2040,7 @@ class Controller extends DataClass implements Insertable<Controller> {
     return ControllersCompanion(
       id: Value(id),
       contractId: Value(contractId),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
       bleName: Value(bleName),
     );
   }
@@ -2025,6 +2053,7 @@ class Controller extends DataClass implements Insertable<Controller> {
     return Controller(
       id: serializer.fromJson<String>(json['id']),
       contractId: serializer.fromJson<String>(json['contractId']),
+      name: serializer.fromJson<String?>(json['name']),
       bleName: serializer.fromJson<String>(json['bleName']),
     );
   }
@@ -2034,22 +2063,29 @@ class Controller extends DataClass implements Insertable<Controller> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'contractId': serializer.toJson<String>(contractId),
+      'name': serializer.toJson<String?>(name),
       'bleName': serializer.toJson<String>(bleName),
     };
   }
 
-  Controller copyWith({String? id, String? contractId, String? bleName}) =>
-      Controller(
-        id: id ?? this.id,
-        contractId: contractId ?? this.contractId,
-        bleName: bleName ?? this.bleName,
-      );
+  Controller copyWith({
+    String? id,
+    String? contractId,
+    Value<String?> name = const Value.absent(),
+    String? bleName,
+  }) => Controller(
+    id: id ?? this.id,
+    contractId: contractId ?? this.contractId,
+    name: name.present ? name.value : this.name,
+    bleName: bleName ?? this.bleName,
+  );
   Controller copyWithCompanion(ControllersCompanion data) {
     return Controller(
       id: data.id.present ? data.id.value : this.id,
       contractId: data.contractId.present
           ? data.contractId.value
           : this.contractId,
+      name: data.name.present ? data.name.value : this.name,
       bleName: data.bleName.present ? data.bleName.value : this.bleName,
     );
   }
@@ -2059,36 +2095,41 @@ class Controller extends DataClass implements Insertable<Controller> {
     return (StringBuffer('Controller(')
           ..write('id: $id, ')
           ..write('contractId: $contractId, ')
+          ..write('name: $name, ')
           ..write('bleName: $bleName')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, contractId, bleName);
+  int get hashCode => Object.hash(id, contractId, name, bleName);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Controller &&
           other.id == this.id &&
           other.contractId == this.contractId &&
+          other.name == this.name &&
           other.bleName == this.bleName);
 }
 
 class ControllersCompanion extends UpdateCompanion<Controller> {
   final Value<String> id;
   final Value<String> contractId;
+  final Value<String?> name;
   final Value<String> bleName;
   final Value<int> rowid;
   const ControllersCompanion({
     this.id = const Value.absent(),
     this.contractId = const Value.absent(),
+    this.name = const Value.absent(),
     this.bleName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ControllersCompanion.insert({
     required String id,
     required String contractId,
+    this.name = const Value.absent(),
     required String bleName,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2097,12 +2138,14 @@ class ControllersCompanion extends UpdateCompanion<Controller> {
   static Insertable<Controller> custom({
     Expression<String>? id,
     Expression<String>? contractId,
+    Expression<String>? name,
     Expression<String>? bleName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (contractId != null) 'contract_id': contractId,
+      if (name != null) 'name': name,
       if (bleName != null) 'ble_name': bleName,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2111,12 +2154,14 @@ class ControllersCompanion extends UpdateCompanion<Controller> {
   ControllersCompanion copyWith({
     Value<String>? id,
     Value<String>? contractId,
+    Value<String?>? name,
     Value<String>? bleName,
     Value<int>? rowid,
   }) {
     return ControllersCompanion(
       id: id ?? this.id,
       contractId: contractId ?? this.contractId,
+      name: name ?? this.name,
       bleName: bleName ?? this.bleName,
       rowid: rowid ?? this.rowid,
     );
@@ -2130,6 +2175,9 @@ class ControllersCompanion extends UpdateCompanion<Controller> {
     }
     if (contractId.present) {
       map['contract_id'] = Variable<String>(contractId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
     }
     if (bleName.present) {
       map['ble_name'] = Variable<String>(bleName.value);
@@ -2145,6 +2193,7 @@ class ControllersCompanion extends UpdateCompanion<Controller> {
     return (StringBuffer('ControllersCompanion(')
           ..write('id: $id, ')
           ..write('contractId: $contractId, ')
+          ..write('name: $name, ')
           ..write('bleName: $bleName, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5109,6 +5158,7 @@ typedef $$ControllersTableCreateCompanionBuilder =
     ControllersCompanion Function({
       required String id,
       required String contractId,
+      Value<String?> name,
       required String bleName,
       Value<int> rowid,
     });
@@ -5116,6 +5166,7 @@ typedef $$ControllersTableUpdateCompanionBuilder =
     ControllersCompanion Function({
       Value<String> id,
       Value<String> contractId,
+      Value<String?> name,
       Value<String> bleName,
       Value<int> rowid,
     });
@@ -5161,6 +5212,11 @@ class $$ControllersTableFilterComposer
 
   ColumnFilters<String> get contractId => $composableBuilder(
     column: $table.contractId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5214,6 +5270,11 @@ class $$ControllersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get bleName => $composableBuilder(
     column: $table.bleName,
     builder: (column) => ColumnOrderings(column),
@@ -5236,6 +5297,9 @@ class $$ControllersTableAnnotationComposer
     column: $table.contractId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
 
   GeneratedColumn<String> get bleName =>
       $composableBuilder(column: $table.bleName, builder: (column) => column);
@@ -5296,11 +5360,13 @@ class $$ControllersTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> contractId = const Value.absent(),
+                Value<String?> name = const Value.absent(),
                 Value<String> bleName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ControllersCompanion(
                 id: id,
                 contractId: contractId,
+                name: name,
                 bleName: bleName,
                 rowid: rowid,
               ),
@@ -5308,11 +5374,13 @@ class $$ControllersTableTableManager
               ({
                 required String id,
                 required String contractId,
+                Value<String?> name = const Value.absent(),
                 required String bleName,
                 Value<int> rowid = const Value.absent(),
               }) => ControllersCompanion.insert(
                 id: id,
                 contractId: contractId,
+                name: name,
                 bleName: bleName,
                 rowid: rowid,
               ),

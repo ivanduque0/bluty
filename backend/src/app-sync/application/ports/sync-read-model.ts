@@ -33,6 +33,8 @@ export interface SyncGate {
 export interface SyncController {
   id: string;
   contractId: string;
+  /** As the CMS shows it, e.g. "Lobby principal". */
+  name: string;
   bleName: string;
   secretEncrypted: string;
   /** Gates whose actuators this controller is linked to. */

@@ -139,6 +139,7 @@ describe('App sync (e2e)', () => {
       ],
       controllers: [
         {
+          name: 'Lobby',
           bleName: expect.stringMatching(/^BLUTY-/),
           secret: controllerSecret,
           gateIds: [mainGate],

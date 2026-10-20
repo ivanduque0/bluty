@@ -1852,6 +1852,11 @@ export interface components {
       /** @example c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b */
       contractId: string;
       /**
+       * @description As the CMS shows it: the app titles the gates found nearby with it.
+       * @example Lobby principal
+       */
+      name: string;
+      /**
        * @description Name to look for when scanning BLE.
        * @example BLUTY-3F2A9C1D4E5B
        */

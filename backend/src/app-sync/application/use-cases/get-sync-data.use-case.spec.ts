@@ -58,6 +58,7 @@ describe('GetSyncDataUseCase', () => {
       {
         id: 'lobby',
         contractId: 'torres',
+        name: 'Lobby principal',
         bleName: 'BLUTY-AAA',
         secretEncrypted: 'encrypted(torres-secret)',
         gateIds: ['main', 'side'],
@@ -65,6 +66,7 @@ describe('GetSyncDataUseCase', () => {
       {
         id: 'q-lobby',
         contractId: 'quinta',
+        name: 'Entrada',
         bleName: 'BLUTY-BBB',
         secretEncrypted: 'encrypted(quinta-secret)',
         gateIds: ['q-main'],
@@ -130,6 +132,7 @@ describe('GetSyncDataUseCase', () => {
       {
         id: 'lobby',
         contractId: 'torres',
+        name: 'Lobby principal',
         bleName: 'BLUTY-AAA',
         secret: 'torres-secret',
         gateIds: ['main', 'side'],

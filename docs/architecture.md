@@ -177,7 +177,7 @@ sequenceDiagram
 
     Note over App,API: While the phone has internet (login / background sync)
     App->>API: GET /app/sync
-    API-->>App: memberships (schedule, combined restrictions, contract time zone),<br/>controllers {id, bleName, secret, gateIds}
+    API-->>App: memberships (schedule, combined restrictions, contract time zone),<br/>controllers {id, name, bleName, secret, gateIds}
     App->>App: store in secure local storage, record lastSyncAt
 
     Note over App,ESP: At the gate (no internet needed)

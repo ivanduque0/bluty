@@ -83,6 +83,10 @@ class ServiceAccesses extends Table {
 class Controllers extends Table {
   TextColumn get id => text()();
   TextColumn get contractId => text()();
+
+  /// As the CMS shows it ("Lobby principal"); null until the first sync of
+  /// schema 6.
+  TextColumn get name => text().nullable()();
   TextColumn get bleName => text()();
 
   @override
@@ -168,7 +172,7 @@ class AppDatabase extends _$AppDatabase {
   /// 2: [Users] and [Preferences]. 3: the bound phone in [Users].
   /// 4: [DeviceSettings]. 5: the contract's limits in [Memberships].
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -187,6 +191,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(memberships, memberships.maxSecondaryPerUnit);
         await migrator.addColumn(memberships, memberships.maxEmployeePerUnit);
       }
+      if (from < 6) await migrator.addColumn(controllers, controllers.name);
     },
     // SQLite leaves foreign keys (and so the cascades) off unless asked.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

@@ -13,6 +13,9 @@ abstract class SyncControllerDto with _$SyncControllerDto {
     required String id,
     required String contractId,
 
+    /// As the CMS shows it: the app titles the gates found nearby with it.
+    required String name,
+
     /// Name to look for when scanning BLE.
     required String bleName,
 

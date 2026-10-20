@@ -171,6 +171,7 @@ class ApiSyncRepository implements SyncRepository {
                 ControllersCompanion.insert(
                   id: controller.id,
                   contractId: controller.contractId,
+                  name: Value(controller.name),
                   bleName: controller.bleName,
                 ),
               )

@@ -99,6 +99,12 @@ export class SyncControllerDto {
   contractId: string;
 
   /**
+   * As the CMS shows it: the app titles the gates found nearby with it.
+   * @example "Lobby principal"
+   */
+  name: string;
+
+  /**
    * Name to look for when scanning BLE.
    * @example "BLUTY-3F2A9C1D4E5B"
    */

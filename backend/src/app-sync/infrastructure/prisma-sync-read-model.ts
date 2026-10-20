@@ -66,6 +66,7 @@ export class PrismaSyncReadModel extends SyncReadModel {
       select: {
         id: true,
         contractId: true,
+        name: true,
         bleName: true,
         secretEncrypted: true,
         actuators: { select: { actuator: { select: { gateId: true } } } },

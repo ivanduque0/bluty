@@ -7164,6 +7164,11 @@
             "type": "string",
             "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
           },
+          "name": {
+            "type": "string",
+            "description": "As the CMS shows it: the app titles the gates found nearby with it.",
+            "example": "Lobby principal"
+          },
           "bleName": {
             "type": "string",
             "description": "Name to look for when scanning BLE.",
@@ -7185,6 +7190,7 @@
         "required": [
           "id",
           "contractId",
+          "name",
           "bleName",
           "secret",
           "gateIds"

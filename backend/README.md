@@ -184,7 +184,7 @@ Primary members manage the secondary members and employees of their own unit ([a
 `GET /app/sync` (app token) returns what the app needs to open gates over BLE without internet ([architecture, section 4.2](../docs/architecture.md)), and records the sync time on the device:
 
 - Each membership with its role, `suspended`, schedule and contract (time zone, and the limits of members per role in a unit, `max…PerUnit`, which a primary sees before adding someone), and its **effective access** (contract, unit and member restrictions already combined). The app only evaluates the schedule.
-- Controllers (BLE name, **secret** and the gates they open), only for buildings where the user has a membership that isn't suspended.
+- Controllers (name as the CMS shows it, BLE name, **secret** and the gates they open), only for buildings where the user has a membership that isn't suspended.
 - `validityDays` (7): the app refuses BLE opens when the last sync is older. The response is `Cache-Control: no-store`.
 - The app sends its device identifier in `X-Device-Identifier`; the server compares it and never returns it. `409 DEVICE_MISMATCH` or `401` mean: log out and wipe local data, secrets included.
 

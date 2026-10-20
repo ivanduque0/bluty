@@ -97,6 +97,7 @@ SyncMembershipDto _membership(
 SyncControllerDto _controller(String id, String secret) => SyncControllerDto(
   id: id,
   contractId: 'c1',
+  name: 'Lobby $id',
   bleName: 'BLUTY-$id',
   secret: secret,
   gateIds: const ['g1', 'g2'],
@@ -254,8 +255,13 @@ void main() {
 
       final controller = await db.select(db.controllers).getSingle();
       expect(
-        (controller.id, controller.contractId, controller.bleName),
-        ('ctl1', 'c1', 'BLUTY-ctl1'),
+        (
+          controller.id,
+          controller.contractId,
+          controller.name,
+          controller.bleName,
+        ),
+        ('ctl1', 'c1', 'Lobby ctl1', 'BLUTY-ctl1'),
       );
       expect(
         {for (final g in await db.select(db.controllerGates).get()) g.gateId},
