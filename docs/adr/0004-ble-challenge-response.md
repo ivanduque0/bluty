@@ -36,6 +36,7 @@ sequenceDiagram
     ESP->>ESP: match → forward to the gate's actuator (ADR-0006); discard nonce
 ```
 
+  - The wire format (GATT UUIDs, framing, key encoding, the controller's signed answer and timeouts) is in [ADR-0011](0011-ble-opening-protocol.md); there the HMAC follows the body instead of being one of its fields.
   - The nonce is single-use and expires after a few seconds, so a captured answer is useless.
   - The app says **which gate** to open: one controller can drive several gates.
   - The request carries everything the backend needs to log the open: `gateId`, `membershipId` (user + unit), `deviceIdentifier` (which phone), `direction` (entry or exit, as the person chose), `occurredAt` (phone clock, UTC, since controllers have no clock) and `eventId`.
