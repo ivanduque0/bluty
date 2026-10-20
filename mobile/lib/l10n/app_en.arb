@@ -137,5 +137,35 @@
   "roleEmployee": "Employee",
   "logout": "Log out",
   "retry": "Retry",
-  "profileError": "Couldn't load your information."
+  "profileError": "Couldn't load your information.",
+  "editUser": "Edit user",
+  "scheduleEmptyKeepsSaved": "Add at least one window. Until then, the saved hours still apply.",
+  "memberPhoneRole": "{phone} · {role}",
+  "@memberPhoneRole": {
+    "placeholders": {
+      "phone": {"type": "String"},
+      "role": {"type": "String"}
+    }
+  },
+  "suspendUser": "Suspend",
+  "reactivateUser": "Reactivate",
+  "removeUser": "Remove",
+  "removeUserTitle": "Remove {name}?",
+  "@removeUserTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "removeUserBody": "They won't be able to open the unit's gates anymore.",
+  "cancel": "Cancel",
+  "suspendedByAdministration": "Suspended by the administration",
+  "restrictedByAdministration": "Restricted by the administration",
+  "remoteOpen": "Opening over the internet",
+  "accessesError": "Couldn't load their accesses.",
+  "noGates": "The building has no gates yet.",
+  "editSetByAdministration": "The administration set this; only it can change it.",
+  "editNotManageable": "Only the administration manages primary members.",
+  "editOutOfDate": "It had already changed. Go back and try again.",
+  "editNotFound": "They're no longer in the unit.",
+  "editError": "Couldn't save the change. Try again."
 }

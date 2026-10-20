@@ -28,6 +28,8 @@ class LocalProfileRepository implements ProfileRepository {
         readsFrom: {
           _db.users,
           _db.memberships,
+          _db.gateAccesses,
+          _db.serviceAccesses,
           _db.syncStates,
           _db.preferences,
         },
@@ -47,13 +49,38 @@ class LocalProfileRepository implements ProfileRepository {
     final memberships = await (_db.select(
       _db.memberships,
     )..orderBy([(m) => OrderingTerm(expression: m.position)])).get();
+    final gates = <String, List<ContractGate>>{};
+    final gateRows = await (_db.select(
+      _db.gateAccesses,
+    )..orderBy([(g) => OrderingTerm(expression: g.name)])).get();
+    for (final row in gateRows) {
+      (gates[row.membershipId] ??= []).add(
+        ContractGate(
+          id: row.gateId,
+          name: row.name,
+          restrictedForUnit: _forUnit(row.restrictedAt),
+        ),
+      );
+    }
+    final remoteOpenForUnit = {
+      for (final row in await (_db.select(
+        _db.serviceAccesses,
+      )..where((s) => s.service.equals('remote_open'))).get())
+        if (_forUnit(row.restrictedAt)) row.membershipId,
+    };
     return Profile(
       user: ProfileUser(
         id: user.id,
         fullName: user.fullName,
         phone: user.phone,
       ),
-      memberships: [for (final row in memberships) row.toDomain()],
+      memberships: [
+        for (final row in memberships)
+          row.toDomain(
+            gates: gates[row.id] ?? const [],
+            remoteOpenRestrictedForUnit: remoteOpenForUnit.contains(row.id),
+          ),
+      ],
       validity: SyncValidity(
         syncedAt: state.syncedAt,
         validityDays: state.validityDays,
@@ -69,7 +96,10 @@ class LocalProfileRepository implements ProfileRepository {
 
 /// The stored rows stop here: nothing past `data` sees them.
 extension on stored.Membership {
-  Membership toDomain() => Membership(
+  Membership toDomain({
+    required List<ContractGate> gates,
+    required bool remoteOpenRestrictedForUnit,
+  }) => Membership(
     id: id,
     // Stored as the API's text (the sync writes the enum's `json`), so it is
     // read back with the same enum.
@@ -97,5 +127,13 @@ extension on stored.Membership {
       ),
       _ => null,
     },
+    gates: gates,
+    remoteOpenRestrictedForUnit: remoteOpenRestrictedForUnit,
   );
 }
+
+/// The widest level restricting it is the unit or the contract: only the
+/// administration sets those. A level this version doesn't know counts too,
+/// so it's never shown as changeable.
+bool _forUnit(String? restrictedAt) =>
+    restrictedAt != null && restrictedAt != 'membership';

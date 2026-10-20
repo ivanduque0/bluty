@@ -115,6 +115,80 @@ void main() {
     },
   );
 
+  test("reads the contract's gates of each unit, by name, restricted or not, "
+      'to choose which a member may open', () async {
+    await synced();
+    for (final (gate, name, allowed) in [
+      ('g2', 'Piscina', false),
+      ('g1', 'Garaje', true),
+    ]) {
+      await db
+          .into(db.gateAccesses)
+          .insert(
+            GateAccessesCompanion.insert(
+              membershipId: 'm2',
+              gateId: gate,
+              name: name,
+              allowed: allowed,
+            ),
+          );
+    }
+
+    final profile = (await repository.watchProfile().first)!;
+
+    expect(profile.memberships.first.gates, isEmpty);
+    expect(profile.memberships.last.gates, const [
+      ContractGate(id: 'g1', name: 'Garaje'),
+      ContractGate(id: 'g2', name: 'Piscina'),
+    ]);
+  });
+
+  test('a gate or internet opening restricted for the whole unit or '
+      'contract (only the administration sets those) is restricted for '
+      'everyone in it; one restricted only for oneself is not', () async {
+    await synced();
+    for (final (gate, level) in [
+      ('g1', 'unit'),
+      ('g2', 'contract'),
+      ('g3', 'membership'),
+      ('g4', 'some_new_level'),
+      ('g5', null),
+    ]) {
+      await db
+          .into(db.gateAccesses)
+          .insert(
+            GateAccessesCompanion.insert(
+              membershipId: 'm2',
+              gateId: gate,
+              name: gate,
+              allowed: level == null,
+              restrictedAt: Value(level),
+            ),
+          );
+    }
+    for (final (membership, level) in [('m1', 'membership'), ('m2', 'unit')]) {
+      await db
+          .into(db.serviceAccesses)
+          .insert(
+            ServiceAccessesCompanion.insert(
+              membershipId: membership,
+              service: 'remote_open',
+              allowed: false,
+              restrictedAt: Value(level),
+            ),
+          );
+    }
+
+    final profile = (await repository.watchProfile().first)!;
+
+    expect(
+      [for (final g in profile.memberships.last.gates) g.restrictedForUnit],
+      [true, true, false, true, false],
+    );
+    expect(profile.memberships.first.remoteOpenRestrictedForUnit, isFalse);
+    expect(profile.memberships.last.remoteOpenRestrictedForUnit, isTrue);
+  });
+
   test('without a known bound phone there is no device', () async {
     await synced();
     await db

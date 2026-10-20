@@ -1,16 +1,24 @@
 import 'package:bluty/api/generated/bluty_api.dart';
 import 'package:bluty/api/generated/models/add_member_dto.dart';
 import 'package:bluty/api/generated/models/add_member_dto_role.dart';
+import 'package:bluty/api/generated/models/gate_restriction_dto_created_by_type.dart';
 import 'package:bluty/api/generated/models/member_response_dto.dart';
 import 'package:bluty/api/generated/models/member_response_dto_role.dart';
 import 'package:bluty/api/generated/models/member_response_dto_schedule_mode.dart';
 import 'package:bluty/api/generated/models/member_response_dto_suspended_by.dart';
 import 'package:bluty/api/generated/models/schedule_window_dto.dart';
 import 'package:bluty/api/generated/models/schedule_window_dto_day_of_week.dart';
+import 'package:bluty/api/generated/models/service.dart';
+import 'package:bluty/api/generated/models/service_restriction_dto_created_by_type.dart';
+import 'package:bluty/api/generated/models/service_restriction_dto_service.dart';
+import 'package:bluty/api/generated/models/update_member_dto.dart';
+import 'package:bluty/api/generated/models/update_member_dto_role.dart';
 import 'package:bluty/core/network/offline.dart';
 import 'package:bluty/core/result.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/unit/domain/add_member_failure.dart';
+import 'package:bluty/features/unit/domain/edit_member_failure.dart';
+import 'package:bluty/features/unit/domain/member_restrictions.dart';
 import 'package:bluty/features/unit/domain/phone_lookup.dart';
 import 'package:bluty/features/unit/domain/unit_failure.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
@@ -93,6 +101,214 @@ class ApiUnitRepository implements UnitRepository {
     } on DioException catch (error) {
       return Result.failure(_addFailure(error));
     }
+  }
+
+  @override
+  Future<Result<UnitMember, EditMemberFailure>> updateMember({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    MemberRole? role,
+    List<WeeklyWindow>? schedule,
+  }) async {
+    final members = _api.appUnitMembers;
+    try {
+      // Both always go (the API reads a missing schedule as "at any time"),
+      // so what isn't changing is read fresh: not what the screen showed,
+      // which someone may have changed since.
+      final current = (await members.appMembersList(
+        contractId: contractId,
+        unitId: unitId,
+      )).where((m) => m.id == membershipId).firstOrNull?.toDomain();
+      if (current == null) {
+        return const Result.failure(EditMemberFailure.notFound);
+      }
+      final windows =
+          schedule ?? (current.scheduled ? current.schedule : const []);
+      final updated = await members.appMembersUpdate(
+        contractId: contractId,
+        unitId: unitId,
+        membershipId: membershipId,
+        body: UpdateMemberDto(
+          role: switch (role ?? current.role) {
+            MemberRole.employee => UpdateMemberDtoRole.employee,
+            MemberRole.primary => UpdateMemberDtoRole.primary,
+            MemberRole.secondary ||
+            MemberRole.unknown => UpdateMemberDtoRole.secondary,
+          },
+          schedule: [for (final window in windows) window.toDto()],
+        ),
+      );
+      return Result.ok(updated.toDomain());
+    } on DioException catch (error) {
+      return Result.failure(_editFailure(error));
+    }
+  }
+
+  @override
+  Future<Result<UnitMember, EditMemberFailure>> setSuspended({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    required bool suspended,
+  }) => _edit(() async {
+    final members = _api.appUnitMembers;
+    final updated = suspended
+        ? await members.appMembersSuspend(
+            contractId: contractId,
+            unitId: unitId,
+            membershipId: membershipId,
+          )
+        : await members.appMembersReactivate(
+            contractId: contractId,
+            unitId: unitId,
+            membershipId: membershipId,
+          );
+    return updated.toDomain();
+  });
+
+  @override
+  Future<Result<void, EditMemberFailure>> removeMember({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+  }) => _edit(
+    () => _api.appUnitMembers.appMembersRemove(
+      contractId: contractId,
+      unitId: unitId,
+      membershipId: membershipId,
+    ),
+  );
+
+  @override
+  Future<Result<MemberRestrictions, EditMemberFailure>> restrictions({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+  }) => _edit(() async {
+    final restrictions = await _api.appMemberRestrictions
+        .appMemberRestrictionsList(
+          contractId: contractId,
+          unitId: unitId,
+          membershipId: membershipId,
+        );
+    final remoteOpen = restrictions.services
+        .where((s) => s.service == ServiceRestrictionDtoService.remoteOpen)
+        .firstOrNull;
+    return MemberRestrictions(
+      gates: {
+        for (final gate in restrictions.gates)
+          gate.gateId:
+              gate.createdByType == GateRestrictionDtoCreatedByType.cmsUser
+              ? RestrictedBy.administration
+              : RestrictedBy.primary,
+      },
+      remoteOpen: remoteOpen == null
+          ? null
+          : remoteOpen.createdByType ==
+                ServiceRestrictionDtoCreatedByType.cmsUser
+          ? RestrictedBy.administration
+          : RestrictedBy.primary,
+    );
+  });
+
+  @override
+  Future<Result<void, EditMemberFailure>> setGateAllowed({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    required String gateId,
+    required bool allowed,
+  }) {
+    final restrictions = _api.appMemberRestrictions;
+    return allowed
+        ? _lift(
+            () => restrictions.appMemberRestrictionsLiftGate(
+              contractId: contractId,
+              unitId: unitId,
+              membershipId: membershipId,
+              gateId: gateId,
+            ),
+          )
+        : _edit(
+            () => restrictions.appMemberRestrictionsRestrictGateFor(
+              contractId: contractId,
+              unitId: unitId,
+              membershipId: membershipId,
+              gateId: gateId,
+            ),
+          );
+  }
+
+  @override
+  Future<Result<void, EditMemberFailure>> setRemoteOpenAllowed({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    required bool allowed,
+  }) {
+    final restrictions = _api.appMemberRestrictions;
+    return allowed
+        ? _lift(
+            () => restrictions.appMemberRestrictionsLiftService(
+              contractId: contractId,
+              unitId: unitId,
+              membershipId: membershipId,
+              service: Service.remoteOpen,
+            ),
+          )
+        : _edit(
+            () => restrictions.appMemberRestrictionsRestrictServiceFor(
+              contractId: contractId,
+              unitId: unitId,
+              membershipId: membershipId,
+              service: Service.remoteOpen,
+            ),
+          );
+  }
+
+  static Future<Result<T, EditMemberFailure>> _edit<T>(
+    Future<T> Function() call,
+  ) async {
+    try {
+      return Result.ok(await call());
+    } on DioException catch (error) {
+      return Result.failure(_editFailure(error));
+    }
+  }
+
+  /// Lifting a restriction that's already gone is done. Any other 404 (the
+  /// member, unit or contract gone) is not.
+  static Future<Result<void, EditMemberFailure>> _lift(
+    Future<void> Function() call,
+  ) async {
+    try {
+      await call();
+      return const Result.ok(null);
+    } on DioException catch (error) {
+      final body = error.response?.data;
+      if (body is Map && body['code'] == 'RESTRICTION_NOT_FOUND') {
+        return const Result.ok(null);
+      }
+      return Result.failure(_editFailure(error));
+    }
+  }
+
+  static EditMemberFailure _editFailure(DioException error) {
+    if (error.isOffline) return EditMemberFailure.offline;
+    final body = error.response?.data;
+    final code = body is Map ? body['code'] : null;
+    return switch ((error.response?.statusCode, code)) {
+      (409, 'MEMBER_LIMIT_EXCEEDED') => EditMemberFailure.limitReached,
+      (409, 'MEMBERSHIP_ALREADY_SUSPENDED' || 'MEMBERSHIP_NOT_SUSPENDED') =>
+        EditMemberFailure.outOfDate,
+      (400, 'INVALID_SCHEDULE') => EditMemberFailure.invalidSchedule,
+      (403, 'SET_BY_ADMINISTRATION') => EditMemberFailure.setByAdministration,
+      (403, 'MEMBER_NOT_MANAGEABLE') => EditMemberFailure.notManageable,
+      (403, _) => EditMemberFailure.notAllowed,
+      (404, _) => EditMemberFailure.notFound,
+      _ => EditMemberFailure.unknown,
+    };
   }
 
   static AddMemberFailure _addFailure(DioException error) {

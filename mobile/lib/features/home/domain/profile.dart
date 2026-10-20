@@ -103,7 +103,28 @@ abstract class Membership with _$Membership {
     /// How many members of each role the unit may have; null until a sync
     /// brings them.
     MemberLimits? limits,
+
+    /// Every gate of the contract, by name, whether this member may open it
+    /// or not.
+    @Default(<ContractGate>[]) List<ContractGate> gates,
+
+    /// Opening over the internet is restricted for the whole unit or
+    /// contract, so for everyone in the unit.
+    @Default(false) bool remoteOpenRestrictedForUnit,
   }) = _Membership;
+}
+
+/// A gate of a contract.
+@freezed
+abstract class ContractGate with _$ContractGate {
+  const factory ContractGate({
+    required String id,
+    required String name,
+
+    /// Restricted for the whole unit or contract (only the administration
+    /// sets those), so for everyone in the unit.
+    @Default(false) bool restrictedForUnit,
+  }) = _ContractGate;
 }
 
 /// The contract's limits per role in a unit. Suspended members count; removing

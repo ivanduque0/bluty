@@ -667,6 +667,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your information.'**
   String get profileError;
+
+  /// No description provided for @editUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit user'**
+  String get editUser;
+
+  /// No description provided for @scheduleEmptyKeepsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one window. Until then, the saved hours still apply.'**
+  String get scheduleEmptyKeepsSaved;
+
+  /// No description provided for @memberPhoneRole.
+  ///
+  /// In en, this message translates to:
+  /// **'{phone} · {role}'**
+  String memberPhoneRole(String phone, String role);
+
+  /// No description provided for @suspendUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend'**
+  String get suspendUser;
+
+  /// No description provided for @reactivateUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get reactivateUser;
+
+  /// No description provided for @removeUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeUser;
+
+  /// No description provided for @removeUserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String removeUserTitle(String name);
+
+  /// No description provided for @removeUserBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They won\'t be able to open the unit\'s gates anymore.'**
+  String get removeUserBody;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @suspendedByAdministration.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended by the administration'**
+  String get suspendedByAdministration;
+
+  /// No description provided for @restrictedByAdministration.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted by the administration'**
+  String get restrictedByAdministration;
+
+  /// No description provided for @remoteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening over the internet'**
+  String get remoteOpen;
+
+  /// No description provided for @accessesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load their accesses.'**
+  String get accessesError;
+
+  /// No description provided for @noGates.
+  ///
+  /// In en, this message translates to:
+  /// **'The building has no gates yet.'**
+  String get noGates;
+
+  /// No description provided for @editSetByAdministration.
+  ///
+  /// In en, this message translates to:
+  /// **'The administration set this; only it can change it.'**
+  String get editSetByAdministration;
+
+  /// No description provided for @editNotManageable.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the administration manages primary members.'**
+  String get editNotManageable;
+
+  /// No description provided for @editOutOfDate.
+  ///
+  /// In en, this message translates to:
+  /// **'It had already changed. Go back and try again.'**
+  String get editOutOfDate;
+
+  /// No description provided for @editNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re no longer in the unit.'**
+  String get editNotFound;
+
+  /// No description provided for @editError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the change. Try again.'**
+  String get editError;
 }
 
 class _AppLocalizationsDelegate

@@ -183,6 +183,18 @@ class _UsersTabState extends State<_UsersTab> {
     if (added ?? false) await cubit.reload();
   }
 
+  /// Back with `true` once anything changed: the list then reloads.
+  Future<void> _edit(BuildContext context, UnitMember member) async {
+    final cubit = context.read<UnitMembersCubit>();
+    final changed = await EditMemberRoute(
+      contractId: widget.contractId,
+      unitId: widget.unitId,
+      membershipId: member.membershipId,
+      $extra: member,
+    ).push<bool>(context);
+    if (changed ?? false) await cubit.reload();
+  }
+
   Widget _list(BuildContext context, List<UnitMember> members) {
     final l10n = AppLocalizations.of(context);
     return RefreshIndicator(
@@ -218,6 +230,9 @@ class _UsersTabState extends State<_UsersTab> {
                   _MemberRow(
                     member: member,
                     isSelf: member.userId == widget.selfUserId,
+                    onTap: member.manageable
+                        ? () => _edit(context, member)
+                        : null,
                   ),
                 ],
               ],
@@ -236,12 +251,13 @@ class _UsersTabState extends State<_UsersTab> {
 }
 
 /// Initials, name ("(tú)" for oneself), what matters about them (suspended,
-/// their schedule, or their phone) and their role.
+/// their schedule, or their phone) and their role. Tappable when manageable.
 class _MemberRow extends StatelessWidget {
-  const _MemberRow({required this.member, required this.isSelf});
+  const _MemberRow({required this.member, required this.isSelf, this.onTap});
 
   final UnitMember member;
   final bool isSelf;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -255,47 +271,50 @@ class _MemberRow extends StatelessWidget {
         ? (scheduleSummary(l10n, member.schedule), null)
         : (formatPhone(member.phone), null);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: member.suspended ? c.warningSoft : c.primarySoft,
-            child: Text(
-              initialsOf(member.fullName),
-              style: text.labelLarge?.copyWith(
-                color: member.suspended ? c.warning : c.primaryText,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: member.suspended ? c.warningSoft : c.primarySoft,
+              child: Text(
+                initialsOf(member.fullName),
+                style: text.labelLarge?.copyWith(
+                  color: member.suspended ? c.warning : c.primaryText,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isSelf ? l10n.memberYou(member.fullName) : member.fullName,
-                  style: text.titleSmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: text.bodySmall?.copyWith(color: subtitleColor),
-                ),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isSelf ? l10n.memberYou(member.fullName) : member.fullName,
+                    style: text.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: text.bodySmall?.copyWith(color: subtitleColor),
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (role.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            StatusChip(
-              label: role,
-              tone: member.role == MemberRole.primary
-                  ? ChipTone.primary
-                  : ChipTone.neutral,
-            ),
+            if (role.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              StatusChip(
+                label: role,
+                tone: member.role == MemberRole.primary
+                    ? ChipTone.primary
+                    : ChipTone.neutral,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -46,9 +46,12 @@ import 'package:bluty/features/sync/data/controller_secret_store.dart'
 import 'package:bluty/features/sync/domain/sync_repository.dart' as _i298;
 import 'package:bluty/features/sync/presentation/sync_scheduler.dart' as _i539;
 import 'package:bluty/features/unit/data/api_unit_repository.dart' as _i225;
+import 'package:bluty/features/unit/domain/unit_member.dart' as _i969;
 import 'package:bluty/features/unit/domain/unit_repository.dart' as _i571;
 import 'package:bluty/features/unit/presentation/add_member_cubit.dart'
     as _i128;
+import 'package:bluty/features/unit/presentation/edit_member_cubit.dart'
+    as _i600;
 import 'package:bluty/features/unit/presentation/unit_members_cubit.dart'
     as _i708;
 import 'package:connectivity_plus/connectivity_plus.dart' as _i895;
@@ -140,6 +143,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i364.SessionStore>(),
         gh<_i829.DeviceIdentity>(),
       ),
+    );
+    gh.factoryParam<_i600.EditMemberCubit, _i969.UnitMember, dynamic>(
+      (member, _) => _i600.EditMemberCubit(gh<_i571.UnitRepository>(), member),
     );
     gh.lazySingleton<_i298.SyncRepository>(
       () => _i740.ApiSyncRepository(

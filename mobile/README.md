@@ -113,7 +113,7 @@ lib/
 │   ├── auth/                   # login, session, device identity
 │   ├── home/                   # Inicio, My contracts and My profile, read from the local database
 │   ├── settings/               # the phone's settings: the app's language, fingerprint / Face ID
-│   ├── unit/                   # My unit, for primary members: the unit's users (online only)
+│   ├── unit/                   # My unit, for primary members: the unit's users, added and edited (online only)
 │   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline;
 │                               # syncs on login/start, on resume and when the network returns; wiped on sign-out
 └── l10n/                       # English (template, and the fallback) and Spanish texts

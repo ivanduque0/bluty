@@ -7,6 +7,7 @@ import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/presentation/add_member_page.dart';
+import 'package:bluty/features/unit/presentation/edit_member_page.dart';
 import 'package:bluty/features/unit/presentation/my_unit_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -21,7 +22,10 @@ part 'router.g.dart';
     TypedGoRoute<ProfileRoute>(path: 'profile'),
     TypedGoRoute<MyUnitRoute>(
       path: 'unit/:contractId/:unitId',
-      routes: [TypedGoRoute<AddMemberRoute>(path: 'add')],
+      routes: [
+        TypedGoRoute<AddMemberRoute>(path: 'add'),
+        TypedGoRoute<EditMemberRoute>(path: 'member/:membershipId'),
+      ],
     ),
   ],
 )
@@ -71,6 +75,33 @@ class AddMemberRoute extends GoRouteData with $AddMemberRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       AddMemberPage(contractId: contractId, unitId: unitId, members: $extra);
+}
+
+/// "Edit user", from "My unit"; pops whether anything changed.
+class EditMemberRoute extends GoRouteData with $EditMemberRoute {
+  const EditMemberRoute({
+    required this.contractId,
+    required this.unitId,
+    required this.membershipId,
+    this.$extra,
+  });
+
+  final String contractId;
+  final String unitId;
+  final String membershipId;
+
+  /// The member as "My unit" shows them; null when opened by its address.
+  final UnitMember? $extra;
+
+  /// Without the member there's nothing to edit: back to "My unit".
+  @override
+  String? redirect(BuildContext context, GoRouterState state) => $extra == null
+      ? MyUnitRoute(contractId: contractId, unitId: unitId).location
+      : null;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      EditMemberPage(contractId: contractId, unitId: unitId, member: $extra!);
 }
 
 /// "My profile".

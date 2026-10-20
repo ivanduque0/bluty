@@ -334,4 +334,68 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get profileError => 'No se pudo cargar tu información.';
+
+  @override
+  String get editUser => 'Editar usuario';
+
+  @override
+  String get scheduleEmptyKeepsSaved =>
+      'Agrega al menos un horario. Mientras tanto sigue el horario guardado.';
+
+  @override
+  String memberPhoneRole(String phone, String role) {
+    return '$phone · $role';
+  }
+
+  @override
+  String get suspendUser => 'Suspender';
+
+  @override
+  String get reactivateUser => 'Reactivar';
+
+  @override
+  String get removeUser => 'Eliminar';
+
+  @override
+  String removeUserTitle(String name) {
+    return '¿Eliminar a $name?';
+  }
+
+  @override
+  String get removeUserBody => 'Ya no podrá abrir las puertas de la unidad.';
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get suspendedByAdministration => 'Suspendido por la administración';
+
+  @override
+  String get restrictedByAdministration => 'Restringido por la administración';
+
+  @override
+  String get remoteOpen => 'Apertura por internet';
+
+  @override
+  String get accessesError => 'No se pudieron cargar sus accesos.';
+
+  @override
+  String get noGates => 'El edificio aún no tiene puertas.';
+
+  @override
+  String get editSetByAdministration =>
+      'Esto lo definió la administración; solo ella puede cambiarlo.';
+
+  @override
+  String get editNotManageable =>
+      'A los principales solo los gestiona la administración.';
+
+  @override
+  String get editOutOfDate => 'Ya había cambiado. Vuelve y prueba de nuevo.';
+
+  @override
+  String get editNotFound => 'Ya no está en la unidad.';
+
+  @override
+  String get editError => 'No se pudo guardar el cambio. Inténtalo de nuevo.';
 }

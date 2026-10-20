@@ -1,6 +1,8 @@
 import 'package:bluty/core/result.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/unit/domain/add_member_failure.dart';
+import 'package:bluty/features/unit/domain/edit_member_failure.dart';
+import 'package:bluty/features/unit/domain/member_restrictions.dart';
 import 'package:bluty/features/unit/domain/phone_lookup.dart';
 import 'package:bluty/features/unit/domain/unit_failure.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
@@ -31,5 +33,51 @@ abstract interface class UnitRepository {
     required MemberRole role,
     required List<WeeklyWindow> schedule,
     String? fullName,
+  });
+
+  /// Changes a member's [role] or [schedule] (an empty one means at any
+  /// time); what isn't given stays as the backend has it now.
+  Future<Result<UnitMember, EditMemberFailure>> updateMember({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    MemberRole? role,
+    List<WeeklyWindow>? schedule,
+  });
+
+  Future<Result<UnitMember, EditMemberFailure>> setSuspended({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    required bool suspended,
+  });
+
+  Future<Result<void, EditMemberFailure>> removeMember({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+  });
+
+  /// The member's own restrictions.
+  Future<Result<MemberRestrictions, EditMemberFailure>> restrictions({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+  });
+
+  Future<Result<void, EditMemberFailure>> setGateAllowed({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    required String gateId,
+    required bool allowed,
+  });
+
+  /// Opening over the internet.
+  Future<Result<void, EditMemberFailure>> setRemoteOpenAllowed({
+    required String contractId,
+    required String unitId,
+    required String membershipId,
+    required bool allowed,
   });
 }

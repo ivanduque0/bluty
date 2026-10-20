@@ -11,6 +11,9 @@ import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/domain/weekly_schedule.dart';
 import 'package:bluty/features/unit/presentation/add_member_cubit.dart';
 import 'package:bluty/features/unit/presentation/add_member_page.dart';
+import 'package:bluty/features/unit/presentation/edit_member_cubit.dart';
+import 'package:bluty/features/unit/presentation/edit_member_page.dart';
+import 'package:bluty/features/unit/presentation/my_unit_page.dart';
 import 'package:bluty/features/unit/presentation/unit_members_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +29,9 @@ class _MockMembersCubit extends MockCubit<UnitMembersState>
     implements UnitMembersCubit;
 
 class _MockAddCubit extends MockCubit<AddMemberState> implements AddMemberCubit;
+
+class _MockEditCubit extends MockCubit<EditMemberState>
+    implements EditMemberCubit;
 
 UnitMember _member(
   String id,
@@ -184,6 +190,87 @@ void main() {
 
     expect(find.byType(AddMemberPage), findsNothing);
     verify(members.reload).called(1);
+  });
+
+  testWidgets('opens a user to edit, and reloads the list if anything '
+      'changed', (tester) async {
+    final edit = _MockEditCubit();
+    when(
+      () => edit.start(
+        contractId: any(named: 'contractId'),
+        unitId: any(named: 'unitId'),
+      ),
+    ).thenReturn(null);
+    whenListen(
+      edit,
+      Stream<EditMemberState>.fromFuture(
+        Future<void>.delayed(const Duration(milliseconds: 100)).then(
+          (_) => EditMemberState(
+            member: team[1],
+            scheduled: false,
+            schedule: const [],
+            removed: true,
+            changed: true,
+          ),
+        ),
+      ),
+      initialState: EditMemberState(
+        member: team[1],
+        scheduled: false,
+        schedule: const [],
+      ),
+    );
+    UnitMember? opened;
+    getIt.registerFactoryParam<EditMemberCubit, UnitMember, void>((member, _) {
+      opened = member;
+      return edit;
+    });
+    await pumpUnit(tester);
+
+    await tester.tap(find.text('José Pérez'));
+    await tester.pump();
+    expect(find.byType(EditMemberPage), findsOneWidget);
+    expect(opened, team[1]);
+    verify(() => edit.start(contractId: 'c1', unitId: 'un1')).called(1);
+    await tester.pumpAndSettle(const Duration(milliseconds: 200));
+
+    expect(find.byType(EditMemberPage), findsNothing);
+    verify(members.reload).called(1);
+  });
+
+  testWidgets('opened by its address, without the user, "Editar usuario" goes '
+      'to "Mi unidad"', (tester) async {
+    final router = GoRouter(routes: $appRoutes);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    );
+    router.go(
+      const EditMemberRoute(
+        contractId: 'c1',
+        unitId: 'un1',
+        membershipId: 'm2',
+      ).location,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditMemberPage), findsNothing);
+    expect(find.byType(MyUnitPage), findsOneWidget);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/unit/c1/un1');
+  });
+
+  testWidgets("primaries can't be opened: only the administration manages "
+      'them', (tester) async {
+    final l10n = await pumpUnit(tester);
+
+    await tester.tap(find.text(l10n.memberYou('María Pérez')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditMemberPage), findsNothing);
   });
 
   testWidgets('filters by role', (tester) async {

@@ -333,4 +333,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileError => 'Couldn\'t load your information.';
+
+  @override
+  String get editUser => 'Edit user';
+
+  @override
+  String get scheduleEmptyKeepsSaved =>
+      'Add at least one window. Until then, the saved hours still apply.';
+
+  @override
+  String memberPhoneRole(String phone, String role) {
+    return '$phone · $role';
+  }
+
+  @override
+  String get suspendUser => 'Suspend';
+
+  @override
+  String get reactivateUser => 'Reactivate';
+
+  @override
+  String get removeUser => 'Remove';
+
+  @override
+  String removeUserTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get removeUserBody =>
+      'They won\'t be able to open the unit\'s gates anymore.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get suspendedByAdministration => 'Suspended by the administration';
+
+  @override
+  String get restrictedByAdministration => 'Restricted by the administration';
+
+  @override
+  String get remoteOpen => 'Opening over the internet';
+
+  @override
+  String get accessesError => 'Couldn\'t load their accesses.';
+
+  @override
+  String get noGates => 'The building has no gates yet.';
+
+  @override
+  String get editSetByAdministration =>
+      'The administration set this; only it can change it.';
+
+  @override
+  String get editNotManageable =>
+      'Only the administration manages primary members.';
+
+  @override
+  String get editOutOfDate => 'It had already changed. Go back and try again.';
+
+  @override
+  String get editNotFound => 'They\'re no longer in the unit.';
+
+  @override
+  String get editError => 'Couldn\'t save the change. Try again.';
 }

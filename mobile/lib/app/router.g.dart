@@ -33,6 +33,11 @@ RouteBase get $homeRoute => GoRouteData.$route(
           hasOverriddenOnExit: false,
           factory: $AddMemberRoute._fromState,
         ),
+        GoRouteData.$route(
+          path: 'member/:membershipId',
+          hasOverriddenOnExit: false,
+          factory: $EditMemberRoute._fromState,
+        ),
       ],
     ),
   ],
@@ -138,6 +143,37 @@ mixin $AddMemberRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
     '/unit/${Uri.encodeComponent(_self.contractId)}/${Uri.encodeComponent(_self.unitId)}/add',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
+
+mixin $EditMemberRoute on GoRouteData {
+  static EditMemberRoute _fromState(GoRouterState state) => EditMemberRoute(
+    contractId: state.pathParameters['contractId']!,
+    unitId: state.pathParameters['unitId']!,
+    membershipId: state.pathParameters['membershipId']!,
+    $extra: state.extra as UnitMember?,
+  );
+
+  EditMemberRoute get _self => this as EditMemberRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/unit/${Uri.encodeComponent(_self.contractId)}/${Uri.encodeComponent(_self.unitId)}/member/${Uri.encodeComponent(_self.membershipId)}',
   );
 
   @override
