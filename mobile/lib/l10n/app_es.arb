@@ -218,5 +218,7 @@
   "deniedOutsideSchedule": "Fuera de tu horario",
   "deniedSyncExpired": "Actualiza tus datos para abrir",
   "deniedUpdateApp": "Actualiza la app para abrir",
-  "deniedNoAccess": "Sin acceso"
+  "deniedNoAccess": "Sin acceso",
+  "simulateControllers": "Simular controladores",
+  "simulateControllersHint": "Solo en dev: abre sin un controlador real"
 }

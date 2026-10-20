@@ -6,6 +6,7 @@ import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
+import 'package:bluty/features/opening/domain/bluetooth_simulation.dart';
 import 'package:bluty/features/opening/domain/open_channel.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
@@ -58,6 +59,11 @@ class _OpenView extends StatelessWidget {
                   validity: profile.validity,
                   onUpdate: context.read<ProfileCubit>().refresh,
                 ),
+                // A dev tool, above the way to open: hard to forget it's on.
+                if (getIt<BluetoothSimulation>().available) ...[
+                  const _SimulationSwitch(),
+                  const SizedBox(height: 16),
+                ],
                 SegmentedButton<OpenChannel>(
                   showSelectedIcon: false,
                   segments: [
@@ -85,6 +91,43 @@ class _OpenView extends StatelessWidget {
             _ => const Center(child: CircularProgressIndicator()),
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Dev only: the opening flow with simulated controllers (the synced ones,
+/// with their keys) instead of the phone's Bluetooth.
+class _SimulationSwitch extends StatefulWidget {
+  const _SimulationSwitch();
+
+  @override
+  State<_SimulationSwitch> createState() => _SimulationSwitchState();
+}
+
+class _SimulationSwitchState extends State<_SimulationSwitch> {
+  final BluetoothSimulation _simulation = getIt<BluetoothSimulation>();
+  late final Stream<bool> _on = _simulation.watch();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = BlutyColors.of(context);
+    return StreamBuilder<bool>(
+      stream: _on,
+      builder: (context, on) => SwitchListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: c.line),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        secondary: const Icon(Icons.developer_mode_rounded),
+        title: Text(l10n.simulateControllers),
+        subtitle: Text(l10n.simulateControllersHint),
+        value: on.data ?? false,
+        onChanged: on.hasData
+            ? (value) => unawaited(_simulation.setEnabled(on: value))
+            : null,
       ),
     );
   }

@@ -68,6 +68,8 @@ On a physical phone set `API_URL` in `config/dev.json` to your machine's IP (e.g
 
 In dev and staging builds a floating bug button (bottom right, on every screen) opens the **log viewer** (requests, state changes, errors), meant for debugging with an ESP32 in the field. Prod has neither the button nor those logs. Tokens, keys and request bodies are never logged.
 
+Only in dev, **Abrir** has a **Simulate controllers** switch above the Bluetooth / Internet choice (off by default, kept on the phone): with it on, Bluetooth counts as ready and the scan and opening run against simulated copies of your synced controllers (their Bluetooth names, gates and keys, as ADR-0011 defines), so the whole flow can be tried on an emulator or without an ESP32. Staging and prod never show it nor simulate.
+
 ## Generated code
 
 Committed, so the app builds right away. Regenerate after changing what it comes from; CI fails if it's out of date.

@@ -4,6 +4,7 @@ import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/opening/domain/bluetooth_simulation.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
 import 'package:bluty/features/settings/domain/app_appearance.dart';
 import 'package:bluty/features/settings/presentation/appearance_cubit.dart';
@@ -25,6 +26,8 @@ class _MockAppearanceCubit extends MockCubit<AppAppearance>
 class _MockBiometricCubit extends MockCubit<BiometricState>
     implements BiometricCubit;
 
+class _MockSimulation extends Mock implements BluetoothSimulation;
+
 void main() {
   late GoRouter router;
 
@@ -38,6 +41,9 @@ void main() {
     when(biometrics.refreshAvailability).thenAnswer((_) async {});
     when(() => biometrics.state).thenReturn(const BiometricState());
     getIt.registerFactory<BiometricCubit>(() => biometrics);
+    final simulation = _MockSimulation();
+    when(() => simulation.available).thenReturn(false);
+    getIt.registerFactory<BluetoothSimulation>(() => simulation);
   });
 
   tearDown(getIt.reset);

@@ -30,11 +30,17 @@ import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart'
     as _i977;
+import 'package:bluty/features/opening/data/local_bluetooth_simulation.dart'
+    as _i836;
 import 'package:bluty/features/opening/data/local_opening_repository.dart'
     as _i272;
+import 'package:bluty/features/opening/data/switching_bluetooth_gateway.dart'
+    as _i467;
 import 'package:bluty/features/opening/data/universal_ble_gateway.dart'
     as _i578;
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart' as _i78;
+import 'package:bluty/features/opening/domain/bluetooth_simulation.dart'
+    as _i755;
 import 'package:bluty/features/opening/domain/opening_repository.dart' as _i864;
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart'
     as _i1004;
@@ -78,8 +84,8 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:local_auth/local_auth.dart' as _i152;
 import 'package:talker_flutter/talker_flutter.dart' as _i207;
 
-const String _test = 'test';
 const String _app = 'app';
+const String _test = 'test';
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
@@ -101,13 +107,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i895.Connectivity>(() => thirdPartyModule.connectivity);
     gh.lazySingleton<_i230.AppDatabase>(() => thirdPartyModule.database());
+    gh.lazySingleton<_i578.UniversalBleGateway>(
+      () => _i578.UniversalBleGateway(gh<_i207.Talker>()),
+      registerFor: {_app},
+    );
     gh.lazySingleton<_i78.BluetoothGateway>(
       () => _i977.FakeBluetoothGateway.empty(),
       registerFor: {_test},
-    );
-    gh.lazySingleton<_i78.BluetoothGateway>(
-      () => _i578.UniversalBleGateway(gh<_i207.Talker>()),
-      registerFor: {_app},
     );
     gh.lazySingleton<_i364.SessionStore>(
       () => _i364.SessionStore(gh<_i558.FlutterSecureStorage>()),
@@ -115,8 +121,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1044.ControllerSecretStore>(
       () => _i1044.ControllerSecretStore(gh<_i558.FlutterSecureStorage>()),
     );
-    gh.factory<_i1004.BluetoothReadinessCubit>(
-      () => _i1004.BluetoothReadinessCubit(gh<_i78.BluetoothGateway>()),
+    gh.lazySingleton<_i755.BluetoothSimulation>(
+      () => _i836.LocalBluetoothSimulation(
+        gh<_i230.AppDatabase>(),
+        gh<_i701.AppConfig>(),
+      ),
     );
     gh.lazySingleton<_i173.BiometricRepository>(
       () => _i393.LocalBiometricRepository(
@@ -172,6 +181,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i571.UnitRepository>(
       () => _i225.ApiUnitRepository(gh<_i574.BlutyApi>()),
     );
+    gh.lazySingleton<_i78.BluetoothGateway>(
+      () => _i467.SwitchingBluetoothGateway(
+        gh<_i578.UniversalBleGateway>(),
+        gh<_i755.BluetoothSimulation>(),
+        gh<_i864.OpeningRepository>(),
+        gh<_i1044.ControllerSecretStore>(),
+      ),
+      registerFor: {_app},
+    );
     gh.lazySingleton<_i60.AuthRepository>(
       () => _i40.ApiAuthRepository(
         gh<_i574.BlutyApi>(),
@@ -190,6 +208,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1044.ControllerSecretStore>(),
         gh<_i207.Talker>(),
       ),
+    );
+    gh.factory<_i1004.BluetoothReadinessCubit>(
+      () => _i1004.BluetoothReadinessCubit(gh<_i78.BluetoothGateway>()),
     );
     gh.lazySingleton<_i979.SessionCubit>(
       () => _i979.SessionCubit(gh<_i60.AuthRepository>()),

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
+import 'package:bluty/features/opening/domain/bluetooth_simulation.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
@@ -26,9 +29,34 @@ class _MockOpening extends Mock implements OpeningRepository;
 
 class _MockSync extends Mock implements SyncRepository;
 
+class _Simulation implements BluetoothSimulation {
+  _Simulation({required this.available});
+
+  @override
+  final bool available;
+  final changes = StreamController<bool>.broadcast();
+  bool on = false;
+
+  @override
+  Future<bool> enabled() async => on;
+
+  @override
+  Stream<bool> watch() async* {
+    yield on;
+    yield* changes.stream;
+  }
+
+  @override
+  Future<void> setEnabled({required bool on}) async {
+    this.on = on;
+    changes.add(on);
+  }
+}
+
 void main() {
   late _MockProfileCubit cubit;
   late FakeBluetoothGateway bluetooth;
+  late _Simulation simulation;
 
   /// Synced [ago], valid 7 days.
   ProfileState syncedAgo(Duration ago) => ProfileState.loaded(
@@ -56,6 +84,8 @@ void main() {
     when(opening.controllers).thenAnswer((_) async => []);
     when(sync.validity).thenAnswer((_) async => null);
     getIt.registerFactory<ScanCubit>(() => ScanCubit(bluetooth, opening, sync));
+    simulation = _Simulation(available: false);
+    getIt.registerFactory<BluetoothSimulation>(() => simulation);
   });
 
   tearDown(getIt.reset);
@@ -104,6 +134,37 @@ void main() {
     expect(find.text('Salir'), findsOneWidget);
     expect(find.text('Busca los accesos cercanos'), findsNWidgets(2));
     expect(find.text(l10n.openUnavailable), findsNothing);
+  });
+
+  group('the simulated controllers switch', () {
+    testWidgets('dev: off at first; on, kept', (tester) async {
+      simulation = _Simulation(available: true);
+      await pumpOpen(tester);
+
+      expect(find.text('Simular controladores'), findsOneWidget);
+      expect(
+        find.text('Solo en dev: abre sin un controlador real'),
+        findsOneWidget,
+      );
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      // Under the title, above the Bluetooth / Internet choice.
+      final top = tester.getTopLeft(find.text('Simular controladores')).dy;
+      expect(top, greaterThan(tester.getTopLeft(find.text('Abrir').first).dy));
+      expect(top, lessThan(tester.getTopLeft(find.text('Bluetooth')).dy));
+
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+
+      expect(simulation.on, isTrue);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    });
+
+    testWidgets('staging and prod: not there', (tester) async {
+      await pumpOpen(tester);
+
+      expect(find.text('Simular controladores'), findsNothing);
+      expect(find.byType(Switch), findsNothing);
+    });
   });
 
   testWidgets('3 days or less: the warning first of all, cards still usable', (

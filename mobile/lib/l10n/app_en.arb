@@ -318,5 +318,7 @@
   "deniedOutsideSchedule": "Outside your schedule",
   "deniedSyncExpired": "Update your data to open",
   "deniedUpdateApp": "Update the app to open",
-  "deniedNoAccess": "No access"
+  "deniedNoAccess": "No access",
+  "simulateControllers": "Simulate controllers",
+  "simulateControllersHint": "Dev only: opens without a real controller"
 }

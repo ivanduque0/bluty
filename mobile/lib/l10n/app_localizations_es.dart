@@ -776,4 +776,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deniedNoAccess => 'Sin acceso';
+
+  @override
+  String get simulateControllers => 'Simular controladores';
+
+  @override
+  String get simulateControllersHint =>
+      'Solo en dev: abre sin un controlador real';
 }

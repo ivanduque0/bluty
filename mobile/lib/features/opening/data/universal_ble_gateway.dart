@@ -12,8 +12,8 @@ import 'package:universal_ble/universal_ble.dart';
 
 /// [BluetoothGateway] over the phone's Bluetooth LE (universal_ble). Logs
 /// only which step failed and the error's type: never nonces, commands or
-/// keys.
-@LazySingleton(as: BluetoothGateway, env: [Env.app])
+/// keys. Reached through `SwitchingBluetoothGateway` (dev can simulate).
+@LazySingleton(env: [Env.app])
 class UniversalBleGateway implements BluetoothGateway {
   UniversalBleGateway(this._talker);
 

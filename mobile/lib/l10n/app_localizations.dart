@@ -1411,6 +1411,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No access'**
   String get deniedNoAccess;
+
+  /// No description provided for @simulateControllers.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulate controllers'**
+  String get simulateControllers;
+
+  /// No description provided for @simulateControllersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Dev only: opens without a real controller'**
+  String get simulateControllersHint;
 }
 
 class _AppLocalizationsDelegate
