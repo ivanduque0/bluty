@@ -22,7 +22,7 @@ Two tabs, the same for every role: **Inicio** and **Abrir**.
 |---|---|---|
 | 1 | Flavors, login bound to the phone, session renewal, profile with units | ✅ |
 | 2 | ✅ The design's theme (palette, type, shared widgets) applied to login and home. ✅ Sync (`/app/sync`, and who is logged in) into a local database, valid offline for 7 days and wiped on sign-out. ✅ **Inicio** from that database: active contract and switching it (*My contracts*), how long the data stays valid offline. ✅ *My profile*: details, the bound phone, the app's language, the fingerprint / Face ID setting (asked before opening from stage 5), logout | ✅ |
-| 3 | **My unit** for primary members: users (add, edit, schedules, restrictions, suspend) and the unit's access log | ⏳ |
+| 3 | **My unit** for primary members: users (add, edit, schedules, restrictions, suspend) and the unit's access log | ✅ |
 | 4 | The person's own access history (in *My profile*) | ⏳ |
 | 5 | **Abrir** over Bluetooth: Enter / Leave, scan, gates of the detected controllers, nothing shown when none is found; fake BLE first, then the ESP32; permissions; the fingerprint / Face ID before opening. With it, the queue of access events (with their direction), uploaded when the network is back | ⏳ |
 | 6 | **Abrir** over the internet | waits for the device link (M2) |
@@ -113,7 +113,7 @@ lib/
 │   ├── auth/                   # login, session, device identity
 │   ├── home/                   # Inicio, My contracts and My profile, read from the local database
 │   ├── settings/               # the phone's settings: the app's language, fingerprint / Face ID
-│   ├── unit/                   # My unit, for primary members: the unit's users, added and edited (online only)
+│   ├── unit/                   # My unit, for primary members: the unit's users (added and edited) and its access log (online only)
 │   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline;
 │                               # syncs on login/start, on resume and when the network returns; wiped on sign-out
 └── l10n/                       # English (template, and the fallback) and Spanish texts

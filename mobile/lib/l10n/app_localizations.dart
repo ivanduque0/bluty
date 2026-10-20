@@ -668,6 +668,336 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load your information.'**
   String get profileError;
 
+  /// No description provided for @searchNameOrPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or phone'**
+  String get searchNameOrPhone;
+
+  /// No description provided for @filterAccesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter accesses'**
+  String get filterAccesses;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearFilters;
+
+  /// No description provided for @datesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get datesLabel;
+
+  /// No description provided for @accessDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}'**
+  String accessDate(DateTime date);
+
+  /// No description provided for @directionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get directionLabel;
+
+  /// No description provided for @directionAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get directionAll;
+
+  /// No description provided for @directionEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries'**
+  String get directionEntries;
+
+  /// No description provided for @directionExits.
+  ///
+  /// In en, this message translates to:
+  /// **'Exits'**
+  String get directionExits;
+
+  /// No description provided for @resultLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get resultLabel;
+
+  /// No description provided for @resultAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get resultAll;
+
+  /// No description provided for @resultGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get resultGranted;
+
+  /// No description provided for @resultDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get resultDenied;
+
+  /// No description provided for @resultFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get resultFailed;
+
+  /// No description provided for @gateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate'**
+  String get gateLabel;
+
+  /// No description provided for @allGates.
+  ///
+  /// In en, this message translates to:
+  /// **'All gates'**
+  String get allGates;
+
+  /// No description provided for @applyFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get applyFilters;
+
+  /// No description provided for @dayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dayToday;
+
+  /// No description provided for @dayYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dayYesterday;
+
+  /// No description provided for @dayHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}'**
+  String dayHeader(DateTime date);
+
+  /// No description provided for @accessTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}'**
+  String accessTime(DateTime time);
+
+  /// No description provided for @accessWhenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {time}'**
+  String accessWhenToday(DateTime time);
+
+  /// No description provided for @accessWhenYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, {time}'**
+  String accessWhenYesterday(DateTime time);
+
+  /// No description provided for @accessWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String accessWhen(DateTime date, DateTime time);
+
+  /// No description provided for @directionEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get directionEntry;
+
+  /// No description provided for @directionExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get directionExit;
+
+  /// No description provided for @channelBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get channelBluetooth;
+
+  /// No description provided for @channelInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get channelInternet;
+
+  /// No description provided for @accessGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get accessGranted;
+
+  /// No description provided for @accessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get accessDenied;
+
+  /// No description provided for @accessFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get accessFailed;
+
+  /// No description provided for @accessUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get accessUnknown;
+
+  /// No description provided for @reasonGateNotInContract.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate isn\'t the building\'s'**
+  String get reasonGateNotInContract;
+
+  /// No description provided for @reasonMembershipDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer in the unit'**
+  String get reasonMembershipDeleted;
+
+  /// No description provided for @reasonMembershipNotYetValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Their access hasn\'t started yet'**
+  String get reasonMembershipNotYetValid;
+
+  /// No description provided for @reasonMembershipExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Their access expired'**
+  String get reasonMembershipExpired;
+
+  /// No description provided for @reasonInvalidChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Way not allowed'**
+  String get reasonInvalidChannel;
+
+  /// No description provided for @reasonInvalidRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role without access'**
+  String get reasonInvalidRole;
+
+  /// No description provided for @reasonInvalidScheduleMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid schedule'**
+  String get reasonInvalidScheduleMode;
+
+  /// No description provided for @reasonMembershipSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'User suspended'**
+  String get reasonMembershipSuspended;
+
+  /// No description provided for @reasonServiceRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening restricted'**
+  String get reasonServiceRestricted;
+
+  /// No description provided for @reasonGateRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate restricted'**
+  String get reasonGateRestricted;
+
+  /// No description provided for @reasonOutsideSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside their schedule'**
+  String get reasonOutsideSchedule;
+
+  /// No description provided for @reasonSyncExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Data expired'**
+  String get reasonSyncExpired;
+
+  /// No description provided for @reasonBluetoothFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect over Bluetooth'**
+  String get reasonBluetoothFailed;
+
+  /// No description provided for @reasonControllerRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate refused it'**
+  String get reasonControllerRejected;
+
+  /// No description provided for @reasonTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get reasonTimeout;
+
+  /// No description provided for @detailPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get detailPerson;
+
+  /// No description provided for @detailChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Via'**
+  String get detailChannel;
+
+  /// No description provided for @detailWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get detailWhen;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @noAccesses.
+  ///
+  /// In en, this message translates to:
+  /// **'No accesses yet.'**
+  String get noAccesses;
+
+  /// No description provided for @noAccessesFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'No accesses match these filters.'**
+  String get noAccessesFiltered;
+
+  /// No description provided for @accessesMoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more.'**
+  String get accessesMoreError;
+
+  /// No description provided for @accessesRefreshError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh the log.'**
+  String get accessesRefreshError;
+
   /// No description provided for @editUser.
   ///
   /// In en, this message translates to:

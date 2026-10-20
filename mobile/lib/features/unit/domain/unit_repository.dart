@@ -4,6 +4,7 @@ import 'package:bluty/features/unit/domain/add_member_failure.dart';
 import 'package:bluty/features/unit/domain/edit_member_failure.dart';
 import 'package:bluty/features/unit/domain/member_restrictions.dart';
 import 'package:bluty/features/unit/domain/phone_lookup.dart';
+import 'package:bluty/features/unit/domain/unit_access.dart';
 import 'package:bluty/features/unit/domain/unit_failure.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/domain/weekly_schedule.dart';
@@ -71,6 +72,15 @@ abstract interface class UnitRepository {
     required String membershipId,
     required String gateId,
     required bool allowed,
+  });
+
+  /// A page of the unit's access log (everyone's attempts), newest first:
+  /// the first one without [cursor], then each page's `nextCursor`.
+  Future<Result<AccessPage, UnitFailure>> accesses({
+    required String contractId,
+    required String unitId,
+    AccessFilters filters,
+    String? cursor,
   });
 
   /// Opening over the internet.

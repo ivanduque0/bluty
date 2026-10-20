@@ -336,6 +336,203 @@ class AppLocalizationsEs extends AppLocalizations {
   String get profileError => 'No se pudo cargar tu información.';
 
   @override
+  String get searchNameOrPhone => 'Nombre o teléfono';
+
+  @override
+  String get filterAccesses => 'Filtrar accesos';
+
+  @override
+  String get clearFilters => 'Limpiar';
+
+  @override
+  String get datesLabel => 'Fechas';
+
+  @override
+  String accessDate(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString';
+  }
+
+  @override
+  String get directionLabel => 'Sentido';
+
+  @override
+  String get directionAll => 'Todos';
+
+  @override
+  String get directionEntries => 'Entradas';
+
+  @override
+  String get directionExits => 'Salidas';
+
+  @override
+  String get resultLabel => 'Resultado';
+
+  @override
+  String get resultAll => 'Todos';
+
+  @override
+  String get resultGranted => 'Abiertas';
+
+  @override
+  String get resultDenied => 'Denegadas';
+
+  @override
+  String get resultFailed => 'Fallidas';
+
+  @override
+  String get gateLabel => 'Puerta';
+
+  @override
+  String get allGates => 'Todas las puertas';
+
+  @override
+  String get applyFilters => 'Aplicar filtros';
+
+  @override
+  String get dayToday => 'Hoy';
+
+  @override
+  String get dayYesterday => 'Ayer';
+
+  @override
+  String dayHeader(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.MMMEd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString';
+  }
+
+  @override
+  String accessTime(DateTime time) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return '$timeString';
+  }
+
+  @override
+  String accessWhenToday(DateTime time) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Hoy, $timeString';
+  }
+
+  @override
+  String accessWhenYesterday(DateTime time) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Ayer, $timeString';
+  }
+
+  @override
+  String accessWhen(DateTime date, DateTime time) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return '$dateString, $timeString';
+  }
+
+  @override
+  String get directionEntry => 'Entrada';
+
+  @override
+  String get directionExit => 'Salida';
+
+  @override
+  String get channelBluetooth => 'Bluetooth';
+
+  @override
+  String get channelInternet => 'Internet';
+
+  @override
+  String get accessGranted => 'Abierto';
+
+  @override
+  String get accessDenied => 'Denegado';
+
+  @override
+  String get accessFailed => 'Fallido';
+
+  @override
+  String get accessUnknown => 'Desconocido';
+
+  @override
+  String get reasonGateNotInContract => 'La puerta no es del edificio';
+
+  @override
+  String get reasonMembershipDeleted => 'Ya no está en la unidad';
+
+  @override
+  String get reasonMembershipNotYetValid => 'Su acceso aún no empieza';
+
+  @override
+  String get reasonMembershipExpired => 'Su acceso venció';
+
+  @override
+  String get reasonInvalidChannel => 'Vía no permitida';
+
+  @override
+  String get reasonInvalidRole => 'Rol sin acceso';
+
+  @override
+  String get reasonInvalidScheduleMode => 'Horario no válido';
+
+  @override
+  String get reasonMembershipSuspended => 'Usuario suspendido';
+
+  @override
+  String get reasonServiceRestricted => 'Apertura restringida';
+
+  @override
+  String get reasonGateRestricted => 'Puerta restringida';
+
+  @override
+  String get reasonOutsideSchedule => 'Fuera de su horario';
+
+  @override
+  String get reasonSyncExpired => 'Datos vencidos';
+
+  @override
+  String get reasonBluetoothFailed => 'No conectó por Bluetooth';
+
+  @override
+  String get reasonControllerRejected => 'La puerta lo rechazó';
+
+  @override
+  String get reasonTimeout => 'Sin respuesta';
+
+  @override
+  String get detailPerson => 'Persona';
+
+  @override
+  String get detailChannel => 'Vía';
+
+  @override
+  String get detailWhen => 'Fecha y hora';
+
+  @override
+  String get close => 'Cerrar';
+
+  @override
+  String get noAccesses => 'Aún no hay accesos.';
+
+  @override
+  String get noAccessesFiltered => 'No hay accesos con estos filtros.';
+
+  @override
+  String get accessesMoreError => 'No se pudieron cargar más.';
+
+  @override
+  String get accessesRefreshError => 'No se pudo actualizar el registro.';
+
+  @override
   String get editUser => 'Editar usuario';
 
   @override

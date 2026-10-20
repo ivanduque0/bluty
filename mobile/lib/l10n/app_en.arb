@@ -138,6 +138,92 @@
   "logout": "Log out",
   "retry": "Retry",
   "profileError": "Couldn't load your information.",
+  "searchNameOrPhone": "Name or phone",
+  "filterAccesses": "Filter accesses",
+  "clearFilters": "Clear",
+  "datesLabel": "Dates",
+  "accessDate": "{date}",
+  "@accessDate": {
+    "placeholders": {
+      "date": {"type": "DateTime", "format": "yMd"}
+    }
+  },
+  "directionLabel": "Direction",
+  "directionAll": "All",
+  "directionEntries": "Entries",
+  "directionExits": "Exits",
+  "resultLabel": "Result",
+  "resultAll": "All",
+  "resultGranted": "Opened",
+  "resultDenied": "Denied",
+  "resultFailed": "Failed",
+  "gateLabel": "Gate",
+  "allGates": "All gates",
+  "applyFilters": "Apply filters",
+  "dayToday": "Today",
+  "dayYesterday": "Yesterday",
+  "dayHeader": "{date}",
+  "@dayHeader": {
+    "placeholders": {
+      "date": {"type": "DateTime", "format": "MMMEd"}
+    }
+  },
+  "accessTime": "{time}",
+  "@accessTime": {
+    "placeholders": {
+      "time": {"type": "DateTime", "format": "Hm"}
+    }
+  },
+  "accessWhenToday": "Today, {time}",
+  "@accessWhenToday": {
+    "placeholders": {
+      "time": {"type": "DateTime", "format": "Hm"}
+    }
+  },
+  "accessWhenYesterday": "Yesterday, {time}",
+  "@accessWhenYesterday": {
+    "placeholders": {
+      "time": {"type": "DateTime", "format": "Hm"}
+    }
+  },
+  "accessWhen": "{date}, {time}",
+  "@accessWhen": {
+    "placeholders": {
+      "date": {"type": "DateTime", "format": "yMMMd"},
+      "time": {"type": "DateTime", "format": "Hm"}
+    }
+  },
+  "directionEntry": "Entry",
+  "directionExit": "Exit",
+  "channelBluetooth": "Bluetooth",
+  "channelInternet": "Internet",
+  "accessGranted": "Opened",
+  "accessDenied": "Denied",
+  "accessFailed": "Failed",
+  "accessUnknown": "Unknown",
+  "reasonGateNotInContract": "The gate isn't the building's",
+  "reasonMembershipDeleted": "No longer in the unit",
+  "reasonMembershipNotYetValid": "Their access hasn't started yet",
+  "reasonMembershipExpired": "Their access expired",
+  "reasonInvalidChannel": "Way not allowed",
+  "reasonInvalidRole": "Role without access",
+  "reasonInvalidScheduleMode": "Invalid schedule",
+  "reasonMembershipSuspended": "User suspended",
+  "reasonServiceRestricted": "Opening restricted",
+  "reasonGateRestricted": "Gate restricted",
+  "reasonOutsideSchedule": "Outside their schedule",
+  "reasonSyncExpired": "Data expired",
+  "reasonBluetoothFailed": "Couldn't connect over Bluetooth",
+  "reasonControllerRejected": "The gate refused it",
+  "reasonTimeout": "No answer",
+  "detailPerson": "Person",
+  "detailChannel": "Via",
+  "detailWhen": "Date and time",
+  "close": "Close",
+  "noAccesses": "No accesses yet.",
+  "noAccessesFiltered": "No accesses match these filters.",
+  "accessesMoreError": "Couldn't load more.",
+  "accessesRefreshError": "Couldn't refresh the log.",
   "editUser": "Edit user",
   "scheduleEmptyKeepsSaved": "Add at least one window. Until then, the saved hours still apply.",
   "memberPhoneRole": "{phone} · {role}",

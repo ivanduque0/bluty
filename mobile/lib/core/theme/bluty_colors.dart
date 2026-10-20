@@ -27,6 +27,8 @@ class BlutyColors extends ThemeExtension<BlutyColors> {
     required this.danger,
     required this.dangerSoft,
     required this.dangerText,
+    required this.internet,
+    required this.internetSoft,
     required this.heroTop,
     required this.heroBottom,
     required this.headerBottom,
@@ -69,6 +71,10 @@ class BlutyColors extends ThemeExtension<BlutyColors> {
   final Color dangerSoft;
   final Color dangerText;
 
+  /// Opening over the internet, apart from Bluetooth (the primary colour).
+  final Color internet;
+  final Color internetSoft;
+
   /// The login's hero gradient, top to bottom (a single colour in dark mode).
   final Color heroTop;
   final Color heroBottom;
@@ -103,6 +109,8 @@ class BlutyColors extends ThemeExtension<BlutyColors> {
     danger: Color(0xFFE5484D),
     dangerSoft: Color(0xFFFDECEC),
     dangerText: Color(0xFFC9353A),
+    internet: Color(0xFF5160C9),
+    internetSoft: Color(0xFFEEF0FF),
     heroTop: Color(0xFF14B8A6),
     heroBottom: Color(0xFF0A6E63),
     headerBottom: Color(0xFF0D8A7C),
@@ -131,6 +139,8 @@ class BlutyColors extends ThemeExtension<BlutyColors> {
     danger: Color(0xFFFF6B70),
     dangerSoft: Color(0xFF3A1618),
     dangerText: Color(0xFFFF6B70),
+    internet: Color(0xFF8F9BFF),
+    internetSoft: Color(0xFF1E2340),
     heroTop: Color(0xFF0F3B37),
     heroBottom: Color(0xFF0F3B37),
     headerBottom: Color(0xFF0F3B37),
@@ -168,6 +178,8 @@ class BlutyColors extends ThemeExtension<BlutyColors> {
     Color? danger,
     Color? dangerSoft,
     Color? dangerText,
+    Color? internet,
+    Color? internetSoft,
     Color? heroTop,
     Color? heroBottom,
     Color? headerBottom,
@@ -194,6 +206,8 @@ class BlutyColors extends ThemeExtension<BlutyColors> {
     danger: danger ?? this.danger,
     dangerSoft: dangerSoft ?? this.dangerSoft,
     dangerText: dangerText ?? this.dangerText,
+    internet: internet ?? this.internet,
+    internetSoft: internetSoft ?? this.internetSoft,
     heroTop: heroTop ?? this.heroTop,
     heroBottom: heroBottom ?? this.heroBottom,
     headerBottom: headerBottom ?? this.headerBottom,
@@ -226,6 +240,8 @@ class BlutyColors extends ThemeExtension<BlutyColors> {
       danger: mix(danger, other.danger),
       dangerSoft: mix(dangerSoft, other.dangerSoft),
       dangerText: mix(dangerText, other.dangerText),
+      internet: mix(internet, other.internet),
+      internetSoft: mix(internetSoft, other.internetSoft),
       heroTop: mix(heroTop, other.heroTop),
       heroBottom: mix(heroBottom, other.heroBottom),
       headerBottom: mix(headerBottom, other.headerBottom),

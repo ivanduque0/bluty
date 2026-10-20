@@ -1,11 +1,17 @@
 import 'package:bluty/api/generated/bluty_api.dart';
+import 'package:bluty/api/generated/models/access_event_dto.dart';
+import 'package:bluty/api/generated/models/access_event_dto_channel.dart';
+import 'package:bluty/api/generated/models/access_event_dto_direction.dart';
+import 'package:bluty/api/generated/models/access_event_dto_result.dart';
 import 'package:bluty/api/generated/models/add_member_dto.dart';
 import 'package:bluty/api/generated/models/add_member_dto_role.dart';
+import 'package:bluty/api/generated/models/direction.dart' as api;
 import 'package:bluty/api/generated/models/gate_restriction_dto_created_by_type.dart';
 import 'package:bluty/api/generated/models/member_response_dto.dart';
 import 'package:bluty/api/generated/models/member_response_dto_role.dart';
 import 'package:bluty/api/generated/models/member_response_dto_schedule_mode.dart';
 import 'package:bluty/api/generated/models/member_response_dto_suspended_by.dart';
+import 'package:bluty/api/generated/models/result.dart' as api;
 import 'package:bluty/api/generated/models/schedule_window_dto.dart';
 import 'package:bluty/api/generated/models/schedule_window_dto_day_of_week.dart';
 import 'package:bluty/api/generated/models/service.dart';
@@ -20,6 +26,7 @@ import 'package:bluty/features/unit/domain/add_member_failure.dart';
 import 'package:bluty/features/unit/domain/edit_member_failure.dart';
 import 'package:bluty/features/unit/domain/member_restrictions.dart';
 import 'package:bluty/features/unit/domain/phone_lookup.dart';
+import 'package:bluty/features/unit/domain/unit_access.dart';
 import 'package:bluty/features/unit/domain/unit_failure.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/domain/unit_repository.dart';
@@ -267,6 +274,61 @@ class ApiUnitRepository implements UnitRepository {
           );
   }
 
+  @override
+  Future<Result<AccessPage, UnitFailure>> accesses({
+    required String contractId,
+    required String unitId,
+    AccessFilters filters = const AccessFilters(),
+    String? cursor,
+  }) async {
+    final search = filters.search.trim();
+    try {
+      final page = await _api.appAccessEvents.appUnitEventsList(
+        contractId: contractId,
+        unitId: unitId,
+        result: switch (filters.result) {
+          AccessResult.granted => api.Result.granted,
+          AccessResult.denied => api.Result.denied,
+          AccessResult.failed => api.Result.failed,
+          AccessResult.unknown || null => null,
+        },
+        direction: switch (filters.direction) {
+          AccessDirection.entry => api.Direction.entry,
+          AccessDirection.exit => api.Direction.exit,
+          null => null,
+        },
+        cursor: cursor,
+        limit: _accessPageSize,
+        gateId: filters.gateId,
+        // Whole days on the phone's clock; `to` is exclusive: the day after.
+        // In UTC: the client sends them without an offset, and the backend
+        // would read a local time as its own.
+        from: switch (filters.fromDay) {
+          final day? => DateTime(day.year, day.month, day.day).toUtc(),
+          null => null,
+        },
+        to: switch (filters.toDay) {
+          final day? => DateTime(day.year, day.month, day.day + 1).toUtc(),
+          null => null,
+        },
+        // The backend takes 2 to 60 characters.
+        search: search.length >= 2
+            ? search.substring(0, search.length.clamp(0, 60))
+            : null,
+      );
+      return Result.ok(
+        AccessPage(
+          items: [for (final event in page.items) event.toDomain()],
+          nextCursor: page.nextCursor,
+        ),
+      );
+    } on DioException catch (error) {
+      return Result.failure(_failure(error));
+    }
+  }
+
+  static const _accessPageSize = 30;
+
   static Future<Result<T, EditMemberFailure>> _edit<T>(
     Future<T> Function() call,
   ) async {
@@ -353,6 +415,50 @@ extension on MemberResponseDto {
     suspended: suspended,
     suspendedByAdministration:
         suspendedBy == MemberResponseDtoSuspendedBy.cmsUser,
+  );
+}
+
+extension on AccessEventDto {
+  UnitAccess toDomain() => UnitAccess(
+    id: id,
+    personName: snapshot.userFullName,
+    phone: snapshot.userPhone,
+    gateName: snapshot.gateName,
+    direction: switch (direction) {
+      AccessEventDtoDirection.entry => AccessDirection.entry,
+      AccessEventDtoDirection.exit => AccessDirection.exit,
+      AccessEventDtoDirection.$unknown || null => null,
+    },
+    channel: switch (channel) {
+      AccessEventDtoChannel.ble => AccessChannel.bluetooth,
+      AccessEventDtoChannel.remote => AccessChannel.internet,
+      AccessEventDtoChannel.$unknown => AccessChannel.unknown,
+    },
+    result: switch (result) {
+      AccessEventDtoResult.granted => AccessResult.granted,
+      AccessEventDtoResult.denied => AccessResult.denied,
+      AccessEventDtoResult.failed => AccessResult.failed,
+      AccessEventDtoResult.$unknown => AccessResult.unknown,
+    },
+    reason: switch (reason) {
+      'gate_not_in_contract' => AccessReason.gateNotInContract,
+      'membership_deleted' => AccessReason.membershipDeleted,
+      'membership_suspended' => AccessReason.membershipSuspended,
+      'membership_not_yet_valid' => AccessReason.membershipNotYetValid,
+      'membership_expired' => AccessReason.membershipExpired,
+      'invalid_channel' => AccessReason.invalidChannel,
+      'service_restricted' => AccessReason.serviceRestricted,
+      'gate_restricted' => AccessReason.gateRestricted,
+      'invalid_role' => AccessReason.invalidRole,
+      'invalid_schedule_mode' => AccessReason.invalidScheduleMode,
+      'outside_schedule' => AccessReason.outsideSchedule,
+      'sync_expired' => AccessReason.syncExpired,
+      'ble_connection_failed' => AccessReason.bluetoothFailed,
+      'controller_rejected' => AccessReason.controllerRejected,
+      'timeout' => AccessReason.timeout,
+      _ => null,
+    },
+    occurredAt: occurredAt,
   );
 }
 

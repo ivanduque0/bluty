@@ -335,6 +335,203 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileError => 'Couldn\'t load your information.';
 
   @override
+  String get searchNameOrPhone => 'Name or phone';
+
+  @override
+  String get filterAccesses => 'Filter accesses';
+
+  @override
+  String get clearFilters => 'Clear';
+
+  @override
+  String get datesLabel => 'Dates';
+
+  @override
+  String accessDate(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString';
+  }
+
+  @override
+  String get directionLabel => 'Direction';
+
+  @override
+  String get directionAll => 'All';
+
+  @override
+  String get directionEntries => 'Entries';
+
+  @override
+  String get directionExits => 'Exits';
+
+  @override
+  String get resultLabel => 'Result';
+
+  @override
+  String get resultAll => 'All';
+
+  @override
+  String get resultGranted => 'Opened';
+
+  @override
+  String get resultDenied => 'Denied';
+
+  @override
+  String get resultFailed => 'Failed';
+
+  @override
+  String get gateLabel => 'Gate';
+
+  @override
+  String get allGates => 'All gates';
+
+  @override
+  String get applyFilters => 'Apply filters';
+
+  @override
+  String get dayToday => 'Today';
+
+  @override
+  String get dayYesterday => 'Yesterday';
+
+  @override
+  String dayHeader(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.MMMEd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString';
+  }
+
+  @override
+  String accessTime(DateTime time) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return '$timeString';
+  }
+
+  @override
+  String accessWhenToday(DateTime time) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Today, $timeString';
+  }
+
+  @override
+  String accessWhenYesterday(DateTime time) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Yesterday, $timeString';
+  }
+
+  @override
+  String accessWhen(DateTime date, DateTime time) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return '$dateString, $timeString';
+  }
+
+  @override
+  String get directionEntry => 'Entry';
+
+  @override
+  String get directionExit => 'Exit';
+
+  @override
+  String get channelBluetooth => 'Bluetooth';
+
+  @override
+  String get channelInternet => 'Internet';
+
+  @override
+  String get accessGranted => 'Opened';
+
+  @override
+  String get accessDenied => 'Denied';
+
+  @override
+  String get accessFailed => 'Failed';
+
+  @override
+  String get accessUnknown => 'Unknown';
+
+  @override
+  String get reasonGateNotInContract => 'The gate isn\'t the building\'s';
+
+  @override
+  String get reasonMembershipDeleted => 'No longer in the unit';
+
+  @override
+  String get reasonMembershipNotYetValid => 'Their access hasn\'t started yet';
+
+  @override
+  String get reasonMembershipExpired => 'Their access expired';
+
+  @override
+  String get reasonInvalidChannel => 'Way not allowed';
+
+  @override
+  String get reasonInvalidRole => 'Role without access';
+
+  @override
+  String get reasonInvalidScheduleMode => 'Invalid schedule';
+
+  @override
+  String get reasonMembershipSuspended => 'User suspended';
+
+  @override
+  String get reasonServiceRestricted => 'Opening restricted';
+
+  @override
+  String get reasonGateRestricted => 'Gate restricted';
+
+  @override
+  String get reasonOutsideSchedule => 'Outside their schedule';
+
+  @override
+  String get reasonSyncExpired => 'Data expired';
+
+  @override
+  String get reasonBluetoothFailed => 'Couldn\'t connect over Bluetooth';
+
+  @override
+  String get reasonControllerRejected => 'The gate refused it';
+
+  @override
+  String get reasonTimeout => 'No answer';
+
+  @override
+  String get detailPerson => 'Person';
+
+  @override
+  String get detailChannel => 'Via';
+
+  @override
+  String get detailWhen => 'Date and time';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get noAccesses => 'No accesses yet.';
+
+  @override
+  String get noAccessesFiltered => 'No accesses match these filters.';
+
+  @override
+  String get accessesMoreError => 'Couldn\'t load more.';
+
+  @override
+  String get accessesRefreshError => 'Couldn\'t refresh the log.';
+
+  @override
   String get editUser => 'Edit user';
 
   @override

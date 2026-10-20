@@ -10,13 +10,15 @@ import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/unit/domain/unit_failure.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/presentation/schedule_summary.dart';
+import 'package:bluty/features/unit/presentation/unit_accesses_cubit.dart';
+import 'package:bluty/features/unit/presentation/unit_accesses_tab.dart';
 import 'package:bluty/features/unit/presentation/unit_members_cubit.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// "Mi unidad": a primary member's unit, its users and (later) its accesses.
+/// "Mi unidad": a primary member's unit, its users and its access log.
 /// Online only.
 class MyUnitPage extends StatelessWidget {
   const MyUnitPage({required this.contractId, required this.unitId, super.key});
@@ -32,6 +34,15 @@ class MyUnitPage extends StatelessWidget {
         create: (_) {
           final cubit = getIt<UnitMembersCubit>();
           unawaited(cubit.load(contractId: contractId, unitId: unitId));
+          return cubit;
+        },
+      ),
+      // Created (and loaded) when "Accesos" is first shown; kept while the
+      // page is open, so switching tabs doesn't reload it.
+      BlocProvider(
+        create: (_) {
+          final cubit = getIt<UnitAccessesCubit>();
+          unawaited(cubit.start(contractId: contractId, unitId: unitId));
           return cubit;
         },
       ),
@@ -107,8 +118,7 @@ class _MyUnitView extends StatelessWidget {
                         unitId: unitId,
                         selfUserId: profile?.user.id,
                       ),
-                      // The access log comes with T5.
-                      const SizedBox.shrink(),
+                      UnitAccessesTab(unitId: unitId),
                     ],
                   ),
                 ),

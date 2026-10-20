@@ -52,6 +52,8 @@ import 'package:bluty/features/unit/presentation/add_member_cubit.dart'
     as _i128;
 import 'package:bluty/features/unit/presentation/edit_member_cubit.dart'
     as _i600;
+import 'package:bluty/features/unit/presentation/unit_accesses_cubit.dart'
+    as _i688;
 import 'package:bluty/features/unit/presentation/unit_members_cubit.dart'
     as _i708;
 import 'package:connectivity_plus/connectivity_plus.dart' as _i895;
@@ -161,6 +163,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i353.LoginCubit>(
       () => _i353.LoginCubit(gh<_i60.AuthRepository>()),
+    );
+    gh.factory<_i688.UnitAccessesCubit>(
+      () => _i688.UnitAccessesCubit(gh<_i571.UnitRepository>()),
     );
     gh.lazySingleton<_i539.SyncScheduler>(
       () => _i539.SyncScheduler(
