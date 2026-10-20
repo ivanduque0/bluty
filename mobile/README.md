@@ -57,7 +57,7 @@ There are three flavors, installable side by side:
 | `staging` | Bluty Staging | `com.bluty.app.staging` | `config/staging.json` | ✅ |
 | `prod` | Bluty | `com.bluty.app` | `config/prod.json` (HTTPS) | ❌ |
 
-Each flavor's settings are in `config/<flavor>.json` and always go with it:
+Each flavor's settings are in `config/<flavor>.json` and always go with it (without its `FLAVOR` the app refuses to start rather than assume dev):
 
 ```bash
 fvm flutter pub get

@@ -9,12 +9,26 @@ class AppConfig {
   const AppConfig({required this.flavor, required this.apiUrl});
 
   /// Reads the values compiled into this build.
-  factory AppConfig.fromEnvironment() {
-    const flavorName = String.fromEnvironment('FLAVOR', defaultValue: 'dev');
-    const apiUrl = String.fromEnvironment('API_URL');
-    final flavor = Flavor.values.byName(flavorName);
+  factory AppConfig.fromEnvironment() => AppConfig.parse(
+    flavor: const String.fromEnvironment('FLAVOR'),
+    apiUrl: const String.fromEnvironment('API_URL'),
+  );
+
+  /// Refuses to start without a known [flavor]: assuming dev would give a
+  /// prod build the debugging tools and the simulated controllers.
+  factory AppConfig.parse({required String flavor, required String apiUrl}) {
+    if (flavor.isEmpty) {
+      throw StateError(
+        'FLAVOR is not set: build with '
+        '--dart-define-from-file=config/<flavor>.json',
+      );
+    }
+    final known = Flavor.values.asNameMap()[flavor];
+    if (known == null) {
+      throw StateError('Unknown FLAVOR "$flavor": dev, staging or prod');
+    }
     return AppConfig(
-      flavor: flavor,
+      flavor: known,
       apiUrl: apiUrl.isNotEmpty ? apiUrl : _localApi(),
     );
   }
