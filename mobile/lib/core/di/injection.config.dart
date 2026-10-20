@@ -28,6 +28,9 @@ import 'package:bluty/features/home/data/local_profile_repository.dart'
     as _i241;
 import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
 import 'package:bluty/features/home/presentation/profile_cubit.dart' as _i189;
+import 'package:bluty/features/opening/data/local_opening_repository.dart'
+    as _i272;
+import 'package:bluty/features/opening/domain/opening_repository.dart' as _i864;
 import 'package:bluty/features/settings/data/local_biometric_repository.dart'
     as _i393;
 import 'package:bluty/features/settings/data/local_settings_repository.dart'
@@ -117,6 +120,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i833.DeviceInfoPlugin>(),
         gh<_i558.FlutterSecureStorage>(),
       ),
+    );
+    gh.lazySingleton<_i864.OpeningRepository>(
+      () => _i272.LocalOpeningRepository(gh<_i230.AppDatabase>()),
     );
     gh.lazySingleton<_i224.AuthInterceptor>(
       () => _i224.AuthInterceptor(

@@ -72,6 +72,9 @@ dependencies:
   # Pinned to 7.3.1: 7.3.2 needs a dbus (Linux only) that universal_ble's bluez
   # can't use. Lift the pin once either side updates.
   connectivity_plus: 7.3.1
+  # The contract's time zone (IANA), to check schedules offline as the backend
+  # does: a member's hours are the building's, not the phone's.
+  timezone: ^0.11.2
 
   # ── Languages ────────────────────────────────────────────────────────────
   # Spanish and English: Flutter's own texts (dates, system widgets)…

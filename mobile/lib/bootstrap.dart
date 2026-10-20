@@ -1,6 +1,7 @@
 import 'package:bluty/app/app.dart';
 import 'package:bluty/core/config/app_config.dart';
 import 'package:bluty/core/di/injection.dart';
+import 'package:bluty/core/time/time_zones.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/settings/presentation/appearance_cubit.dart';
 import 'package:bluty/features/settings/presentation/language_cubit.dart';
@@ -29,6 +30,9 @@ Future<void> bootstrap() async {
   }
   FlutterError.onError = (details) =>
       talker.handle(details.exception, details.stack);
+
+  // The time zones, for schedules in the contract's own (opening offline).
+  loadTimeZones();
 
   // The app starts in the language and appearance chosen on the phone,
   // without a flash of the phone's own.
