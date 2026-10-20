@@ -1,0 +1,253 @@
+import 'dart:async';
+
+import 'package:bluty/core/di/injection.dart';
+import 'package:bluty/core/theme/bluty_colors.dart';
+import 'package:bluty/features/home/presentation/profile_cubit.dart';
+import 'package:bluty/features/opening/domain/open_channel.dart';
+import 'package:bluty/features/sync/domain/sync_validity.dart';
+import 'package:bluty/features/sync/presentation/validity_notice.dart';
+import 'package:bluty/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+/// "Abrir": where the person is (the active contract and unit), how to talk
+/// to the gate (Bluetooth; the internet comes with stage 6) and "Entrar" /
+/// "Salir". Read from the phone, so it works offline; with the data expired
+/// there's nothing to open until it updates.
+class OpenPage extends StatelessWidget {
+  const OpenPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => getIt<ProfileCubit>()..watch(),
+    child: const _OpenView(),
+  );
+}
+
+class _OpenView extends StatelessWidget {
+  const _OpenView();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: BlocBuilder<ProfileCubit, ProfileState>(
+          builder: (context, state) => switch (state) {
+            ProfileLoaded(:final profile) => ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                Text(l10n.openTitle, style: text.headlineSmall),
+                if (profile.activeMembership case final active?)
+                  Text(
+                    '${active.contractName} · ${active.unitLabel}',
+                    style: text.bodySmall,
+                  ),
+                const SizedBox(height: 16),
+                // First of all: the person must see it before trying.
+                ValidityNotice.warning(
+                  validity: profile.validity,
+                  onUpdate: context.read<ProfileCubit>().refresh,
+                ),
+                SegmentedButton<OpenChannel>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: OpenChannel.bluetooth,
+                      icon: const Icon(Icons.bluetooth_rounded),
+                      label: Text(l10n.channelBluetooth),
+                    ),
+                    // Opening over the internet comes with stage 6.
+                    ButtonSegment(
+                      value: OpenChannel.internet,
+                      icon: const Icon(Icons.wifi_rounded),
+                      label: Text(l10n.channelInternet),
+                      enabled: false,
+                    ),
+                  ],
+                  selected: const {OpenChannel.bluetooth},
+                  onSelectionChanged: (_) {},
+                ),
+                const SizedBox(height: 16),
+                _DirectionCards(validity: profile.validity),
+              ],
+            ),
+            ProfileFailed() => Center(child: Text(l10n.profileError)),
+            _ => const Center(child: CircularProgressIndicator()),
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// "Entrar" and "Salir", usable while the data is valid. Kept current while
+/// shown: redrawn when the data expires and when the app comes back.
+class _DirectionCards extends StatefulWidget {
+  const _DirectionCards({required this.validity});
+
+  final SyncValidity validity;
+
+  @override
+  State<_DirectionCards> createState() => _DirectionCardsState();
+}
+
+class _DirectionCardsState extends State<_DirectionCards> {
+  late final AppLifecycleListener _lifecycle;
+  Timer? _expiry;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(_DirectionCards oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.validity != widget.validity) _schedule();
+  }
+
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  /// Redrawn a second after `validUntil`, to be past it.
+  void _schedule() {
+    _expiry?.cancel();
+    final left = widget.validity.validUntil.difference(DateTime.now());
+    if (left.isNegative) return;
+    _expiry = Timer(left + const Duration(seconds: 1), _refresh);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final usable = widget.validity.isValidAt(DateTime.now());
+    // The scan and the opening come with T5 (stage 5).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _DirectionCard(
+          title: l10n.openEnter,
+          icon: Icons.login_rounded,
+          usable: usable,
+          emphasized: true,
+        ),
+        const SizedBox(height: 14),
+        _DirectionCard(
+          title: l10n.openLeave,
+          icon: Icons.logout_rounded,
+          usable: usable,
+          emphasized: false,
+        ),
+      ],
+    );
+  }
+}
+
+/// "Entrar" stands out (a gradient); "Salir" is a plain card. Greyed out when
+/// not [usable].
+class _DirectionCard extends StatelessWidget {
+  const _DirectionCard({
+    required this.title,
+    required this.icon,
+    required this.usable,
+    required this.emphasized,
+  });
+
+  final String title;
+  final IconData icon;
+  final bool usable;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = BlutyColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final onGradient = usable && emphasized;
+    final ink = !usable
+        ? c.inkMuted
+        : onGradient
+        ? c.onHero
+        : c.ink;
+
+    return Container(
+      height: 172,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: !usable
+            ? c.surfaceAlt
+            : onGradient
+            ? null
+            : c.surface,
+        gradient: onGradient
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [c.heroTop, c.heroBottom],
+              )
+            : null,
+        border: usable && !emphasized ? Border.all(color: c.line) : null,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (usable)
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: onGradient ? c.surface : c.primarySoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: c.primaryText),
+            ),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: text.headlineSmall?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      usable ? l10n.openSearchHint : l10n.openUnavailable,
+                      style: text.bodySmall?.copyWith(
+                        color: onGradient ? c.onHeroSoft : c.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (usable)
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: onGradient ? c.onHero : c.primaryText,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

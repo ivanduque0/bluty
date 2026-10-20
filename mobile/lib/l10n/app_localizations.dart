@@ -728,6 +728,48 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load your information.'**
   String get profileError;
 
+  /// No description provided for @tabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// No description provided for @tabOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get tabOpen;
+
+  /// No description provided for @openTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openTitle;
+
+  /// No description provided for @openEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter'**
+  String get openEnter;
+
+  /// No description provided for @openLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get openLeave;
+
+  /// No description provided for @openSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds the accesses nearby'**
+  String get openSearchHint;
+
+  /// No description provided for @openUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available until updated'**
+  String get openUnavailable;
+
   /// No description provided for @searchNameOrPhone.
   ///
   /// In en, this message translates to:

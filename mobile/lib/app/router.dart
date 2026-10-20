@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:bluty/app/app_shell.dart';
 import 'package:bluty/features/auth/presentation/login/login_page.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
 import 'package:bluty/features/home/presentation/contracts_page.dart';
 import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
+import 'package:bluty/features/opening/presentation/open_page.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/presentation/add_member_page.dart';
 import 'package:bluty/features/unit/presentation/edit_member_page.dart';
@@ -15,20 +17,39 @@ import 'package:talker_flutter/talker_flutter.dart';
 
 part 'router.g.dart';
 
-@TypedGoRoute<HomeRoute>(
-  path: '/',
-  routes: [
-    TypedGoRoute<ContractsRoute>(path: 'contracts'),
-    TypedGoRoute<ProfileRoute>(path: 'profile'),
-    TypedGoRoute<MyUnitRoute>(
-      path: 'unit/:contractId/:unitId',
-      routes: [
-        TypedGoRoute<AddMemberRoute>(path: 'add'),
-        TypedGoRoute<EditMemberRoute>(path: 'member/:membershipId'),
-      ],
+/// The two tabs, "Inicio" and "Abrir", each keeping its own state. Screens
+/// opened from them (contracts, profile, My unit) are routes of their own, so
+/// they cover the tab bar.
+@TypedStatefulShellRoute<AppShellRoute>(
+  branches: [
+    TypedStatefulShellBranch<HomeBranch>(
+      routes: [TypedGoRoute<HomeRoute>(path: '/')],
+    ),
+    TypedStatefulShellBranch<OpenBranch>(
+      routes: [TypedGoRoute<OpenRoute>(path: '/open')],
     ),
   ],
 )
+class AppShellRoute extends StatefulShellRouteData {
+  const AppShellRoute();
+
+  @override
+  Widget builder(
+    BuildContext context,
+    GoRouterState state,
+    StatefulNavigationShell navigationShell,
+  ) => AppShell(navigationShell: navigationShell);
+}
+
+class HomeBranch extends StatefulShellBranchData {
+  const HomeBranch();
+}
+
+class OpenBranch extends StatefulShellBranchData {
+  const OpenBranch();
+}
+
+/// "Inicio".
 class HomeRoute extends GoRouteData with $HomeRoute {
   const HomeRoute();
 
@@ -36,7 +57,16 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   Widget build(BuildContext context, GoRouterState state) => const HomePage();
 }
 
+/// "Abrir".
+class OpenRoute extends GoRouteData with $OpenRoute {
+  const OpenRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => const OpenPage();
+}
+
 /// "My contracts", to switch the active one.
+@TypedGoRoute<ContractsRoute>(path: '/contracts')
 class ContractsRoute extends GoRouteData with $ContractsRoute {
   const ContractsRoute();
 
@@ -46,6 +76,13 @@ class ContractsRoute extends GoRouteData with $ContractsRoute {
 }
 
 /// "My unit", for a primary member of it.
+@TypedGoRoute<MyUnitRoute>(
+  path: '/unit/:contractId/:unitId',
+  routes: [
+    TypedGoRoute<AddMemberRoute>(path: 'add'),
+    TypedGoRoute<EditMemberRoute>(path: 'member/:membershipId'),
+  ],
+)
 class MyUnitRoute extends GoRouteData with $MyUnitRoute {
   const MyUnitRoute({required this.contractId, required this.unitId});
 
@@ -105,6 +142,7 @@ class EditMemberRoute extends GoRouteData with $EditMemberRoute {
 }
 
 /// "My profile".
+@TypedGoRoute<ProfileRoute>(path: '/profile')
 class ProfileRoute extends GoRouteData with $ProfileRoute {
   const ProfileRoute();
 

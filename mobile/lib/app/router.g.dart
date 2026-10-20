@@ -6,42 +6,42 @@ part of 'router.dart';
 // GoRouterGenerator
 // **************************************************************************
 
-List<RouteBase> get $appRoutes => [$homeRoute, $loginRoute, $logsRoute];
+List<RouteBase> get $appRoutes => [
+  $appShellRoute,
+  $contractsRoute,
+  $myUnitRoute,
+  $profileRoute,
+  $loginRoute,
+  $logsRoute,
+];
 
-RouteBase get $homeRoute => GoRouteData.$route(
-  path: '/',
-  hasOverriddenOnExit: false,
-  factory: $HomeRoute._fromState,
-  routes: [
-    GoRouteData.$route(
-      path: 'contracts',
-      hasOverriddenOnExit: false,
-      factory: $ContractsRoute._fromState,
-    ),
-    GoRouteData.$route(
-      path: 'profile',
-      hasOverriddenOnExit: false,
-      factory: $ProfileRoute._fromState,
-    ),
-    GoRouteData.$route(
-      path: 'unit/:contractId/:unitId',
-      hasOverriddenOnExit: false,
-      factory: $MyUnitRoute._fromState,
+RouteBase get $appShellRoute => StatefulShellRouteData.$route(
+  factory: $AppShellRouteExtension._fromState,
+  branches: [
+    StatefulShellBranchData.$branch(
       routes: [
         GoRouteData.$route(
-          path: 'add',
+          path: '/',
           hasOverriddenOnExit: false,
-          factory: $AddMemberRoute._fromState,
+          factory: $HomeRoute._fromState,
         ),
+      ],
+    ),
+    StatefulShellBranchData.$branch(
+      routes: [
         GoRouteData.$route(
-          path: 'member/:membershipId',
+          path: '/open',
           hasOverriddenOnExit: false,
-          factory: $EditMemberRoute._fromState,
+          factory: $OpenRoute._fromState,
         ),
       ],
     ),
   ],
 );
+
+extension $AppShellRouteExtension on AppShellRoute {
+  static AppShellRoute _fromState(GoRouterState state) => const AppShellRoute();
+}
 
 mixin $HomeRoute on GoRouteData {
   static HomeRoute _fromState(GoRouterState state) => const HomeRoute();
@@ -62,6 +62,32 @@ mixin $HomeRoute on GoRouteData {
   @override
   void replace(BuildContext context) => context.replace(location);
 }
+
+mixin $OpenRoute on GoRouteData {
+  static OpenRoute _fromState(GoRouterState state) => const OpenRoute();
+
+  @override
+  String get location => GoRouteData.$location('/open');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $contractsRoute => GoRouteData.$route(
+  path: '/contracts',
+  hasOverriddenOnExit: false,
+  factory: $ContractsRoute._fromState,
+);
 
 mixin $ContractsRoute on GoRouteData {
   static ContractsRoute _fromState(GoRouterState state) =>
@@ -84,25 +110,23 @@ mixin $ContractsRoute on GoRouteData {
   void replace(BuildContext context) => context.replace(location);
 }
 
-mixin $ProfileRoute on GoRouteData {
-  static ProfileRoute _fromState(GoRouterState state) => const ProfileRoute();
-
-  @override
-  String get location => GoRouteData.$location('/profile');
-
-  @override
-  void go(BuildContext context) => context.go(location);
-
-  @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
-
-  @override
-  void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
-
-  @override
-  void replace(BuildContext context) => context.replace(location);
-}
+RouteBase get $myUnitRoute => GoRouteData.$route(
+  path: '/unit/:contractId/:unitId',
+  hasOverriddenOnExit: false,
+  factory: $MyUnitRoute._fromState,
+  routes: [
+    GoRouteData.$route(
+      path: 'add',
+      hasOverriddenOnExit: false,
+      factory: $AddMemberRoute._fromState,
+    ),
+    GoRouteData.$route(
+      path: 'member/:membershipId',
+      hasOverriddenOnExit: false,
+      factory: $EditMemberRoute._fromState,
+    ),
+  ],
+);
 
 mixin $MyUnitRoute on GoRouteData {
   static MyUnitRoute _fromState(GoRouterState state) => MyUnitRoute(
@@ -190,6 +214,32 @@ mixin $EditMemberRoute on GoRouteData {
   @override
   void replace(BuildContext context) =>
       context.replace(location, extra: _self.$extra);
+}
+
+RouteBase get $profileRoute => GoRouteData.$route(
+  path: '/profile',
+  hasOverriddenOnExit: false,
+  factory: $ProfileRoute._fromState,
+);
+
+mixin $ProfileRoute on GoRouteData {
+  static ProfileRoute _fromState(GoRouterState state) => const ProfileRoute();
+
+  @override
+  String get location => GoRouteData.$location('/profile');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
 }
 
 RouteBase get $loginRoute => GoRouteData.$route(

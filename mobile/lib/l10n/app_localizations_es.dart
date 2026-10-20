@@ -384,6 +384,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get profileError => 'No se pudo cargar tu información.';
 
   @override
+  String get tabHome => 'Inicio';
+
+  @override
+  String get tabOpen => 'Abrir';
+
+  @override
+  String get openTitle => 'Abrir';
+
+  @override
+  String get openEnter => 'Entrar';
+
+  @override
+  String get openLeave => 'Salir';
+
+  @override
+  String get openSearchHint => 'Busca los accesos cercanos';
+
+  @override
+  String get openUnavailable => 'No disponible sin actualizar';
+
+  @override
   String get searchNameOrPhone => 'Nombre o teléfono';
 
   @override
