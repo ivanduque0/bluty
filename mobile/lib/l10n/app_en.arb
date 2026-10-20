@@ -290,5 +290,33 @@
   "editNotManageable": "Only the administration manages primary members.",
   "editOutOfDate": "It had already changed. Go back and try again.",
   "editNotFound": "They're no longer in the unit.",
-  "editError": "Couldn't save the change. Try again."
+  "editError": "Couldn't save the change. Try again.",
+  "scanSearching": "Looking for accesses nearby…",
+  "scanGetCloser": "Get closer to the entrance",
+  "scanFound": "{count, plural, =0{No access available nearby} =1{1 access near you} other{{count} accesses near you}}",
+  "@scanFound": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "scanSearchAgain": "Search again",
+  "scanOnlyDetected": "Only accesses of the controllers detected",
+  "scanNoneTitle": "No accesses nearby",
+  "scanNoneBody": "We found no controllers of your contracts. Get closer to the entrance and try again.",
+  "signalStrong": "strong signal",
+  "signalMedium": "medium signal",
+  "signalWeak": "weak signal",
+  "gateEntry": "Entry",
+  "gateExit": "Exit",
+  "openGate": "Open",
+  "deniedRestrictedByBuilding": "Restricted by the building",
+  "deniedRestrictedForUnit": "Restricted for your unit",
+  "deniedRestrictedForYou": "Restricted for you",
+  "deniedRestricted": "Restricted",
+  "deniedBluetoothRestricted": "Opening over Bluetooth restricted",
+  "deniedSuspended": "Access suspended",
+  "deniedOutsideSchedule": "Outside your schedule",
+  "deniedSyncExpired": "Update your data to open",
+  "deniedUpdateApp": "Update the app to open",
+  "deniedNoAccess": "No access"
 }

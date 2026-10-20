@@ -9,6 +9,7 @@ import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
+import 'package:bluty/features/opening/presentation/scan_page.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/presentation/add_member_page.dart';
 import 'package:bluty/features/unit/presentation/edit_member_page.dart';
@@ -77,6 +78,18 @@ class BluetoothNeededRoute extends GoRouteData with $BluetoothNeededRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       BluetoothNeededPage(direction: direction);
+}
+
+/// Searching for the accesses nearby over Bluetooth, from "Abrir".
+@TypedGoRoute<ScanRoute>(path: '/scan')
+class ScanRoute extends GoRouteData with $ScanRoute {
+  const ScanRoute({required this.direction});
+
+  final OpenDirection direction;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      ScanPage(direction: direction);
 }
 
 /// "My contracts", to switch the active one.

@@ -1273,6 +1273,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the change. Try again.'**
   String get editError;
+
+  /// No description provided for @scanSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for accesses nearby…'**
+  String get scanSearching;
+
+  /// No description provided for @scanGetCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'Get closer to the entrance'**
+  String get scanGetCloser;
+
+  /// No description provided for @scanFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No access available nearby} =1{1 access near you} other{{count} accesses near you}}'**
+  String scanFound(int count);
+
+  /// No description provided for @scanSearchAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Search again'**
+  String get scanSearchAgain;
+
+  /// No description provided for @scanOnlyDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Only accesses of the controllers detected'**
+  String get scanOnlyDetected;
+
+  /// No description provided for @scanNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No accesses nearby'**
+  String get scanNoneTitle;
+
+  /// No description provided for @scanNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We found no controllers of your contracts. Get closer to the entrance and try again.'**
+  String get scanNoneBody;
+
+  /// No description provided for @signalStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'strong signal'**
+  String get signalStrong;
+
+  /// No description provided for @signalMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'medium signal'**
+  String get signalMedium;
+
+  /// No description provided for @signalWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'weak signal'**
+  String get signalWeak;
+
+  /// No description provided for @gateEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get gateEntry;
+
+  /// No description provided for @gateExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get gateExit;
+
+  /// No description provided for @openGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openGate;
+
+  /// No description provided for @deniedRestrictedByBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted by the building'**
+  String get deniedRestrictedByBuilding;
+
+  /// No description provided for @deniedRestrictedForUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted for your unit'**
+  String get deniedRestrictedForUnit;
+
+  /// No description provided for @deniedRestrictedForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted for you'**
+  String get deniedRestrictedForYou;
+
+  /// No description provided for @deniedRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted'**
+  String get deniedRestricted;
+
+  /// No description provided for @deniedBluetoothRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening over Bluetooth restricted'**
+  String get deniedBluetoothRestricted;
+
+  /// No description provided for @deniedSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Access suspended'**
+  String get deniedSuspended;
+
+  /// No description provided for @deniedOutsideSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside your schedule'**
+  String get deniedOutsideSchedule;
+
+  /// No description provided for @deniedSyncExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your data to open'**
+  String get deniedSyncExpired;
+
+  /// No description provided for @deniedUpdateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the app to open'**
+  String get deniedUpdateApp;
+
+  /// No description provided for @deniedNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access'**
+  String get deniedNoAccess;
 }
 
 class _AppLocalizationsDelegate

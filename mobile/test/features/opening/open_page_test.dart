@@ -4,9 +4,13 @@ import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
+import 'package:bluty/features/opening/domain/opening_repository.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
+import 'package:bluty/features/opening/presentation/scan_cubit.dart';
+import 'package:bluty/features/opening/presentation/scan_page.dart';
+import 'package:bluty/features/sync/domain/sync_repository.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +21,10 @@ import 'package:mocktail/mocktail.dart';
 import '../../helpers/fixtures.dart';
 
 class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
+
+class _MockOpening extends Mock implements OpeningRepository;
+
+class _MockSync extends Mock implements SyncRepository;
 
 void main() {
   late _MockProfileCubit cubit;
@@ -42,6 +50,12 @@ void main() {
     getIt.registerFactory<BluetoothReadinessCubit>(
       () => BluetoothReadinessCubit(bluetooth),
     );
+    final opening = _MockOpening();
+    final sync = _MockSync();
+    when(opening.memberships).thenAnswer((_) async => []);
+    when(opening.controllers).thenAnswer((_) async => []);
+    when(sync.validity).thenAnswer((_) async => null);
+    getIt.registerFactory<ScanCubit>(() => ScanCubit(bluetooth, opening, sync));
   });
 
   tearDown(getIt.reset);
@@ -157,6 +171,20 @@ void main() {
       expect(find.text('Salir'), findsOneWidget);
     });
 
+    testWidgets('turned on there: the search goes on', (tester) async {
+      bluetooth.radioState = RadioState.off;
+      await pumpRoutes(tester);
+
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Activar Bluetooth'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BluetoothNeededPage), findsNothing);
+      expect(find.byType(ScanPage), findsOneWidget);
+      expect(find.text('Salir'), findsOneWidget);
+    });
+
     testWidgets('two quick taps open it once', (tester) async {
       bluetooth.radioState = RadioState.off;
       await pumpRoutes(tester);
@@ -170,13 +198,14 @@ void main() {
       expect(find.byType(BluetoothNeededPage), findsNothing);
     });
 
-    testWidgets('ready: no detour', (tester) async {
+    testWidgets('ready: straight to the search', (tester) async {
       await pumpRoutes(tester);
 
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
       expect(find.byType(BluetoothNeededPage), findsNothing);
+      expect(find.byType(ScanPage), findsOneWidget);
     });
 
     testWidgets('expired: the cards do nothing', (tester) async {
@@ -188,6 +217,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BluetoothNeededPage), findsNothing);
+      expect(find.byType(ScanPage), findsNothing);
     });
   });
 }

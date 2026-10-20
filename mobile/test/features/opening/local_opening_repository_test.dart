@@ -1,6 +1,7 @@
 import 'package:bluty/core/database/app_database.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/opening/data/local_opening_repository.dart';
+import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
@@ -215,4 +216,63 @@ void main() {
       ]);
     },
   );
+
+  group('controllers', () {
+    test('none before the first sync', () async {
+      expect(await repository.controllers(), isEmpty);
+    });
+
+    test('each with its name, bluetooth name and gates', () async {
+      await db
+          .into(db.controllers)
+          .insert(
+            ControllersCompanion.insert(
+              id: 'ctl-social',
+              contractId: 'c-1',
+              name: const Value('Área social'),
+              bleName: 'BLUTY-BBBBBBBBBBBB',
+            ),
+          );
+      await db
+          .into(db.controllers)
+          .insert(
+            ControllersCompanion.insert(
+              id: 'ctl-lobby',
+              contractId: 'c-1',
+              bleName: 'BLUTY-AAAAAAAAAAAA',
+            ),
+          );
+      for (final (controllerId, gateId) in [
+        ('ctl-lobby', 'g-walk'),
+        ('ctl-social', 'g-gym'),
+        ('ctl-lobby', 'g-car'),
+      ]) {
+        await db
+            .into(db.controllerGates)
+            .insert(
+              ControllerGatesCompanion.insert(
+                controllerId: controllerId,
+                gateId: gateId,
+              ),
+            );
+      }
+
+      expect(await repository.controllers(), const [
+        KnownController(
+          id: 'ctl-lobby',
+          contractId: 'c-1',
+          name: null,
+          bleName: 'BLUTY-AAAAAAAAAAAA',
+          gateIds: ['g-car', 'g-walk'],
+        ),
+        KnownController(
+          id: 'ctl-social',
+          contractId: 'c-1',
+          name: 'Área social',
+          bleName: 'BLUTY-BBBBBBBBBBBB',
+          gateIds: ['g-gym'],
+        ),
+      ]);
+    });
+  });
 }

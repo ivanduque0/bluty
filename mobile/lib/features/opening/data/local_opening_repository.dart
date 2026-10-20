@@ -1,6 +1,7 @@
 import 'package:bluty/api/generated/models/sync_membership_dto_role.dart';
 import 'package:bluty/core/database/app_database.dart';
 import 'package:bluty/features/home/domain/profile.dart';
+import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
 import 'package:drift/drift.dart';
@@ -67,6 +68,30 @@ class LocalOpeningRepository implements OpeningRepository {
                   restrictedAt: _level(s.restrictedAt),
                 ),
           },
+        ),
+    ];
+  });
+
+  @override
+  Future<List<KnownController>> controllers() => _db.transaction(() async {
+    final controllers = await (_db.select(
+      _db.controllers,
+    )..orderBy([(c) => OrderingTerm(expression: c.id)])).get();
+    final gates = await (_db.select(
+      _db.controllerGates,
+    )..orderBy([(g) => OrderingTerm(expression: g.gateId)])).get();
+
+    return [
+      for (final c in controllers)
+        KnownController(
+          id: c.id,
+          contractId: c.contractId,
+          name: c.name,
+          bleName: c.bleName,
+          gateIds: [
+            for (final g in gates)
+              if (g.controllerId == c.id) g.gateId,
+          ],
         ),
     ];
   });

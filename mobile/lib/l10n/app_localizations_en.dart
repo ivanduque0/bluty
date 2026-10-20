@@ -697,4 +697,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editError => 'Couldn\'t save the change. Try again.';
+
+  @override
+  String get scanSearching => 'Looking for accesses nearby…';
+
+  @override
+  String get scanGetCloser => 'Get closer to the entrance';
+
+  @override
+  String scanFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accesses near you',
+      one: '1 access near you',
+      zero: 'No access available nearby',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanSearchAgain => 'Search again';
+
+  @override
+  String get scanOnlyDetected => 'Only accesses of the controllers detected';
+
+  @override
+  String get scanNoneTitle => 'No accesses nearby';
+
+  @override
+  String get scanNoneBody =>
+      'We found no controllers of your contracts. Get closer to the entrance and try again.';
+
+  @override
+  String get signalStrong => 'strong signal';
+
+  @override
+  String get signalMedium => 'medium signal';
+
+  @override
+  String get signalWeak => 'weak signal';
+
+  @override
+  String get gateEntry => 'Entry';
+
+  @override
+  String get gateExit => 'Exit';
+
+  @override
+  String get openGate => 'Open';
+
+  @override
+  String get deniedRestrictedByBuilding => 'Restricted by the building';
+
+  @override
+  String get deniedRestrictedForUnit => 'Restricted for your unit';
+
+  @override
+  String get deniedRestrictedForYou => 'Restricted for you';
+
+  @override
+  String get deniedRestricted => 'Restricted';
+
+  @override
+  String get deniedBluetoothRestricted => 'Opening over Bluetooth restricted';
+
+  @override
+  String get deniedSuspended => 'Access suspended';
+
+  @override
+  String get deniedOutsideSchedule => 'Outside your schedule';
+
+  @override
+  String get deniedSyncExpired => 'Update your data to open';
+
+  @override
+  String get deniedUpdateApp => 'Update the app to open';
+
+  @override
+  String get deniedNoAccess => 'No access';
 }

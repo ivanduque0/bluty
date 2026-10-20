@@ -38,6 +38,7 @@ import 'package:bluty/features/opening/domain/bluetooth_gateway.dart' as _i78;
 import 'package:bluty/features/opening/domain/opening_repository.dart' as _i864;
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart'
     as _i1004;
+import 'package:bluty/features/opening/presentation/scan_cubit.dart' as _i868;
 import 'package:bluty/features/settings/data/local_biometric_repository.dart'
     as _i393;
 import 'package:bluty/features/settings/data/local_settings_repository.dart'
@@ -218,6 +219,13 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i708.UnitMembersCubit(
         gh<_i571.UnitRepository>(),
         gh<_i539.SyncScheduler>(),
+      ),
+    );
+    gh.factory<_i868.ScanCubit>(
+      () => _i868.ScanCubit(
+        gh<_i78.BluetoothGateway>(),
+        gh<_i864.OpeningRepository>(),
+        gh<_i298.SyncRepository>(),
       ),
     );
     gh.factory<_i189.ProfileCubit>(

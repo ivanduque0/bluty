@@ -697,4 +697,83 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get editError => 'No se pudo guardar el cambio. Inténtalo de nuevo.';
+
+  @override
+  String get scanSearching => 'Buscando accesos cercanos…';
+
+  @override
+  String get scanGetCloser => 'Acércate a la entrada';
+
+  @override
+  String scanFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accesos cerca de ti',
+      one: '1 acceso cerca de ti',
+      zero: 'Ningún acceso disponible cerca',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanSearchAgain => 'Buscar de nuevo';
+
+  @override
+  String get scanOnlyDetected => 'Solo accesos de controladores detectados';
+
+  @override
+  String get scanNoneTitle => 'No hay accesos cerca';
+
+  @override
+  String get scanNoneBody =>
+      'No encontramos controladores de tus contratos. Acércate a la entrada e inténtalo de nuevo.';
+
+  @override
+  String get signalStrong => 'señal fuerte';
+
+  @override
+  String get signalMedium => 'señal media';
+
+  @override
+  String get signalWeak => 'señal débil';
+
+  @override
+  String get gateEntry => 'Entrada';
+
+  @override
+  String get gateExit => 'Salida';
+
+  @override
+  String get openGate => 'Abrir';
+
+  @override
+  String get deniedRestrictedByBuilding => 'Restringido por el edificio';
+
+  @override
+  String get deniedRestrictedForUnit => 'Restringido para tu unidad';
+
+  @override
+  String get deniedRestrictedForYou => 'Restringido para ti';
+
+  @override
+  String get deniedRestricted => 'Restringido';
+
+  @override
+  String get deniedBluetoothRestricted => 'Apertura por Bluetooth restringida';
+
+  @override
+  String get deniedSuspended => 'Acceso suspendido';
+
+  @override
+  String get deniedOutsideSchedule => 'Fuera de tu horario';
+
+  @override
+  String get deniedSyncExpired => 'Actualiza tus datos para abrir';
+
+  @override
+  String get deniedUpdateApp => 'Actualiza la app para abrir';
+
+  @override
+  String get deniedNoAccess => 'Sin acceso';
 }

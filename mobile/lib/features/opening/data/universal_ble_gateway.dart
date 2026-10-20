@@ -69,8 +69,13 @@ class UniversalBleGateway implements BluetoothGateway {
     late final StreamController<SeenController> controller;
     StreamSubscription<BleDevice>? results;
     Timer? stop;
+    var finished = false;
 
+    // Once: closing the stream cancels it too, and `stopScan` is global, so a
+    // second one could stop a newer scan.
     Future<void> finish() async {
+      if (finished) return;
+      finished = true;
       stop?.cancel();
       await results?.cancel();
       try {

@@ -141,7 +141,7 @@ class _DirectionCardsState extends State<_DirectionCards> {
   }
 
   /// "Entrar" / "Salir": Bluetooth must be ready first ("Activa el
-  /// Bluetooth" otherwise); then the scan (T5).
+  /// Bluetooth" otherwise); then the search for the accesses nearby.
   Future<void> _open(OpenDirection direction) async {
     if (_opening) return;
     _opening = true;
@@ -151,9 +151,11 @@ class _DirectionCardsState extends State<_DirectionCards> {
         if (!mounted) return;
         final ready = await BluetoothNeededRoute(direction: direction)
             .push<bool>(context);
-        if (ready != true) return;
+        if (ready != true || !mounted) return;
+      } else if (!mounted) {
+        return;
       }
-      // The scan and the opening come with T5.
+      await ScanRoute(direction: direction).push<void>(context);
     } finally {
       _opening = false;
     }
