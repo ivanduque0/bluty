@@ -92,6 +92,8 @@ void main() {
       (lobby.controllerId, lobby.contractName, lobby.signal),
       ('ctl-lobby', 'Torres del Parque', Signal.strong),
     );
+    // The device to connect to, as seen.
+    expect(lobby.deviceId, 'd-lobby');
     expect(
       [for (final g in lobby.gates) (g.gateId, g.name, g.membershipId)],
       [

@@ -783,4 +783,113 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get simulateControllersHint =>
       'Solo en dev: abre sin un controlador real';
+
+  @override
+  String get openingConnecting => 'Conectando…';
+
+  @override
+  String get openingKeepClose => 'Mantén el teléfono cerca del portón';
+
+  @override
+  String get openingStepFound => 'Controlador encontrado';
+
+  @override
+  String get openingStepConnecting => 'Conectando por Bluetooth';
+
+  @override
+  String get openingStepVerifying => 'Verificando acceso';
+
+  @override
+  String get openingWorksOffline => 'Funciona sin internet';
+
+  @override
+  String get openingBiometricReason => 'Confirma que eres tú para abrir';
+
+  @override
+  String get openedTitle => '¡Puerta abierta!';
+
+  @override
+  String openedToday(String contract, String time) {
+    return '$contract · hoy $time';
+  }
+
+  @override
+  String get openedByBluetooth => 'Abierto por Bluetooth';
+
+  @override
+  String get openedDone => 'Listo';
+
+  @override
+  String get backHome => 'Volver al inicio';
+
+  @override
+  String get deniedScheduleTitle => 'Fuera de tu horario';
+
+  @override
+  String deniedScheduleToday(String time) {
+    return 'Podrás abrir esta puerta de nuevo hoy a las $time.';
+  }
+
+  @override
+  String deniedScheduleTomorrow(String time) {
+    return 'Podrás abrir esta puerta de nuevo mañana a las $time.';
+  }
+
+  @override
+  String deniedScheduleOn(String day, String time) {
+    return 'Podrás abrir esta puerta de nuevo el $day a las $time.';
+  }
+
+  @override
+  String get deniedScheduleNone => 'No tienes horarios para abrir esta puerta.';
+
+  @override
+  String get yourSchedule => 'TU HORARIO';
+
+  @override
+  String get deniedSuspendedTitle => 'Acceso suspendido';
+
+  @override
+  String deniedSuspendedBody(String unit) {
+    return 'Tu acceso en $unit está suspendido. Para reactivarlo, habla con la administración del edificio.';
+  }
+
+  @override
+  String get deniedRestrictedTitle => 'Puerta restringida';
+
+  @override
+  String get deniedRestrictedBuildingBody =>
+      'La administración del edificio restringió esta puerta.';
+
+  @override
+  String get deniedRestrictedUnitBody =>
+      'La administración del edificio restringió esta puerta para tu unidad.';
+
+  @override
+  String get deniedRestrictedYouBody => 'Esta puerta está restringida para ti.';
+
+  @override
+  String get deniedBluetoothBody => 'Tu acceso no permite abrir por Bluetooth.';
+
+  @override
+  String get deniedRestrictedWho =>
+      'Quién puede cambiarlo: la administración (si lo restringió el titular de tu unidad, él).';
+
+  @override
+  String get deniedGenericTitle => 'No puedes abrir esta puerta';
+
+  @override
+  String get failedTitle => 'No se pudo abrir';
+
+  @override
+  String get failedNotConnected =>
+      'No pudimos conectar con el controlador. Acércate al portón e inténtalo de nuevo.';
+
+  @override
+  String get failedNoAnswer =>
+      'El controlador no respondió. Puede que el portón se haya abierto igual: revisa antes de intentar de nuevo.';
+
+  @override
+  String get failedRejected =>
+      'El controlador rechazó la apertura. Actualiza tus datos e inténtalo de nuevo.';
 }

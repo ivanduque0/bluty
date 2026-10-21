@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
 import 'package:bluty/features/opening/data/universal_ble_gateway.dart';
@@ -27,6 +29,10 @@ class SwitchingBluetoothGateway implements BluetoothGateway {
 
   /// How long a simulated search takes before the controllers show up.
   static const searchTime = Duration(milliseconds: 1200);
+
+  /// How long each simulated step takes (connecting, verifying): enough to
+  /// read frame 11's steps, well within the app's waits.
+  static const stepTime = Duration(milliseconds: 1500);
 
   /// The controllers of the last simulated search: the link must reach the
   /// same one (its nonce lives there).
@@ -69,7 +75,8 @@ class SwitchingBluetoothGateway implements BluetoothGateway {
       return await _real.connect(deviceId, timeout: timeout);
     }
     final simulated = _simulated ??= await _controllers();
-    return await simulated.connect(deviceId, timeout: timeout);
+    await Future<void>.delayed(stepTime);
+    return _PacedLink(await simulated.connect(deviceId, timeout: timeout));
   }
 
   /// One per synced controller with a key, nearest first.
@@ -90,4 +97,30 @@ class SwitchingBluetoothGateway implements BluetoothGateway {
     }
     return FakeBluetoothGateway(controllers: controllers);
   }
+}
+
+/// A simulated controller that takes [SwitchingBluetoothGateway.stepTime] to
+/// handle the command, as the verifying step's moment on screen.
+class _PacedLink implements ControllerLink {
+  _PacedLink(this._link);
+
+  final ControllerLink _link;
+
+  @override
+  Future<void> subscribe() => _link.subscribe();
+
+  @override
+  Stream<Uint8List> get results => _link.results;
+
+  @override
+  Future<Uint8List> readNonce() => _link.readNonce();
+
+  @override
+  Future<void> writeCommand(Uint8List command) async {
+    await Future<void>.delayed(SwitchingBluetoothGateway.stepTime);
+    await _link.writeCommand(command);
+  }
+
+  @override
+  Future<void> disconnect() => _link.disconnect();
 }

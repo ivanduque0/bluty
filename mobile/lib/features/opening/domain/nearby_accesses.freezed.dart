@@ -594,7 +594,8 @@ $AccessDecisionCopyWith<$Res> get decision {
 /// @nodoc
 mixin _$NearbyController {
 
- String get controllerId; String? get name; String get contractName; Signal? get signal; List<NearbyGate> get gates;
+ String get controllerId;/// The device seen, to connect to.
+ String get deviceId; String? get name; String get contractName; Signal? get signal; List<NearbyGate> get gates;
 /// Create a copy of NearbyController
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -606,20 +607,20 @@ $NearbyControllerCopyWith<NearbyController> get copyWith => _$NearbyControllerCo
 @override
 bool operator ==(Object other) {
   final _this = this as NearbyController;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyController&&(identical(other.controllerId, _this.controllerId) || other.controllerId == _this.controllerId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.contractName, _this.contractName) || other.contractName == _this.contractName)&&(identical(other.signal, _this.signal) || other.signal == _this.signal)&&const DeepCollectionEquality().equals(other.gates, _this.gates));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyController&&(identical(other.controllerId, _this.controllerId) || other.controllerId == _this.controllerId)&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.contractName, _this.contractName) || other.contractName == _this.contractName)&&(identical(other.signal, _this.signal) || other.signal == _this.signal)&&const DeepCollectionEquality().equals(other.gates, _this.gates));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NearbyController;
-  return Object.hash(runtimeType,_this.controllerId,_this.name,_this.contractName,_this.signal,const DeepCollectionEquality().hash(_this.gates));
+  return Object.hash(runtimeType,_this.controllerId,_this.deviceId,_this.name,_this.contractName,_this.signal,const DeepCollectionEquality().hash(_this.gates));
 }
 
 @override
 String toString() {
   final _this = this as NearbyController;
-  return 'NearbyController(controllerId: ${_this.controllerId}, name: ${_this.name}, contractName: ${_this.contractName}, signal: ${_this.signal}, gates: ${_this.gates})';
+  return 'NearbyController(controllerId: ${_this.controllerId}, deviceId: ${_this.deviceId}, name: ${_this.name}, contractName: ${_this.contractName}, signal: ${_this.signal}, gates: ${_this.gates})';
 }
 
 
@@ -630,7 +631,7 @@ abstract mixin class $NearbyControllerCopyWith<$Res>  {
   factory $NearbyControllerCopyWith(NearbyController value, $Res Function(NearbyController) _then) = _$NearbyControllerCopyWithImpl;
 @useResult
 $Res call({
- String controllerId, String? name, String contractName, Signal? signal, List<NearbyGate> gates
+ String controllerId, String deviceId, String? name, String contractName, Signal? signal, List<NearbyGate> gates
 });
 
 
@@ -647,9 +648,10 @@ class _$NearbyControllerCopyWithImpl<$Res>
 
 /// Create a copy of NearbyController
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? controllerId = null,Object? name = freezed,Object? contractName = null,Object? signal = freezed,Object? gates = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? controllerId = null,Object? deviceId = null,Object? name = freezed,Object? contractName = null,Object? signal = freezed,Object? gates = null,}) {
   return _then(NearbyController(
 controllerId: null == controllerId ? _self.controllerId : controllerId // ignore: cast_nullable_to_non_nullable
+as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String?,contractName: null == contractName ? _self.contractName : contractName // ignore: cast_nullable_to_non_nullable
 as String,signal: freezed == signal ? _self.signal : signal // ignore: cast_nullable_to_non_nullable
@@ -739,10 +741,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String controllerId,  String? name,  String contractName,  Signal? signal,  List<NearbyGate> gates)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String controllerId,  String deviceId,  String? name,  String contractName,  Signal? signal,  List<NearbyGate> gates)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NearbyController() when $default != null:
-return $default(_that.controllerId,_that.name,_that.contractName,_that.signal,_that.gates);case _:
+return $default(_that.controllerId,_that.deviceId,_that.name,_that.contractName,_that.signal,_that.gates);case _:
   return orElse();
 
 }
@@ -760,10 +762,10 @@ return $default(_that.controllerId,_that.name,_that.contractName,_that.signal,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String controllerId,  String? name,  String contractName,  Signal? signal,  List<NearbyGate> gates)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String controllerId,  String deviceId,  String? name,  String contractName,  Signal? signal,  List<NearbyGate> gates)  $default,) {final _that = this;
 switch (_that) {
 case _NearbyController():
-return $default(_that.controllerId,_that.name,_that.contractName,_that.signal,_that.gates);case _:
+return $default(_that.controllerId,_that.deviceId,_that.name,_that.contractName,_that.signal,_that.gates);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -780,10 +782,10 @@ return $default(_that.controllerId,_that.name,_that.contractName,_that.signal,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String controllerId,  String? name,  String contractName,  Signal? signal,  List<NearbyGate> gates)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String controllerId,  String deviceId,  String? name,  String contractName,  Signal? signal,  List<NearbyGate> gates)?  $default,) {final _that = this;
 switch (_that) {
 case _NearbyController() when $default != null:
-return $default(_that.controllerId,_that.name,_that.contractName,_that.signal,_that.gates);case _:
+return $default(_that.controllerId,_that.deviceId,_that.name,_that.contractName,_that.signal,_that.gates);case _:
   return null;
 
 }
@@ -795,10 +797,12 @@ return $default(_that.controllerId,_that.name,_that.contractName,_that.signal,_t
 
 
 class _NearbyController implements NearbyController {
-  const _NearbyController({required this.controllerId, required this.name, required this.contractName, required this.signal, required  List<NearbyGate> gates}): _gates = gates;
+  const _NearbyController({required this.controllerId, required this.deviceId, required this.name, required this.contractName, required this.signal, required  List<NearbyGate> gates}): _gates = gates;
   
 
 @override final  String controllerId;
+/// The device seen, to connect to.
+@override final  String deviceId;
 @override final  String? name;
 @override final  String contractName;
 @override final  Signal? signal;
@@ -820,18 +824,18 @@ _$NearbyControllerCopyWith<_NearbyController> get copyWith => __$NearbyControlle
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NearbyController&&(identical(other.controllerId, controllerId) || other.controllerId == controllerId)&&(identical(other.name, name) || other.name == name)&&(identical(other.contractName, contractName) || other.contractName == contractName)&&(identical(other.signal, signal) || other.signal == signal)&&const DeepCollectionEquality().equals(other.gates, _gates));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NearbyController&&(identical(other.controllerId, controllerId) || other.controllerId == controllerId)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.name, name) || other.name == name)&&(identical(other.contractName, contractName) || other.contractName == contractName)&&(identical(other.signal, signal) || other.signal == signal)&&const DeepCollectionEquality().equals(other.gates, _gates));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,controllerId,name,contractName,signal,const DeepCollectionEquality().hash(_gates));
+    return Object.hash(runtimeType,controllerId,deviceId,name,contractName,signal,const DeepCollectionEquality().hash(_gates));
 }
 
 @override
 String toString() {
-    return 'NearbyController(controllerId: $controllerId, name: $name, contractName: $contractName, signal: $signal, gates: $gates)';
+    return 'NearbyController(controllerId: $controllerId, deviceId: $deviceId, name: $name, contractName: $contractName, signal: $signal, gates: $gates)';
 }
 
 
@@ -842,7 +846,7 @@ abstract mixin class _$NearbyControllerCopyWith<$Res> implements $NearbyControll
   factory _$NearbyControllerCopyWith(_NearbyController value, $Res Function(_NearbyController) _then) = __$NearbyControllerCopyWithImpl;
 @override @useResult
 $Res call({
- String controllerId, String? name, String contractName, Signal? signal, List<NearbyGate> gates
+ String controllerId, String deviceId, String? name, String contractName, Signal? signal, List<NearbyGate> gates
 });
 
 
@@ -859,9 +863,10 @@ class __$NearbyControllerCopyWithImpl<$Res>
 
 /// Create a copy of NearbyController
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? controllerId = null,Object? name = freezed,Object? contractName = null,Object? signal = freezed,Object? gates = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? controllerId = null,Object? deviceId = null,Object? name = freezed,Object? contractName = null,Object? signal = freezed,Object? gates = null,}) {
   return _then(_NearbyController(
 controllerId: null == controllerId ? _self.controllerId : controllerId // ignore: cast_nullable_to_non_nullable
+as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String?,contractName: null == contractName ? _self.contractName : contractName // ignore: cast_nullable_to_non_nullable
 as String,signal: freezed == signal ? _self.signal : signal // ignore: cast_nullable_to_non_nullable

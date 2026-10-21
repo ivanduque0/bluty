@@ -1423,6 +1423,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dev only: opens without a real controller'**
   String get simulateControllersHint;
+
+  /// No description provided for @openingConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get openingConnecting;
+
+  /// No description provided for @openingKeepClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the phone close to the gate'**
+  String get openingKeepClose;
+
+  /// No description provided for @openingStepFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Controller found'**
+  String get openingStepFound;
+
+  /// No description provided for @openingStepConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting over Bluetooth'**
+  String get openingStepConnecting;
+
+  /// No description provided for @openingStepVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking access'**
+  String get openingStepVerifying;
+
+  /// No description provided for @openingWorksOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Works without internet'**
+  String get openingWorksOffline;
+
+  /// No description provided for @openingBiometricReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to open'**
+  String get openingBiometricReason;
+
+  /// No description provided for @openedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Door open!'**
+  String get openedTitle;
+
+  /// No description provided for @openedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{contract} · today {time}'**
+  String openedToday(String contract, String time);
+
+  /// No description provided for @openedByBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened over Bluetooth'**
+  String get openedByBluetooth;
+
+  /// No description provided for @openedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get openedDone;
+
+  /// No description provided for @backHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get backHome;
+
+  /// No description provided for @deniedScheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside your schedule'**
+  String get deniedScheduleTitle;
+
+  /// No description provided for @deniedScheduleToday.
+  ///
+  /// In en, this message translates to:
+  /// **'You can open this door again today at {time}.'**
+  String deniedScheduleToday(String time);
+
+  /// No description provided for @deniedScheduleTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'You can open this door again tomorrow at {time}.'**
+  String deniedScheduleTomorrow(String time);
+
+  /// No description provided for @deniedScheduleOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You can open this door again on {day} at {time}.'**
+  String deniedScheduleOn(String day, String time);
+
+  /// No description provided for @deniedScheduleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no schedule to open this door.'**
+  String get deniedScheduleNone;
+
+  /// No description provided for @yourSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'YOUR SCHEDULE'**
+  String get yourSchedule;
+
+  /// No description provided for @deniedSuspendedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access suspended'**
+  String get deniedSuspendedTitle;
+
+  /// No description provided for @deniedSuspendedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access in {unit} is suspended. To get it back, talk to the building\'s administration.'**
+  String deniedSuspendedBody(String unit);
+
+  /// No description provided for @deniedRestrictedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Door restricted'**
+  String get deniedRestrictedTitle;
+
+  /// No description provided for @deniedRestrictedBuildingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The building\'s administration restricted this door.'**
+  String get deniedRestrictedBuildingBody;
+
+  /// No description provided for @deniedRestrictedUnitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The building\'s administration restricted this door for your unit.'**
+  String get deniedRestrictedUnitBody;
+
+  /// No description provided for @deniedRestrictedYouBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This door is restricted for you.'**
+  String get deniedRestrictedYouBody;
+
+  /// No description provided for @deniedBluetoothBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access doesn\'t allow opening over Bluetooth.'**
+  String get deniedBluetoothBody;
+
+  /// No description provided for @deniedRestrictedWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can change it: the administration (if your unit\'s primary member restricted it, they can).'**
+  String get deniedRestrictedWho;
+
+  /// No description provided for @deniedGenericTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t open this door'**
+  String get deniedGenericTitle;
+
+  /// No description provided for @failedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open'**
+  String get failedTitle;
+
+  /// No description provided for @failedNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t connect to the controller. Get closer to the gate and try again.'**
+  String get failedNotConnected;
+
+  /// No description provided for @failedNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The controller didn\'t answer. The gate may have opened anyway: check before trying again.'**
+  String get failedNoAnswer;
+
+  /// No description provided for @failedRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The controller refused to open. Update your data and try again.'**
+  String get failedRejected;
 }
 
 class _AppLocalizationsDelegate

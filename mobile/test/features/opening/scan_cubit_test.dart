@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bluty/core/time/time_zones.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
+import 'package:bluty/features/opening/domain/access_decision.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
@@ -181,6 +182,31 @@ void main() {
     await bluetooth.sightings.close();
     await again;
     expect(scan.state.phase, ScanPhase.found);
+    await scan.close();
+  });
+
+  test('back from an opening: the gates found, checked again with what the '
+      'phone knows now', () async {
+    final scan = cubit();
+    final started = scan.start();
+    await pumpEventQueue();
+    bluetooth.sightings.add(_seenLobby);
+    await bluetooth.sightings.close();
+    await started;
+    expect(
+      scan.state.nearby.single.gates.single.decision,
+      isA<AccessGranted>(),
+    );
+
+    when(opening.memberships)
+        .thenAnswer((_) async => [_membership.copyWith(suspended: true)]);
+    await scan.reevaluate();
+
+    expect(scan.state.phase, ScanPhase.found);
+    expect(
+      scan.state.nearby.single.gates.single.decision,
+      const AccessDenied(DenialReason.membershipSuspended),
+    );
     await scan.close();
   });
 

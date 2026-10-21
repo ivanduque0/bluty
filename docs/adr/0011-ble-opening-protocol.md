@@ -37,7 +37,7 @@ The app runs these steps in order:
 4. It reads **Nonce**. A read at offset 0 makes a new nonce for that connection; it replaces the previous one, is valid for **10 seconds** and can be used **once**. Reads at other offsets (a long read) return the rest of the same nonce.
 5. It writes **Command**. The command is longer than one packet (about 270 bytes on Android, 290 on iOS; see below), so it always goes as a long write (Prepare / Execute Write). The controller must accept it up to 512 bytes. NimBLE assembles it; on Bluedroid the firmware handles the prepare writes itself.
 6. The controller checks it, notifies **Result** and, if `ok`, drives the gate's actuator ([ADR-0006](0006-controller-and-actuator-devices.md)). Then it forgets the nonce, whatever the answer.
-7. The app checks the Result's tag and disconnects.
+7. The app checks the Result's tag against that nonce and the command it wrote, and disconnects.
 
 Once a command is received whole, the write itself always succeeds at the BLE level. Every verdict, good or bad, comes on **Result**. A rejection must never surface as a write error: the app would log it as `ble_connection_failed` instead of `controller_rejected`.
 
@@ -77,9 +77,12 @@ Example body (compact JSON: 237 bytes with an ANDROID_ID, 257 with an iOS UUID; 
 | Bytes | Content |
 |---|---|
 | 1 | Status |
-| 16 | `HMAC-SHA256(key, nonce ‖ 0x00 ‖ status)`, first 16 bytes |
+| 16 | `HMAC-SHA256(key, nonce ‖ 0x00 ‖ status ‖ commandMac)`, first 16 bytes |
 
-The `0x00` after the nonce keeps this MAC apart from the command's (which has the version, never `0x00`, in that place). 17 bytes fit in one notification even at the minimum MTU (20 bytes of payload).
+- `commandMac` is the 32-byte HMAC at the end of the command it answers, as received. A command shorter than 32 bytes has none: use 32 zero bytes.
+- Binding the answer to the command matters because the nonce is chosen by the peripheral. Without it, a fake controller that recorded one real exchange (unpaired BLE goes in the clear) could serve the recorded nonce again and replay the recorded `ok`, and the app would report an opening that never happened. The command is the app's: its `eventId` is new each time, so its MAC is too, and no recorded answer fits it.
+- The `0x00` after the nonce keeps this MAC apart from the command's (which has the version, never `0x00`, in that place).
+- 17 bytes fit in one notification even at the minimum MTU (20 bytes of payload).
 
 | Status | Name | When | The app reports |
 |---|---|---|---|
@@ -89,11 +92,11 @@ The `0x00` after the nonce keeps this MAC apart from the command's (which has th
 | `0x03` | `unknown_gate` | `gateId` isn't driven by this controller | `failed` · `controller_rejected` |
 | `0x04` | `bad_request` | unknown version, malformed body or too short | `failed` · `controller_rejected` |
 
-The controller signs every answer with the nonce of that connection. Whenever there is none (nothing was read yet, whatever the status), it uses 16 zero bytes as the nonce; the app always reads a nonce before writing and verifies with it, so it never accepts a zero-nonce tag.
+The controller signs every answer with the nonce of that connection. Whenever there is none (nothing was read yet, whatever the status), it uses 16 zero bytes as the nonce. The app always reads a nonce before writing and verifies with it, and it refuses a nonce that isn't 16 bytes or is all zeros (it reports `ble_connection_failed` without writing), so it never accepts a zero-nonce tag.
 
 On the app's side:
 
-- **The tag:** the app checks it in constant time. A Result with a wrong tag is ignored, as if it hadn't arrived, so a fake controller can't make the app log `granted`.
+- **The tag:** the app checks it in constant time, for that nonce and the command it wrote. A Result with a wrong tag is ignored, as if it hadn't arrived, so a fake controller can't make the app log `granted`, not even by replaying a recorded answer.
 - **Timeouts:** scan 8 s, connect 5 s, answer 5 s after the write.
 - No valid answer in time: `failed` · `timeout`.
 - Can't connect, read the nonce or write: `failed` · `ble_connection_failed`.
@@ -118,6 +121,7 @@ It authenticates (3) before it parses (4), so an unauthenticated peer never reac
 - **HMAC outside the body:** both sides MAC the same bytes, with no canonicalization bugs.
 - **Version byte:** a future format can coexist with controllers already installed.
 - **Signed Result:** without it, a peripheral copying the public name and UUID could answer `ok` and the app would log an opening that never happened. A status byte (not a string) keeps the answer in one minimum-size notification.
+- **Result bound to the command:** a first version signed only `nonce ‖ 0x00 ‖ status`. The nonce is the peripheral's choice, so a recorded answer could be replayed with its recorded nonce. Found while building the app's opening (T5c), before any firmware existed, and changed then.
 
 ## Accepted risks
 

@@ -9,6 +9,7 @@ part of 'router.dart';
 List<RouteBase> get $appRoutes => [
   $appShellRoute,
   $bluetoothNeededRoute,
+  $openingRoute,
   $scanRoute,
   $contractsRoute,
   $myUnitRoute,
@@ -129,6 +130,37 @@ const _$OpenDirectionEnumMap = {
 extension<T extends Enum> on Map<T, String> {
   T? _$fromName(String? value) =>
       entries.where((element) => element.value == value).firstOrNull?.key;
+}
+
+RouteBase get $openingRoute => GoRouteData.$route(
+  path: '/opening',
+  hasOverriddenOnExit: false,
+  factory: $OpeningRoute._fromState,
+);
+
+mixin $OpeningRoute on GoRouteData {
+  static OpeningRoute _fromState(GoRouterState state) =>
+      OpeningRoute($extra: state.extra as OpeningRequest);
+
+  OpeningRoute get _self => this as OpeningRoute;
+
+  @override
+  String get location => GoRouteData.$location('/opening');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 RouteBase get $scanRoute => GoRouteData.$route(

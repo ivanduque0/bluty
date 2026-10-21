@@ -51,13 +51,22 @@ void main() {
     final answer = link.results.first;
     final nonce = await link.readNonce();
     beforeWrite?.call();
-    await link.writeCommand(build(nonce));
+    final sent = build(nonce);
+    await link.writeCommand(sent);
     final result = await answer.timeout(
       const Duration(milliseconds: 200),
       onTimeout: () => Uint8List(0),
     );
     await link.disconnect();
-    return readResult(result, nonce: nonce, key: answerKey ?? key);
+    return readResult(
+      result,
+      nonce: nonce,
+      key: answerKey ?? key,
+      // As the controller binds it: zeros for a command too short for a MAC.
+      commandMac: sent.length >= BlutyBle.macLength
+          ? commandMacOf(sent)
+          : Uint8List(BlutyBle.macLength),
+    );
   }
 
   test('scanning finds the controllers advertising the service', () async {
@@ -115,7 +124,15 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(
-      [for (final a in answers) readResult(a, nonce: nonce, key: key)],
+      [
+        for (final a in answers)
+          readResult(
+            a,
+            nonce: nonce,
+            key: key,
+            commandMac: commandMacOf(bytes),
+          ),
+      ],
       [ControllerStatus.ok, null],
       reason: 'the second answer is signed with a zero nonce: no nonce left',
     );

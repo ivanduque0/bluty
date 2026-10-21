@@ -43,6 +43,9 @@ abstract class NearbyGate with _$NearbyGate {
 abstract class NearbyController with _$NearbyController {
   const factory NearbyController({
     required String controllerId,
+
+    /// The device seen, to connect to.
+    required String deviceId,
     required String? name,
     required String contractName,
     required Signal? signal,
@@ -106,6 +109,7 @@ List<NearbyController> nearbyAccesses({
       order,
       NearbyController(
         controllerId: controller.id,
+        deviceId: sighting.deviceId,
         name: controller.name,
         contractName: inContract.first.contractName,
         signal: signalOf(sighting.rssi),

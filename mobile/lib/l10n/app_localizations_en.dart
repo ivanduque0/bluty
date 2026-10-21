@@ -783,4 +783,114 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get simulateControllersHint =>
       'Dev only: opens without a real controller';
+
+  @override
+  String get openingConnecting => 'Connecting…';
+
+  @override
+  String get openingKeepClose => 'Keep the phone close to the gate';
+
+  @override
+  String get openingStepFound => 'Controller found';
+
+  @override
+  String get openingStepConnecting => 'Connecting over Bluetooth';
+
+  @override
+  String get openingStepVerifying => 'Checking access';
+
+  @override
+  String get openingWorksOffline => 'Works without internet';
+
+  @override
+  String get openingBiometricReason => 'Confirm it\'s you to open';
+
+  @override
+  String get openedTitle => 'Door open!';
+
+  @override
+  String openedToday(String contract, String time) {
+    return '$contract · today $time';
+  }
+
+  @override
+  String get openedByBluetooth => 'Opened over Bluetooth';
+
+  @override
+  String get openedDone => 'Done';
+
+  @override
+  String get backHome => 'Back to home';
+
+  @override
+  String get deniedScheduleTitle => 'Outside your schedule';
+
+  @override
+  String deniedScheduleToday(String time) {
+    return 'You can open this door again today at $time.';
+  }
+
+  @override
+  String deniedScheduleTomorrow(String time) {
+    return 'You can open this door again tomorrow at $time.';
+  }
+
+  @override
+  String deniedScheduleOn(String day, String time) {
+    return 'You can open this door again on $day at $time.';
+  }
+
+  @override
+  String get deniedScheduleNone => 'You have no schedule to open this door.';
+
+  @override
+  String get yourSchedule => 'YOUR SCHEDULE';
+
+  @override
+  String get deniedSuspendedTitle => 'Access suspended';
+
+  @override
+  String deniedSuspendedBody(String unit) {
+    return 'Your access in $unit is suspended. To get it back, talk to the building\'s administration.';
+  }
+
+  @override
+  String get deniedRestrictedTitle => 'Door restricted';
+
+  @override
+  String get deniedRestrictedBuildingBody =>
+      'The building\'s administration restricted this door.';
+
+  @override
+  String get deniedRestrictedUnitBody =>
+      'The building\'s administration restricted this door for your unit.';
+
+  @override
+  String get deniedRestrictedYouBody => 'This door is restricted for you.';
+
+  @override
+  String get deniedBluetoothBody =>
+      'Your access doesn\'t allow opening over Bluetooth.';
+
+  @override
+  String get deniedRestrictedWho =>
+      'Who can change it: the administration (if your unit\'s primary member restricted it, they can).';
+
+  @override
+  String get deniedGenericTitle => 'You can\'t open this door';
+
+  @override
+  String get failedTitle => 'Couldn\'t open';
+
+  @override
+  String get failedNotConnected =>
+      'We couldn\'t connect to the controller. Get closer to the gate and try again.';
+
+  @override
+  String get failedNoAnswer =>
+      'The controller didn\'t answer. The gate may have opened anyway: check before trying again.';
+
+  @override
+  String get failedRejected =>
+      'The controller refused to open. Update your data and try again.';
 }

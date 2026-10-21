@@ -9,6 +9,8 @@ import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
+import 'package:bluty/features/opening/presentation/opening_cubit.dart';
+import 'package:bluty/features/opening/presentation/opening_page.dart';
 import 'package:bluty/features/opening/presentation/scan_page.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/presentation/add_member_page.dart';
@@ -78,6 +80,18 @@ class BluetoothNeededRoute extends GoRouteData with $BluetoothNeededRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       BluetoothNeededPage(direction: direction);
+}
+
+/// Opening a gate found nearby, and how it ended.
+@TypedGoRoute<OpeningRoute>(path: '/opening')
+class OpeningRoute extends GoRouteData with $OpeningRoute {
+  const OpeningRoute({required this.$extra});
+
+  final OpeningRequest $extra;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      OpeningPage(request: $extra);
 }
 
 /// Searching for the accesses nearby over Bluetooth, from "Abrir".

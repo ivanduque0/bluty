@@ -49,6 +49,9 @@ class ScanCubit extends Cubit<ScanState> {
   /// The latest search: an earlier one still getting ready gives up.
   int _search = 0;
 
+  /// What the latest search saw, to check the gates again later.
+  List<SeenController> _seen = [];
+
   /// Searches from scratch ("Buscar de nuevo" too); completes when the
   /// search ends or is stopped.
   Future<void> start() async {
@@ -67,7 +70,7 @@ class ScanCubit extends Cubit<ScanState> {
     final controllers = await _opening.controllers();
     if (superseded()) return;
 
-    final seen = <SeenController>[];
+    final seen = _seen = <SeenController>[];
     final done = _done = Completer<void>();
     _scan = _bluetooth
         .scan(timeout: BlutyBle.scanTimeout)
@@ -102,6 +105,31 @@ class ScanCubit extends Cubit<ScanState> {
           },
         );
     await done.future;
+  }
+
+  /// The gates found, checked again with what the phone knows now (back
+  /// from an opening: a window may have started, a sync may have run), for
+  /// the controllers already seen.
+  Future<void> reevaluate() async {
+    if (state.phase != ScanPhase.found) return;
+    final validity = await _sync.validity();
+    final memberships = await _opening.memberships();
+    final controllers = await _opening.controllers();
+    if (isClosed) return;
+    final nearby = validity == null
+        ? const <NearbyController>[]
+        : nearbyAccesses(
+            seen: _seen,
+            controllers: controllers,
+            memberships: memberships,
+            validity: validity,
+            now: DateTime.now(),
+          );
+    emit(
+      nearby.isEmpty
+          ? const ScanState(phase: ScanPhase.none)
+          : ScanState(phase: ScanPhase.found, nearby: nearby),
+    );
   }
 
   /// Stops the search under way, if any ("Cancelar", a new search).

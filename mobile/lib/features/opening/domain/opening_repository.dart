@@ -9,4 +9,8 @@ abstract interface class OpeningRepository {
   /// The controllers of the person's contracts, by id, each with its gates by
   /// id; empty before the first sync.
   Future<List<KnownController>> controllers();
+
+  /// The key to sign commands to [controllerId] with (ADR-0011); null if the
+  /// last sync didn't bring it.
+  Future<String?> controllerSecret(String controllerId);
 }

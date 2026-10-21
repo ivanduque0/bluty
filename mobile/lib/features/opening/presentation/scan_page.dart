@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/opening/domain/access_decision.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
-import 'package:bluty/features/opening/domain/opening_membership.dart';
+import 'package:bluty/features/opening/presentation/denial_text.dart';
+import 'package:bluty/features/opening/presentation/opening_cubit.dart';
 import 'package:bluty/features/opening/presentation/scan_cubit.dart';
 import 'package:bluty/features/opening/presentation/waves.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -231,11 +233,32 @@ class _RadarState extends State<_Radar> with SingleTickerProviderStateMixin {
 }
 
 /// Frame 08.
-class _Found extends StatelessWidget {
+class _Found extends StatefulWidget {
   const _Found({required this.nearby, required this.direction});
 
   final List<NearbyController> nearby;
   final OpenDirection direction;
+
+  @override
+  State<_Found> createState() => _FoundState();
+}
+
+class _FoundState extends State<_Found> {
+  /// One opening at a time: a second tap meanwhile does nothing.
+  bool _opening = false;
+
+  /// Opens (or explains) [request]; back here, the gates are checked again:
+  /// a window may have started, a sync may have run.
+  Future<void> _open(OpeningRequest request) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await OpeningRoute($extra: request).push<void>(context);
+    } finally {
+      _opening = false;
+    }
+    if (mounted) await context.read<ScanCubit>().reevaluate();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -250,8 +273,12 @@ class _Found extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.only(top: 18),
             children: [
-              for (final controller in nearby) ...[
-                _ControllerCard(controller: controller, direction: direction),
+              for (final controller in widget.nearby) ...[
+                _ControllerCard(
+                  controller: controller,
+                  direction: widget.direction,
+                  onOpen: (request) => unawaited(_open(request)),
+                ),
                 const SizedBox(height: 14),
               ],
             ],
@@ -274,10 +301,28 @@ class _Found extends StatelessWidget {
 }
 
 class _ControllerCard extends StatelessWidget {
-  const _ControllerCard({required this.controller, required this.direction});
+  const _ControllerCard({
+    required this.controller,
+    required this.direction,
+    required this.onOpen,
+  });
 
   final NearbyController controller;
   final OpenDirection direction;
+  final void Function(OpeningRequest request) onOpen;
+
+  OpeningRequest _request(NearbyGate gate, {bool explainOnly = false}) =>
+      OpeningRequest(
+        controllerId: controller.controllerId,
+        deviceId: controller.deviceId,
+        controllerName: controller.name,
+        contractName: controller.contractName,
+        gateId: gate.gateId,
+        gateName: gate.name,
+        membershipId: gate.membershipId,
+        direction: direction,
+        explainOnly: explainOnly,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -337,7 +382,12 @@ class _ControllerCard extends StatelessWidget {
           ),
           for (final gate in controller.gates) ...[
             Divider(height: 1, color: c.line),
-            _GateRow(gate: gate, direction: direction),
+            _GateRow(
+              gate: gate,
+              direction: direction,
+              onOpen: () => onOpen(_request(gate)),
+              onExplain: () => onOpen(_request(gate, explainOnly: true)),
+            ),
           ],
         ],
       ),
@@ -345,11 +395,19 @@ class _ControllerCard extends StatelessWidget {
   }
 }
 
+/// "Abrir" opens it; a locked one, touched, says why (frames 13, 21, 22).
 class _GateRow extends StatelessWidget {
-  const _GateRow({required this.gate, required this.direction});
+  const _GateRow({
+    required this.gate,
+    required this.direction,
+    required this.onOpen,
+    required this.onExplain,
+  });
 
   final NearbyGate gate;
   final OpenDirection direction;
+  final VoidCallback onOpen;
+  final VoidCallback onExplain;
 
   @override
   Widget build(BuildContext context) {
@@ -359,63 +417,59 @@ class _GateRow extends StatelessWidget {
     final decision = gate.decision;
     final granted = decision is AccessGranted;
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: granted ? c.primarySoft : c.surfaceAlt,
-              borderRadius: BorderRadius.circular(14),
+    return InkWell(
+      onTap: granted ? null : onExplain,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: granted ? c.primarySoft : c.surfaceAlt,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                granted
+                    ? Icons.sensor_door_outlined
+                    : Icons.lock_outline_rounded,
+                color: granted ? c.primaryText : c.inkMuted,
+              ),
             ),
-            child: Icon(
-              granted ? Icons.sensor_door_outlined : Icons.lock_outline_rounded,
-              color: granted ? c.primaryText : c.inkMuted,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  gate.name,
-                  style: text.titleMedium?.copyWith(
-                    color: granted ? null : c.inkMuted,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    gate.name,
+                    style: text.titleMedium?.copyWith(
+                      color: granted ? null : c.inkMuted,
+                    ),
                   ),
-                ),
-                Text(
-                  switch (decision) {
-                    AccessGranted() =>
-                      direction == OpenDirection.entry
-                          ? l10n.gateEntry
-                          : l10n.gateExit,
-                    AccessDenied() => _deniedText(l10n, decision),
-                  },
-                  style: text.bodySmall?.copyWith(
-                    color: granted ? c.inkSoft : c.inkMuted,
+                  Text(
+                    switch (decision) {
+                      AccessGranted() =>
+                        direction == OpenDirection.entry
+                            ? l10n.gateEntry
+                            : l10n.gateExit,
+                      AccessDenied() => deniedText(l10n, decision),
+                    },
+                    style: text.bodySmall?.copyWith(
+                      color: granted ? c.inkSoft : c.inkMuted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          if (granted)
-            // Opening comes with T5c.
-            const FilledButton(onPressed: null, child: _OpenLabel()),
-        ],
+            if (granted)
+              FilledButton(onPressed: onOpen, child: Text(l10n.openGate)),
+          ],
+        ),
       ),
     );
   }
-}
-
-class _OpenLabel extends StatelessWidget {
-  const _OpenLabel();
-
-  @override
-  Widget build(BuildContext context) =>
-      Text(AppLocalizations.of(context).openGate);
 }
 
 /// Frame 09.
@@ -474,23 +528,3 @@ class _NoneNearby extends StatelessWidget {
     );
   }
 }
-
-/// Why the person can't open this gate, as they'd say it.
-String _deniedText(AppLocalizations l10n, AccessDenied denied) =>
-    switch (denied.reason) {
-      DenialReason.syncExpired => l10n.deniedSyncExpired,
-      DenialReason.gateNotInContract => l10n.deniedNoAccess,
-      DenialReason.membershipSuspended => l10n.deniedSuspended,
-      DenialReason.serviceRestricted => l10n.deniedBluetoothRestricted,
-      DenialReason.gateRestricted => switch (denied.level) {
-        RestrictionLevel.contract => l10n.deniedRestrictedByBuilding,
-        RestrictionLevel.unit => l10n.deniedRestrictedForUnit,
-        RestrictionLevel.membership => l10n.deniedRestrictedForYou,
-        RestrictionLevel.unknown || null => l10n.deniedRestricted,
-      },
-      // Values from a newer API, or a time zone this version doesn't have.
-      DenialReason.invalidRole ||
-      DenialReason.invalidScheduleMode ||
-      DenialReason.unknownTimeZone => l10n.deniedUpdateApp,
-      DenialReason.outsideSchedule => l10n.deniedOutsideSchedule,
-    };

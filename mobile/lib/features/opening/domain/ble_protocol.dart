@@ -119,32 +119,48 @@ Uint8List signCommandBody(
   return Uint8List.fromList([...signed, ...mac]);
 }
 
-/// `status ‖ HMAC-SHA256(key, nonce ‖ 0x00 ‖ status)[:16]`: a controller's
-/// answer (the fake controller signs with it).
+/// The command's MAC: its last [BlutyBle.macLength] bytes. The answer is
+/// bound to it, so it can only answer this command.
+Uint8List commandMacOf(Uint8List command) =>
+    command.sublist(command.length - BlutyBle.macLength);
+
+/// `status ‖ HMAC-SHA256(key, nonce ‖ 0x00 ‖ status ‖ commandMac)[:16]`: a
+/// controller's answer to the command whose MAC is [commandMac] (the fake
+/// controller signs with it). Binding it to the command, which the app
+/// chose, keeps a fake controller from replaying a recorded answer with its
+/// recorded nonce.
 Uint8List signResult(
   int status, {
   required Uint8List nonce,
   required Uint8List key,
-}) => Uint8List.fromList([status, ..._tag(status, nonce, key)]);
+  required Uint8List commandMac,
+}) => Uint8List.fromList([status, ..._tag(status, nonce, key, commandMac)]);
 
-/// The status, if [result] is a controller's answer for this [nonce] and
-/// [key]; null otherwise (wrong length or tag): as if nothing arrived.
+/// The status, if [result] is a controller's answer for this [nonce], [key]
+/// and command ([commandMac]); null otherwise (wrong length or tag): as if
+/// nothing arrived.
 ControllerStatus? readResult(
   Uint8List result, {
   required Uint8List nonce,
   required Uint8List key,
+  required Uint8List commandMac,
 }) {
   if (result.length != BlutyBle.resultLength) return null;
   final status = result.first;
-  final expected = _tag(status, nonce, key);
+  final expected = _tag(status, nonce, key, commandMac);
   if (!constantTimeEquals(result.sublist(1), expected)) return null;
   return ControllerStatus.fromCode(status);
 }
 
-List<int> _tag(int status, Uint8List nonce, Uint8List key) => Hmac(
-  sha256,
-  key,
-).convert([...nonce, 0x00, status]).bytes.sublist(0, BlutyBle.tagLength);
+List<int> _tag(
+  int status,
+  Uint8List nonce,
+  Uint8List key,
+  Uint8List commandMac,
+) => Hmac(sha256, key)
+    .convert([...nonce, 0x00, status, ...commandMac])
+    .bytes
+    .sublist(0, BlutyBle.tagLength);
 
 /// Compares in time that doesn't depend on where they differ.
 bool constantTimeEquals(List<int> a, List<int> b) {

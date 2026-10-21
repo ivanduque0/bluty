@@ -73,14 +73,29 @@ void main() {
   });
 
   group('the result', () {
-    test('a signed status is read back', () {
+    /// The MAC of the command the app sent (the command test's).
+    final mac = _hex(
+      '187ec27341c0ae25e88b95031bca4d344bef9538654af2e8298d2ba194163d07',
+    );
+
+    ControllerStatus? read(Uint8List result, {Uint8List? nonce}) =>
+        readResult(result, nonce: nonce ?? _nonce, key: _key, commandMac: mac);
+
+    Uint8List sign(int status) =>
+        signResult(status, nonce: _nonce, key: _key, commandMac: mac);
+
+    test("the command's MAC is its last 32 bytes", () {
+      final command = encodeCommand(_command, nonce: _nonce, key: _key);
+      expect(commandMacOf(command), mac);
+    });
+
+    test('a status signed for this nonce and this command is read back', () {
       for (final (code, tag, status) in [
-        (0, 'dbf59e8315de69c28fd511cdb1129505', ControllerStatus.ok),
-        (1, 'd59542a8c22469f522ed40eeee9c40e1', ControllerStatus.badHmac),
-        (2, 'd3088fe55e41b4d3c5cbdc31d7b67ea3', ControllerStatus.nonceExpired),
+        (0, '1a6d6452504af817d79e19337d37526c', ControllerStatus.ok),
+        (1, 'd6279e885220d7781be00d6473e207af', ControllerStatus.badHmac),
+        (2, 'cefa8b8520aabbe3ce6baef3056ea226', ControllerStatus.nonceExpired),
       ]) {
-        final result = Uint8List.fromList([code, ..._hex(tag)]);
-        expect(readResult(result, nonce: _nonce, key: _key), status);
+        expect(read(Uint8List.fromList([code, ..._hex(tag)])), status);
       }
     });
 
@@ -88,61 +103,73 @@ void main() {
       for (final status in ControllerStatus.values.where(
         (s) => s != ControllerStatus.unknown,
       )) {
-        expect(
-          readResult(
-            signResult(status.code, nonce: _nonce, key: _key),
-            nonce: _nonce,
-            key: _key,
-          ),
-          status,
-        );
+        expect(read(sign(status.code)), status);
       }
     });
 
     test('a wrong tag, another nonce or another key is no answer', () {
-      final ok = signResult(0, nonce: _nonce, key: _key);
+      final ok = sign(0);
       final tampered = Uint8List.fromList(ok)..[16] ^= 1;
-      expect(readResult(tampered, nonce: _nonce, key: _key), isNull);
+      expect(read(tampered), isNull);
       expect(
-        readResult(ok, nonce: Uint8List(16), key: _key),
+        read(ok, nonce: Uint8List(16)),
         isNull,
         reason: 'signed for another connection',
       );
       expect(
-        readResult(ok, nonce: _nonce, key: Uint8List(32)),
+        readResult(ok, nonce: _nonce, key: Uint8List(32), commandMac: mac),
         isNull,
         reason: 'another controller',
       );
     });
 
-    test('a zero-nonce tag is never accepted: the app reads a nonce first', () {
-      final zero = Uint8List.fromList([
-        2,
-        ..._hex('6fae3d910742a325f550af51fd26f794'),
-      ]);
-      expect(readResult(zero, nonce: _nonce, key: _key), isNull);
+    test('an answer to another command is no answer, even with this nonce: '
+        "a recorded one can't be replayed by a fake controller", () {
+      final recorded = signResult(
+        0,
+        nonce: _nonce,
+        key: _key,
+        commandMac: Uint8List(32)..fillRange(0, 32, 9),
+      );
+      expect(read(recorded), isNull);
     });
 
-    test('a status this version does not know, properly signed: unknown', () {
+    test('an answer signed the old way (without the command) is no answer', () {
       expect(
-        readResult(
-          signResult(0x7f, nonce: _nonce, key: _key),
-          nonce: _nonce,
-          key: _key,
+        read(
+          Uint8List.fromList([0, ..._hex('dbf59e8315de69c28fd511cdb1129505')]),
         ),
-        ControllerStatus.unknown,
+        isNull,
       );
     });
 
+    test('a zero-nonce tag is never accepted: the app reads a nonce first', () {
+      expect(
+        read(
+          Uint8List.fromList([2, ..._hex('c38a95a59cf2b1b4baa0ed4803787d81')]),
+        ),
+        isNull,
+      );
+    });
+
+    test('a status this version does not know, properly signed: unknown', () {
+      expect(read(sign(0x7f)), ControllerStatus.unknown);
+    });
+
     test('the wrong length is no answer', () {
-      expect(readResult(Uint8List(16), nonce: _nonce, key: _key), isNull);
-      expect(readResult(Uint8List(18), nonce: _nonce, key: _key), isNull);
+      expect(read(Uint8List(16)), isNull);
+      expect(read(Uint8List(18)), isNull);
     });
   });
 
   test('a command MAC and a result tag never match (0x00 vs the version)', () {
     final command = encodeCommand(_command, nonce: _nonce, key: _key);
-    final result = signResult(0, nonce: _nonce, key: _key);
+    final result = signResult(
+      0,
+      nonce: _nonce,
+      key: _key,
+      commandMac: commandMacOf(command),
+    );
     expect(
       command.sublist(command.length - 32, command.length - 16),
       isNot(result.sublist(1)),

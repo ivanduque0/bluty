@@ -320,5 +320,51 @@
   "deniedUpdateApp": "Update the app to open",
   "deniedNoAccess": "No access",
   "simulateControllers": "Simulate controllers",
-  "simulateControllersHint": "Dev only: opens without a real controller"
+  "simulateControllersHint": "Dev only: opens without a real controller",
+  "openingConnecting": "Connecting…",
+  "openingKeepClose": "Keep the phone close to the gate",
+  "openingStepFound": "Controller found",
+  "openingStepConnecting": "Connecting over Bluetooth",
+  "openingStepVerifying": "Checking access",
+  "openingWorksOffline": "Works without internet",
+  "openingBiometricReason": "Confirm it's you to open",
+  "openedTitle": "Door open!",
+  "openedToday": "{contract} · today {time}",
+  "@openedToday": {
+    "placeholders": {"contract": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "openedByBluetooth": "Opened over Bluetooth",
+  "openedDone": "Done",
+  "backHome": "Back to home",
+  "deniedScheduleTitle": "Outside your schedule",
+  "deniedScheduleToday": "You can open this door again today at {time}.",
+  "@deniedScheduleToday": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "deniedScheduleTomorrow": "You can open this door again tomorrow at {time}.",
+  "@deniedScheduleTomorrow": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "deniedScheduleOn": "You can open this door again on {day} at {time}.",
+  "@deniedScheduleOn": {
+    "placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "deniedScheduleNone": "You have no schedule to open this door.",
+  "yourSchedule": "YOUR SCHEDULE",
+  "deniedSuspendedTitle": "Access suspended",
+  "deniedSuspendedBody": "Your access in {unit} is suspended. To get it back, talk to the building's administration.",
+  "@deniedSuspendedBody": {
+    "placeholders": {"unit": {"type": "String"}}
+  },
+  "deniedRestrictedTitle": "Door restricted",
+  "deniedRestrictedBuildingBody": "The building's administration restricted this door.",
+  "deniedRestrictedUnitBody": "The building's administration restricted this door for your unit.",
+  "deniedRestrictedYouBody": "This door is restricted for you.",
+  "deniedBluetoothBody": "Your access doesn't allow opening over Bluetooth.",
+  "deniedRestrictedWho": "Who can change it: the administration (if your unit's primary member restricted it, they can).",
+  "deniedGenericTitle": "You can't open this door",
+  "failedTitle": "Couldn't open",
+  "failedNotConnected": "We couldn't connect to the controller. Get closer to the gate and try again.",
+  "failedNoAnswer": "The controller didn't answer. The gate may have opened anyway: check before trying again.",
+  "failedRejected": "The controller refused to open. Update your data and try again."
 }

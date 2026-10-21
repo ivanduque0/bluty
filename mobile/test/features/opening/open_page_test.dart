@@ -204,16 +204,19 @@ void main() {
 
   group('"Entrar" / "Salir" check the Bluetooth first', () {
     /// "Abrir" in the app's routes, so the screens it opens are the app's.
+    late GoRouter router;
+
     Future<void> pumpRoutes(WidgetTester tester) async {
+      router = GoRouter(
+        routes: $appRoutes,
+        initialLocation: const OpenRoute().location,
+      );
       await tester.pumpWidget(
         MaterialApp.router(
           locale: const Locale('es'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          routerConfig: GoRouter(
-            routes: $appRoutes,
-            initialLocation: const OpenRoute().location,
-          ),
+          routerConfig: router,
           // Navigation only: "Activa el Bluetooth" animates for ever.
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: true),
@@ -271,6 +274,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BluetoothNeededPage), findsNothing);
+      expect(find.byType(ScanPage), findsOneWidget);
+    });
+
+    testWidgets('back from an opening by "Listo" / "Volver al inicio" (a go, '
+        'not a pop): the cards work again', (tester) async {
+      await pumpRoutes(tester);
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ScanPage), findsOneWidget);
+
+      router.go(const OpenRoute().location);
+      await tester.pumpAndSettle();
+      expect(find.byType(ScanPage), findsNothing);
+
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
       expect(find.byType(ScanPage), findsOneWidget);
     });
 

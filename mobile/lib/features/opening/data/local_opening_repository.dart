@@ -4,16 +4,23 @@ import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
+import 'package:bluty/features/sync/data/controller_secret_store.dart';
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
 
-/// [OpeningRepository] over the local database the sync writes. Values this
-/// version doesn't know stay unknown, so the rules deny rather than allow.
+/// [OpeningRepository] over the local database the sync writes (and the
+/// secure store, for the keys). Values this version doesn't know stay
+/// unknown, so the rules deny rather than allow.
 @LazySingleton(as: OpeningRepository)
 class LocalOpeningRepository implements OpeningRepository {
-  LocalOpeningRepository(this._db);
+  LocalOpeningRepository(this._db, this._secrets);
 
   final AppDatabase _db;
+  final ControllerSecretStore _secrets;
+
+  @override
+  Future<String?> controllerSecret(String controllerId) =>
+      _secrets.read(controllerId);
 
   /// In one transaction: never half of a sync.
   @override

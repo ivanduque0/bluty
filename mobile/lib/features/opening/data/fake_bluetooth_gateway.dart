@@ -135,6 +135,11 @@ class FakeController {
       status.code,
       nonce: nonce ?? Uint8List(BlutyBle.nonceLength),
       key: _key,
+      // Bound to the command as received; one too short to have a MAC gets
+      // zeros (ADR-0011).
+      commandMac: command.length >= BlutyBle.macLength
+          ? commandMacOf(command)
+          : Uint8List(BlutyBle.macLength),
     );
   }
 

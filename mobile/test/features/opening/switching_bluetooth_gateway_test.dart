@@ -146,16 +146,67 @@ void main() {
         occurredAt: DateTime.utc(2026, 10, 20, 12),
         eventId: '00000000-0000-4000-8000-000000000001',
       );
-      await link.writeCommand(
-        encodeCommand(command, nonce: nonce, key: controllerKey(_secret)),
+      final sent = encodeCommand(
+        command,
+        nonce: nonce,
+        key: controllerKey(_secret),
       );
+      await link.writeCommand(sent);
 
       expect(
-        readResult(await answer, nonce: nonce, key: controllerKey(_secret)),
+        readResult(
+          await answer,
+          nonce: nonce,
+          key: controllerKey(_secret),
+          commandMac: commandMacOf(sent),
+        ),
         ControllerStatus.ok,
       );
       await link.disconnect();
       verifyZeroInteractions(real);
+    });
+
+    test('each step takes a moment, so the opening screen can be read: '
+        'connecting, then verifying', () async {
+      final seen = await gateway.scan(timeout: BlutyBle.scanTimeout).toList();
+
+      final connecting = Stopwatch()..start();
+      final link = await gateway.connect(
+        seen.first.deviceId,
+        timeout: BlutyBle.connectTimeout,
+      );
+      expect(
+        connecting.elapsed,
+        greaterThanOrEqualTo(SwitchingBluetoothGateway.stepTime),
+      );
+
+      await link.subscribe();
+      final nonce = await link.readNonce();
+      final verifying = Stopwatch()..start();
+      await link.writeCommand(
+        encodeCommand(
+          OpeningCommand(
+            gateId: 'g-car',
+            membershipId: 'm1',
+            deviceIdentifier: 'phone-1',
+            direction: OpenDirection.entry,
+            occurredAt: DateTime.utc(2026, 10, 20, 12),
+            eventId: '00000000-0000-4000-8000-000000000002',
+          ),
+          nonce: nonce,
+          key: controllerKey(_secret),
+        ),
+      );
+      expect(
+        verifying.elapsed,
+        greaterThanOrEqualTo(SwitchingBluetoothGateway.stepTime),
+      );
+      // Still well within the app's waits.
+      expect(
+        SwitchingBluetoothGateway.stepTime,
+        lessThan(BlutyBle.answerTimeout),
+      );
+      await link.disconnect();
     });
 
     test('a device not simulated: no connection', () async {

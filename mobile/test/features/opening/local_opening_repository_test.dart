@@ -3,17 +3,23 @@ import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/opening/data/local_opening_repository.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
+import 'package:bluty/features/sync/data/controller_secret_store.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockSecrets extends Mock implements ControllerSecretStore;
 
 void main() {
   late AppDatabase db;
   late LocalOpeningRepository repository;
+  late _MockSecrets secrets;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    repository = LocalOpeningRepository(db);
+    secrets = _MockSecrets();
+    repository = LocalOpeningRepository(db, secrets);
   });
   tearDown(() => db.close());
 
@@ -273,6 +279,20 @@ void main() {
           gateIds: ['g-gym'],
         ),
       ]);
+    });
+  });
+
+  group('controller keys', () {
+    test("a controller's key, from the secure store", () async {
+      when(() => secrets.read('ctl-lobby')).thenAnswer((_) async => 'key-1');
+
+      expect(await repository.controllerSecret('ctl-lobby'), 'key-1');
+    });
+
+    test('none for a controller not synced', () async {
+      when(() => secrets.read('ctl-x')).thenAnswer((_) async => null);
+
+      expect(await repository.controllerSecret('ctl-x'), isNull);
     });
   });
 }

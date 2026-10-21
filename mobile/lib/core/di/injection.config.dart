@@ -44,6 +44,8 @@ import 'package:bluty/features/opening/domain/bluetooth_simulation.dart'
 import 'package:bluty/features/opening/domain/opening_repository.dart' as _i864;
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart'
     as _i1004;
+import 'package:bluty/features/opening/presentation/opening_cubit.dart'
+    as _i495;
 import 'package:bluty/features/opening/presentation/scan_cubit.dart' as _i868;
 import 'package:bluty/features/settings/data/local_biometric_repository.dart'
     as _i393;
@@ -142,8 +144,23 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i389.SettingsRepository>(
       () => _i506.LocalSettingsRepository(gh<_i230.AppDatabase>()),
     );
+    gh.lazySingleton<_i864.OpeningRepository>(
+      () => _i272.LocalOpeningRepository(
+        gh<_i230.AppDatabase>(),
+        gh<_i1044.ControllerSecretStore>(),
+      ),
+    );
     gh.lazySingleton<_i424.ProfileRepository>(
       () => _i241.LocalProfileRepository(gh<_i230.AppDatabase>()),
+    );
+    gh.lazySingleton<_i78.BluetoothGateway>(
+      () => _i467.SwitchingBluetoothGateway(
+        gh<_i578.UniversalBleGateway>(),
+        gh<_i755.BluetoothSimulation>(),
+        gh<_i864.OpeningRepository>(),
+        gh<_i1044.ControllerSecretStore>(),
+      ),
+      registerFor: {_app},
     );
     gh.lazySingleton<_i829.DeviceIdentity>(
       () => _i829.DeviceIdentity(
@@ -151,9 +168,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i833.DeviceInfoPlugin>(),
         gh<_i558.FlutterSecureStorage>(),
       ),
-    );
-    gh.lazySingleton<_i864.OpeningRepository>(
-      () => _i272.LocalOpeningRepository(gh<_i230.AppDatabase>()),
     );
     gh.lazySingleton<_i224.AuthInterceptor>(
       () => _i224.AuthInterceptor(
@@ -172,6 +186,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i574.BlutyApi>(
       () => thirdPartyModule.api(gh<_i361.Dio>()),
     );
+    gh.factory<_i1004.BluetoothReadinessCubit>(
+      () => _i1004.BluetoothReadinessCubit(gh<_i78.BluetoothGateway>()),
+    );
     gh.lazySingleton<_i643.AppearanceCubit>(
       () => _i643.AppearanceCubit(gh<_i389.SettingsRepository>()),
     );
@@ -180,15 +197,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i571.UnitRepository>(
       () => _i225.ApiUnitRepository(gh<_i574.BlutyApi>()),
-    );
-    gh.lazySingleton<_i78.BluetoothGateway>(
-      () => _i467.SwitchingBluetoothGateway(
-        gh<_i578.UniversalBleGateway>(),
-        gh<_i755.BluetoothSimulation>(),
-        gh<_i864.OpeningRepository>(),
-        gh<_i1044.ControllerSecretStore>(),
-      ),
-      registerFor: {_app},
     );
     gh.lazySingleton<_i60.AuthRepository>(
       () => _i40.ApiAuthRepository(
@@ -208,9 +216,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1044.ControllerSecretStore>(),
         gh<_i207.Talker>(),
       ),
-    );
-    gh.factory<_i1004.BluetoothReadinessCubit>(
-      () => _i1004.BluetoothReadinessCubit(gh<_i78.BluetoothGateway>()),
     );
     gh.lazySingleton<_i979.SessionCubit>(
       () => _i979.SessionCubit(gh<_i60.AuthRepository>()),
@@ -247,6 +252,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i78.BluetoothGateway>(),
         gh<_i864.OpeningRepository>(),
         gh<_i298.SyncRepository>(),
+      ),
+    );
+    gh.factory<_i495.OpeningCubit>(
+      () => _i495.OpeningCubit(
+        gh<_i78.BluetoothGateway>(),
+        gh<_i864.OpeningRepository>(),
+        gh<_i298.SyncRepository>(),
+        gh<_i173.BiometricRepository>(),
+        gh<_i829.DeviceIdentity>(),
       ),
     );
     gh.factory<_i189.ProfileCubit>(

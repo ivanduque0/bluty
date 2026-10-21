@@ -55,7 +55,7 @@ AccessDecision _schedule(OpeningMembership membership, DateTime now) {
     case ScheduleMode.unknown:
       return const AccessDenied(DenialReason.invalidScheduleMode);
     case ScheduleMode.scheduled:
-      final location = _location(membership.timeZone);
+      final location = contractLocation(membership.timeZone);
       if (location == null) {
         return const AccessDenied(DenialReason.unknownTimeZone);
       }
@@ -82,7 +82,7 @@ AccessDecision _schedule(OpeningMembership membership, DateTime now) {
 
 /// The zone by its IANA name, in any capitals (the backend stores the name as
 /// typed, and `Intl` accepts "america/bogota"); null if unknown.
-tz.Location? _location(String name) {
+tz.Location? contractLocation(String name) {
   try {
     return tz.getLocation(name);
   } on tz.LocationNotFoundException {

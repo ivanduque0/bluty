@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/time/time_zones.dart';
 import 'package:bluty/features/home/domain/profile.dart';
@@ -9,6 +10,8 @@ import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
+import 'package:bluty/features/opening/presentation/opening_cubit.dart';
+import 'package:bluty/features/opening/presentation/opening_page.dart';
 import 'package:bluty/features/opening/presentation/scan_cubit.dart';
 import 'package:bluty/features/opening/presentation/scan_page.dart';
 import 'package:bluty/features/opening/presentation/waves.dart';
@@ -27,6 +30,8 @@ const _noneBody =
 class _MockOpening extends Mock implements OpeningRepository;
 
 class _MockSync extends Mock implements SyncRepository;
+
+class _MockOpeningCubit extends MockCubit<OpeningState> implements OpeningCubit;
 
 /// A scan that never ends on its own.
 class _EndlessGateway extends FakeBluetoothGateway {
@@ -128,6 +133,11 @@ void main() {
               builder: (_, _) => ScanPage(direction: direction),
             ),
           ],
+        ),
+        GoRoute(
+          path: '/opening',
+          builder: (_, state) =>
+              OpeningPage(request: state.extra! as OpeningRequest),
         ),
       ],
     );
@@ -241,6 +251,113 @@ void main() {
       tester.getTopLeft(find.text('Lobby principal')).dy,
       lessThan(tester.getTopLeft(find.text('Área social')).dy),
     );
+  });
+
+  group('to the opening', () {
+    late _MockOpeningCubit opener;
+
+    setUpAll(
+      () => registerFallbackValue(
+        const OpeningRequest(
+          controllerId: '',
+          deviceId: '',
+          controllerName: null,
+          contractName: '',
+          gateId: '',
+          gateName: '',
+          membershipId: '',
+          direction: OpenDirection.entry,
+        ),
+      ),
+    );
+
+    setUp(() {
+      opener = _MockOpeningCubit();
+      when(() => opener.state).thenReturn(const OpeningState.checking());
+      when(
+        () =>
+            opener.start(any(), biometricReason: any(named: 'biometricReason')),
+      ).thenAnswer((_) async {});
+      getIt.registerFactory<OpeningCubit>(() => opener);
+      bluetooth.controllers.addAll([
+        _controller('BLUTY-AAAAAAAAAAAA'),
+        _controller('BLUTY-BBBBBBBBBBBB', rssi: -70),
+      ]);
+    });
+
+    Future<OpeningRequest> opened(WidgetTester tester) async {
+      // The opening animates for ever: frames, not settling.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(OpeningPage), findsOneWidget);
+      return verify(
+            () => opener.start(
+              captureAny(),
+              biometricReason: any(named: 'biometricReason'),
+            ),
+          ).captured.single
+          as OpeningRequest;
+    }
+
+    testWidgets('"Abrir" opens that gate, through the controller seen', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Abrir'));
+
+      expect(
+        await opened(tester),
+        const OpeningRequest(
+          controllerId: 'ctl-lobby',
+          deviceId: 'd-BLUTY-AAAAAAAAAAAA',
+          controllerName: 'Lobby principal',
+          contractName: 'Torres del Parque',
+          gateId: 'g-car',
+          gateName: 'Portón vehicular',
+          membershipId: 'm1',
+          direction: OpenDirection.entry,
+        ),
+      );
+    });
+
+    testWidgets('a locked gate, touched, only says why: it never opens it', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Gimnasio'));
+
+      final request = await opened(tester);
+      expect(request.gateId, 'g-gym');
+      expect(request.explainOnly, isTrue);
+    });
+
+    testWidgets('two quick taps on "Abrir": one opening', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Abrir'));
+      await tester.tap(find.text('Abrir'), warnIfMissed: false);
+      await opened(tester);
+
+      expect(find.byType(OpeningPage), findsOneWidget);
+    });
+
+    testWidgets('back from it: the gates are checked again', (tester) async {
+      whenListen(
+        opener,
+        Stream.fromIterable([const OpeningState.cancelled()]),
+        initialState: const OpeningState.checking(),
+      );
+      await pumpPage(tester);
+      clearInteractions(opening);
+
+      await tester.tap(find.text('Gimnasio'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OpeningPage), findsNothing);
+      verify(opening.memberships).called(1);
+    });
   });
 
   testWidgets('leaving: the gates say "Salida"', (tester) async {

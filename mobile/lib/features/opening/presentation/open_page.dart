@@ -198,7 +198,10 @@ class _DirectionCardsState extends State<_DirectionCards> {
       } else if (!mounted) {
         return;
       }
-      await ScanRoute(direction: direction).push<void>(context);
+      // Not awaited: the opening ends with a `go` home ("Listo", "Volver al
+      // inicio"), so this push never completes and would keep the cards
+      // locked.
+      unawaited(ScanRoute(direction: direction).push<void>(context));
     } finally {
       _opening = false;
     }
