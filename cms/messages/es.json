@@ -751,7 +751,11 @@
       "invalid_schedule_mode": "Horario no válido",
       "ble_connection_failed": "No se pudo conectar por Bluetooth",
       "controller_rejected": "El controlador rechazó la orden",
-      "timeout": "No hubo respuesta a tiempo"
+      "timeout": "No hubo respuesta a tiempo",
+      "unknown_time_zone": "La app no reconoció la zona horaria del contrato",
+      "not_in_synced_data": "La app no tenía esta puerta o este miembro en sus datos",
+      "missing_key": "El teléfono no tenía la clave del controlador",
+      "invalid_key": "La clave del controlador en el teléfono no era válida"
     },
     "empty": "No hay accesos",
     "emptyDescription": "No se registró ningún acceso con estos filtros.",

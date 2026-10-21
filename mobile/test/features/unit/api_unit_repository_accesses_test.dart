@@ -202,6 +202,10 @@ void main() {
       'ble_connection_failed': AccessReason.bluetoothFailed,
       'controller_rejected': AccessReason.controllerRejected,
       'timeout': AccessReason.timeout,
+      'unknown_time_zone': AccessReason.unknownTimeZone,
+      'not_in_synced_data': AccessReason.notInSyncedData,
+      'missing_key': AccessReason.missingKey,
+      'invalid_key': AccessReason.invalidKey,
     };
     answer(
       EventPageDto(

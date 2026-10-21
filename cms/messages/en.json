@@ -751,7 +751,11 @@
       "invalid_schedule_mode": "Invalid schedule",
       "ble_connection_failed": "Couldn't connect over Bluetooth",
       "controller_rejected": "The controller rejected the command",
-      "timeout": "No answer in time"
+      "timeout": "No answer in time",
+      "unknown_time_zone": "The app didn't recognise the contract's time zone",
+      "not_in_synced_data": "The app didn't have this gate or member in its data",
+      "missing_key": "The phone didn't have the controller's key",
+      "invalid_key": "The controller's key on the phone wasn't valid"
     },
     "empty": "No access yet",
     "emptyDescription": "Nothing was logged with these filters.",

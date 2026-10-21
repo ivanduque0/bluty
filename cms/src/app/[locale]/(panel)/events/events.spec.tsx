@@ -87,6 +87,39 @@ describe('EventsTable', () => {
     expect(screen.getByText('brand_new_reason')).toBeInTheDocument();
   });
 
+  it('explains what only the app can find', () => {
+    renderWithIntl(
+      <EventsTable
+        contract={contract}
+        filters={{}}
+        firstPage={{
+          items: [
+            event('e1', { result: 'denied', reason: 'unknown_time_zone' }),
+            event('e2', { result: 'denied', reason: 'not_in_synced_data' }),
+            event('e3', { result: 'failed', reason: 'missing_key' }),
+            event('e4', { result: 'failed', reason: 'invalid_key' }),
+          ],
+          nextCursor: null,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText('La app no reconoció la zona horaria del contrato'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'La app no tenía esta puerta o este miembro en sus datos',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('El teléfono no tenía la clave del controlador'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('La clave del controlador en el teléfono no era válida'),
+    ).toBeInTheDocument();
+  });
+
   it('shows whether each access was an entry or an exit, and a dash when unknown', () => {
     renderWithIntl(
       <EventsTable

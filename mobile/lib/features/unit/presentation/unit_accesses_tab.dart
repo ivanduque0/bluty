@@ -426,6 +426,10 @@ String? _reasonLabel(AppLocalizations l10n, AccessReason? reason) =>
       AccessReason.bluetoothFailed => l10n.reasonBluetoothFailed,
       AccessReason.controllerRejected => l10n.reasonControllerRejected,
       AccessReason.timeout => l10n.reasonTimeout,
+      AccessReason.unknownTimeZone => l10n.reasonUnknownTimeZone,
+      AccessReason.notInSyncedData => l10n.reasonNotInSyncedData,
+      AccessReason.missingKey => l10n.reasonMissingKey,
+      AccessReason.invalidKey => l10n.reasonInvalidKey,
       null => null,
     };
 

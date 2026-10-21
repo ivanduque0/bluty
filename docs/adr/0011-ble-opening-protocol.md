@@ -101,6 +101,8 @@ On the app's side:
 - No valid answer in time: `failed` · `timeout`.
 - Can't connect, read the nonce or write: `failed` · `ble_connection_failed`.
 - An unknown status with a valid tag: `failed` · `controller_rejected`.
+- No key for the controller on the phone, or one that doesn't decode to 32 bytes: nothing is sent; `failed` · `missing_key` or `invalid_key`.
+- Data the app can't evaluate (a role or schedule mode it doesn't know, a time zone it can't read, the gate or membership missing from its data): `denied` · `invalid_role`, `invalid_schedule_mode`, `unknown_time_zone` or `not_in_synced_data`, without connecting.
 - **Different keys** (usually a secret the app hasn't synced since it was regenerated) make the controller answer `bad_hmac`, but the app can't verify that answer with its own key: it logs `failed` · `timeout`. A key mismatch can't be told apart from a lost answer on the phone; the controller's own event report (M2) shows it.
 - `granted` means the controller accepted; there is no feedback from the actuator.
 

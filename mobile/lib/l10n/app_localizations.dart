@@ -1094,6 +1094,30 @@ abstract class AppLocalizations {
   /// **'No answer'**
   String get reasonTimeout;
 
+  /// No description provided for @reasonUnknownTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone not recognised'**
+  String get reasonUnknownTimeZone;
+
+  /// No description provided for @reasonNotInSyncedData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data missing in the app'**
+  String get reasonNotInSyncedData;
+
+  /// No description provided for @reasonMissingKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate\'s key was missing'**
+  String get reasonMissingKey;
+
+  /// No description provided for @reasonInvalidKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate\'s key wasn\'t valid'**
+  String get reasonInvalidKey;
+
   /// No description provided for @detailPerson.
   ///
   /// In en, this message translates to:

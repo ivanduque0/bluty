@@ -10,6 +10,12 @@ describe('checkReportedEvent', () => {
     ['denied', 'outside_schedule'],
     ['denied', 'sync_expired'],
     ['failed', 'controller_rejected'],
+    ['denied', 'invalid_role'],
+    ['denied', 'invalid_schedule_mode'],
+    ['denied', 'unknown_time_zone'],
+    ['denied', 'not_in_synced_data'],
+    ['failed', 'missing_key'],
+    ['failed', 'invalid_key'],
   ] as const)('accepts %s with reason %o', (result, reason) => {
     expect(checkReportedEvent({ result, reason, occurredAt: now }, now)).toBe(
       null,
@@ -21,6 +27,8 @@ describe('checkReportedEvent', () => {
     ['denied', null],
     ['denied', 'timeout'],
     ['failed', 'gate_restricted'],
+    ['denied', 'missing_key'],
+    ['failed', 'not_in_synced_data'],
   ] as const)('rejects %s with reason %o', (result, reason) => {
     expect(checkReportedEvent({ result, reason, occurredAt: now }, now)).toBe(
       'invalid_reason',

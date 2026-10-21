@@ -10,21 +10,36 @@ export type AccessResult = (typeof ACCESS_RESULTS)[number];
 export const ACCESS_DIRECTIONS = ['entry', 'exit'] as const;
 export type AccessDirection = (typeof ACCESS_DIRECTIONS)[number];
 
-/** Why the app refused a BLE open: the checks it runs on synced data, plus an expired sync. */
+/**
+ * Why the app refused a BLE open: the checks it runs on synced data, plus what only the
+ * app can find: an expired sync, a time zone it can't read, a gate or membership missing
+ * from its data.
+ */
 export const APP_DENY_REASONS = [
   'membership_suspended',
   'service_restricted',
   'gate_restricted',
+  'invalid_role',
+  'invalid_schedule_mode',
   'outside_schedule',
   'sync_expired',
-] as const satisfies readonly (DenyReason | 'sync_expired')[];
+  'unknown_time_zone',
+  'not_in_synced_data',
+] as const satisfies readonly (
+  DenyReason | 'sync_expired' | 'unknown_time_zone' | 'not_in_synced_data'
+)[];
 export type AppDenyReason = (typeof APP_DENY_REASONS)[number];
 
-/** Why an allowed BLE open didn't happen. */
+/**
+ * Why an allowed BLE open didn't happen. `missing_key` and `invalid_key`: the phone has
+ * no usable key for the controller, so nothing was sent.
+ */
 export const APP_FAILURE_REASONS = [
   'ble_connection_failed',
   'controller_rejected',
   'timeout',
+  'missing_key',
+  'invalid_key',
 ] as const;
 export type AppFailureReason = (typeof APP_FAILURE_REASONS)[number];
 

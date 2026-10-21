@@ -26,6 +26,10 @@ enum AccessReason {
   bluetoothFailed,
   controllerRejected,
   timeout,
+  unknownTimeZone,
+  notInSyncedData,
+  missingKey,
+  invalidKey,
 }
 
 /// One attempt to open a gate of the unit, as its log shows it.

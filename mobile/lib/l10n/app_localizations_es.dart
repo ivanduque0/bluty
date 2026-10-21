@@ -602,6 +602,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reasonTimeout => 'Sin respuesta';
 
   @override
+  String get reasonUnknownTimeZone => 'Zona horaria no reconocida';
+
+  @override
+  String get reasonNotInSyncedData => 'Faltaban datos en la app';
+
+  @override
+  String get reasonMissingKey => 'Faltaba la clave de la puerta';
+
+  @override
+  String get reasonInvalidKey => 'Clave de la puerta no válida';
+
+  @override
   String get detailPerson => 'Persona';
 
   @override
