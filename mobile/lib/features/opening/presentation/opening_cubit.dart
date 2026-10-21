@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:bluty/features/auth/data/device_identity.dart';
+import 'package:bluty/features/events/domain/access_attempt.dart';
+import 'package:bluty/features/events/domain/event_queue.dart';
 import 'package:bluty/features/opening/domain/access_decision.dart';
 import 'package:bluty/features/opening/domain/access_policy.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
@@ -65,7 +69,8 @@ sealed class OpeningState with _$OpeningState {
 
 /// Opens a gate over Bluetooth: the access checked again now (it may have
 /// changed since the list), the fingerprint / Face ID first when it's on,
-/// then ADR-0011's exchange with the controller.
+/// then ADR-0011's exchange with the controller. Every attempt asked for
+/// goes to the access log, even if the screen was left meanwhile (S6).
 @injectable
 class OpeningCubit extends Cubit<OpeningState> {
   OpeningCubit(
@@ -74,6 +79,7 @@ class OpeningCubit extends Cubit<OpeningState> {
     this._sync,
     this._biometrics,
     this._device,
+    this._events,
   ) : super(const OpeningState.checking());
 
   final BluetoothGateway _bluetooth;
@@ -81,11 +87,12 @@ class OpeningCubit extends Cubit<OpeningState> {
   final SyncRepository _sync;
   final BiometricRepository _biometrics;
   final DeviceIdentity _device;
+  final EventQueue _events;
 
   OpeningRequest? _request;
   String _biometricReason = '';
 
-  /// The last command sent; its event goes to the queue (T6).
+  /// The last command sent; its `eventId` is the attempt's.
   @visibleForTesting
   OpeningCommand? lastCommand;
 
@@ -121,6 +128,16 @@ class OpeningCubit extends Cubit<OpeningState> {
             now: now,
           );
     if (decision case final AccessDenied denied) {
+      // Only looking at why it's locked isn't an attempt.
+      if (!request.explainOnly) {
+        await _log(
+          request,
+          membership,
+          AttemptResult.denied,
+          AttemptReason.ofDenial(denied.reason),
+          occurredAt: now,
+        );
+      }
       return _emit(OpeningState.denied(denied, membership));
     }
     // Touched to see why it was locked, and it isn't any more: back to the
@@ -135,6 +152,13 @@ class OpeningCubit extends Cubit<OpeningState> {
     // Without a usable key there's nothing to sign with: a sync brings it.
     final secret = await _opening.controllerSecret(request.controllerId);
     if (secret == null || !_usableKey(secret)) {
+      await _log(
+        request,
+        membership,
+        AttemptResult.failed,
+        secret == null ? AttemptReason.missingKey : AttemptReason.invalidKey,
+        occurredAt: DateTime.now(),
+      );
       return _emit(const OpeningState.failed(OpeningFailure.rejected));
     }
 
@@ -154,10 +178,49 @@ class OpeningCubit extends Cubit<OpeningState> {
       command: command,
       onStep: (step) => _emit(OpeningState.connecting(step)),
     );
+    await _log(
+      request,
+      membership,
+      outcome is GateNotOpened ? AttemptResult.failed : AttemptResult.granted,
+      switch (outcome) {
+        GateOpened() => null,
+        GateNotOpened(:final failure) => AttemptReason.ofFailure(failure),
+      },
+      occurredAt: occurredAt,
+      eventId: command.eventId,
+    );
     _emit(switch (outcome) {
       GateOpened() => OpeningState.opened(at: occurredAt),
       GateNotOpened(:final failure) => OpeningState.failed(failure),
     });
+  }
+
+  /// Records the attempt, then uploads what's waiting without making the
+  /// screen wait for it. [eventId] is the command's, when one was sent.
+  Future<void> _log(
+    OpeningRequest request,
+    OpeningMembership? membership,
+    AttemptResult result,
+    AttemptReason? reason, {
+    required DateTime occurredAt,
+    String? eventId,
+  }) async {
+    await _events.record(
+      AccessAttempt(
+        eventId: eventId ?? const Uuid().v4(),
+        gateId: request.gateId,
+        membershipId: request.membershipId,
+        direction: request.direction,
+        result: result,
+        reason: reason,
+        occurredAt: occurredAt.toUtc(),
+        gateName: request.gateName,
+        // A membership gone from the data leaves only the list's names.
+        unitLabel: membership?.unitLabel ?? '',
+        contractName: membership?.contractName ?? request.contractName,
+      ),
+    );
+    unawaited(_events.upload());
   }
 
   /// 32 bytes once decoded (ADR-0011).

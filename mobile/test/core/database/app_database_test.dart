@@ -41,6 +41,35 @@ const _controllersBeforeSchema6 =
     'CREATE TABLE controllers (id TEXT NOT NULL PRIMARY KEY, '
     'contract_id TEXT NOT NULL, ble_name TEXT NOT NULL)';
 
+/// `controllers` as schema 6 has it (with their name).
+const _controllersSchema6 =
+    'CREATE TABLE controllers (id TEXT NOT NULL PRIMARY KEY, '
+    'contract_id TEXT NOT NULL, name TEXT, ble_name TEXT NOT NULL)';
+
+PendingEventsCompanion _pendingEvent(String id) =>
+    PendingEventsCompanion.insert(
+      id: id,
+      userId: 'u1',
+      gateId: 'g1',
+      membershipId: 'm1',
+      direction: 'entry',
+      result: 'granted',
+      occurredAtMs: DateTime.utc(
+        2026,
+        10,
+        20,
+        18,
+        42,
+        7,
+        123,
+      ).millisecondsSinceEpoch,
+      userFullName: 'María Pérez',
+      userPhone: '+584121234567',
+      unitLabel: 'Apto 301',
+      contractName: 'Torres del Parque',
+      gateName: 'Main gate',
+    );
+
 void main() {
   late AppDatabase db;
 
@@ -274,6 +303,37 @@ void main() {
     expect((controller.bleName, controller.name), ('BLUTY-AAA', null));
   });
 
+  test('upgrading from schema 6 adds an empty queue of attempts', () async {
+    await db.close();
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(_membershipsSchema5)
+          ..execute(_controllersSchema6)
+          ..userVersion = 6,
+      ),
+    );
+
+    expect(await db.select(db.pendingEvents).get(), isEmpty);
+    await db.into(db.pendingEvents).insert(_pendingEvent('e1'));
+    expect(await db.select(db.pendingEvents).get(), hasLength(1));
+  });
+
+  test('the queue of attempts survives signing out and syncing, to the '
+      'millisecond', () async {
+    await db.into(db.pendingEvents).insert(_pendingEvent('e1'));
+
+    await db.deleteSyncedData();
+    await db.clear();
+
+    final event = await db.select(db.pendingEvents).getSingle();
+    expect(event.id, 'e1');
+    expect(
+      DateTime.fromMillisecondsSinceEpoch(event.occurredAtMs, isUtc: true),
+      DateTime.utc(2026, 10, 20, 18, 42, 7, 123),
+    );
+  });
+
   test('upgrading from schema 3 adds the phone settings', () async {
     await db.close();
     db = AppDatabase(
@@ -290,14 +350,15 @@ void main() {
     expect(await db.deviceSetting('language'), 'es');
   });
 
-  test('clear wipes every table but the phone settings', () async {
+  test('clear wipes every table but the phone settings and the queue of '
+      'attempts', () async {
     await seed();
     await db.setPreference('active_membership_id', 'm1');
 
     await db.clear();
 
     for (final table in db.allTables) {
-      if (table == db.deviceSettings) continue;
+      if (table == db.deviceSettings || table == db.pendingEvents) continue;
       expect(
         await db.select(table).get(),
         isEmpty,

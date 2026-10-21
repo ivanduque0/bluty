@@ -139,6 +139,40 @@ class DeviceSettings extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// Attempts to open a gate, waiting to be uploaded to `POST /app/events/batch`
+/// (ADR-0003: the event is made on the phone). Syncing and signing out keep
+/// them: each is uploaded only while its [userId] is the one logged in.
+class PendingEvents extends Table {
+  /// The event's id, made on the phone (the command's `eventId`).
+  TextColumn get id => text()();
+  TextColumn get userId => text()();
+  TextColumn get gateId => text()();
+  TextColumn get membershipId => text()();
+
+  /// "entry" or "exit".
+  TextColumn get direction => text()();
+
+  /// "granted", "denied" or "failed".
+  TextColumn get result => text()();
+
+  /// The API's reason; null when granted.
+  TextColumn get reason => text().nullable()();
+
+  /// UTC milliseconds: the same instant the controller was sent (a
+  /// `dateTime()` column keeps only seconds).
+  IntColumn get occurredAtMs => integer()();
+
+  // As the person saw them at the time (ADR-0003).
+  TextColumn get userFullName => text()();
+  TextColumn get userPhone => text()();
+  TextColumn get unitLabel => text()();
+  TextColumn get contractName => text()();
+  TextColumn get gateName => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 /// The last successful sync: a single row, written only through
 /// `AppDatabase.saveSyncState` (always id 0).
 class SyncStates extends Table {
@@ -164,6 +198,7 @@ class SyncStates extends Table {
     Users,
     Preferences,
     DeviceSettings,
+    PendingEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -171,8 +206,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// 2: [Users] and [Preferences]. 3: the bound phone in [Users].
   /// 4: [DeviceSettings]. 5: the contract's limits in [Memberships].
+  /// 6: the controllers' names. 7: [PendingEvents].
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -192,6 +228,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(memberships, memberships.maxEmployeePerUnit);
       }
       if (from < 6) await migrator.addColumn(controllers, controllers.name);
+      if (from < 7) await migrator.createTable(pendingEvents);
     },
     // SQLite leaves foreign keys (and so the cascades) off unless asked.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -234,19 +271,23 @@ class AppDatabase extends _$AppDatabase {
       );
 
   /// Everything a sync brings, before it writes the new data. The
-  /// [preferences] and [deviceSettings] stay.
+  /// [preferences], [deviceSettings] and [pendingEvents] stay.
   Future<void> deleteSyncedData() => transaction(() async {
     for (final table in allTables) {
-      if (table == preferences || table == deviceSettings) continue;
+      if (table == preferences ||
+          table == deviceSettings ||
+          table == pendingEvents) {
+        continue;
+      }
       await delete(table).go();
     }
   });
 
   /// Forgets the session's data (logout, or signed out by the server); the
-  /// phone's [deviceSettings] stay.
+  /// phone's [deviceSettings] and the [pendingEvents] not uploaded yet stay.
   Future<void> clear() => transaction(() async {
     for (final table in allTables) {
-      if (table == deviceSettings) continue;
+      if (table == deviceSettings || table == pendingEvents) continue;
       await delete(table).go();
     }
   });

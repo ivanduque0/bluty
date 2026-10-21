@@ -70,6 +70,8 @@ In dev and staging builds a floating bug button (bottom right, on every screen) 
 
 Only in dev, **Abrir** has a **Simulate controllers** switch above the Bluetooth / Internet choice (off by default, kept on the phone): with it on, Bluetooth counts as ready and the scan and opening run against simulated copies of your synced controllers (their Bluetooth names, gates and keys, as ADR-0011 defines), so the whole flow can be tried on an emulator or without an ESP32. Staging and prod never show it nor simulate.
 
+Every attempt to open (granted, denied with its reason, failed) is kept on the phone and uploaded to `POST /app/events/batch` in batches of 100: after each attempt, as the session starts, when the app comes back to the foreground and when the network returns. `stored`, `duplicate` and `rejected` leave the queue; offline or any other failure, it waits. If the API can't read a batch, its events go one by one, and one it refuses on its own is dropped so it doesn't hold the others. The upload at login runs after the first sync, which brings who is logged in. Signing out and syncing keep it: each attempt is uploaded only while the person who made it is logged in, and ones older than 31 days are dropped (the API refuses them). Looking at why a gate is locked and a fingerprint / Face ID not confirmed aren't attempts. Simulated openings are uploaded like real ones for now.
+
 ## Generated code
 
 Committed, so the app builds right away. Regenerate after changing what it comes from; CI fails if it's out of date.
@@ -116,6 +118,8 @@ lib/
 │   ├── home/                   # Inicio, My contracts and My profile, read from the local database
 │   ├── settings/               # the phone's settings: the app's language, fingerprint / Face ID
 │   ├── unit/                   # My unit, for primary members: the unit's users (added and edited) and its access log (online only)
+│   ├── opening/                # Abrir over Bluetooth: the access rules offline, the scan, ADR-0011's exchange
+│   ├── events/                 # the access log's queue: every attempt kept on the phone, uploaded in batches
 │   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline;
 │                               # syncs on login/start, on resume and when the network returns; wiped on sign-out
 └── l10n/                       # English (template, and the fallback) and Spanish texts

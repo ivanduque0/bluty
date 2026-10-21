@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:bluty/core/time/time_zones.dart';
 import 'package:bluty/features/auth/data/device_identity.dart';
+import 'package:bluty/features/events/domain/access_attempt.dart';
+import 'package:bluty/features/events/domain/event_queue.dart';
 import 'package:bluty/features/home/domain/profile.dart';
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/access_decision.dart';
@@ -23,6 +25,21 @@ class _MockSync extends Mock implements SyncRepository;
 class _MockBiometrics extends Mock implements BiometricRepository;
 
 class _MockDevice extends Mock implements DeviceIdentity;
+
+class _MockEvents extends Mock implements EventQueue;
+
+final AccessAttempt _anyAttempt = AccessAttempt(
+  eventId: 'e',
+  gateId: 'g',
+  membershipId: 'm',
+  direction: OpenDirection.entry,
+  result: AttemptResult.granted,
+  reason: null,
+  occurredAt: DateTime.utc(2026),
+  gateName: '',
+  unitLabel: '',
+  contractName: '',
+);
 
 final String _secret = base64Url.encode(List.filled(32, 7)).replaceAll('=', '');
 
@@ -59,8 +76,15 @@ void main() {
   late _MockSync sync;
   late _MockBiometrics biometrics;
   late _MockDevice device;
+  late _MockEvents events;
 
-  setUpAll(loadTimeZones);
+  /// The access log's calls, in order: each attempt recorded, or "upload".
+  late List<Object> logged;
+
+  setUpAll(() {
+    loadTimeZones();
+    registerFallbackValue(_anyAttempt);
+  });
 
   setUp(() {
     lobby = FakeController(
@@ -85,10 +109,20 @@ void main() {
     );
     when(biometrics.watchEnabled).thenAnswer((_) => Stream.value(false));
     when(() => device.identifier).thenAnswer((_) async => 'phone-1');
+    events = _MockEvents();
+    logged = [];
+    when(() => events.record(any())).thenAnswer(
+      (invocation) async =>
+          logged.add(invocation.positionalArguments.single as AccessAttempt),
+    );
+    when(events.upload).thenAnswer((_) async => logged.add('upload'));
   });
 
   OpeningCubit cubit() =>
-      OpeningCubit(bluetooth, opening, sync, biometrics, device);
+      OpeningCubit(bluetooth, opening, sync, biometrics, device, events);
+
+  /// What was recorded, in order.
+  List<AccessAttempt> recorded() => logged.whereType<AccessAttempt>().toList();
 
   Future<List<OpeningState>> run(OpeningCubit cubit) async {
     final states = <OpeningState>[];
@@ -241,6 +275,141 @@ void main() {
         await why.close();
       },
     );
+  });
+
+  group('the access log (S6)', () {
+    test('an opening is recorded as granted, with the event sent to the '
+        'controller, then uploaded', () async {
+      final opener = cubit();
+      await run(opener);
+
+      final attempt = recorded().single;
+      final command = opener.lastCommand!;
+      expect(attempt.eventId, command.eventId);
+      expect(attempt.occurredAt, command.occurredAt);
+      expect(attempt.occurredAt.isUtc, isTrue);
+      expect((attempt.result, attempt.reason), (AttemptResult.granted, null));
+      expect(
+        (attempt.gateId, attempt.membershipId, attempt.direction),
+        ('g-car', 'm1', OpenDirection.entry),
+      );
+      expect(
+        (attempt.gateName, attempt.unitLabel, attempt.contractName),
+        ('Portón vehicular', 'Apto 301', 'Torres del Parque'),
+      );
+      expect(logged, [attempt, 'upload']);
+    });
+
+    test('a denial on "Abrir" is recorded with its reason', () async {
+      when(opening.memberships)
+          .thenAnswer((_) async => [_membership(suspended: true)]);
+
+      await run(cubit());
+
+      final attempt = recorded().single;
+      expect(
+        (attempt.result, attempt.reason),
+        (AttemptResult.denied, AttemptReason.membershipSuspended),
+      );
+      expect(attempt.eventId, matches(RegExp(r'^[0-9a-f-]{36}$')));
+      expect(attempt.occurredAt.isUtc, isTrue);
+      verify(events.upload).called(1);
+    });
+
+    test('the membership gone from the data: not in synced data, with the '
+        "list's names", () async {
+      when(opening.memberships).thenAnswer((_) async => []);
+
+      await run(cubit());
+
+      final attempt = recorded().single;
+      expect(attempt.reason, AttemptReason.notInSyncedData);
+      expect(
+        (attempt.contractName, attempt.unitLabel),
+        ('Torres del Parque', ''),
+      );
+    });
+
+    test('no key, or one that is no key: recorded as such, not as rejected by '
+        'the controller', () async {
+      when(() => opening.controllerSecret('ctl-lobby'))
+          .thenAnswer((_) async => null);
+      await run(cubit());
+      when(() => opening.controllerSecret('ctl-lobby'))
+          .thenAnswer((_) async => 'AAAA');
+      await run(cubit());
+
+      expect(recorded().map((a) => (a.result, a.reason)), [
+        (AttemptResult.failed, AttemptReason.missingKey),
+        (AttemptResult.failed, AttemptReason.invalidKey),
+      ]);
+    });
+
+    test("couldn't connect, and refused by the controller", () async {
+      lobby.reachable = false;
+      final unreachable = cubit();
+      await run(unreachable);
+      lobby.reachable = true;
+      when(opening.memberships).thenAnswer(
+        (_) async => [
+          _membership().copyWith(
+            gates: const {
+              'g-car': GateAccess(name: 'Portón vehicular', allowed: true),
+              'g-walk': GateAccess(name: 'Puerta peatonal', allowed: true),
+            },
+          ),
+        ],
+      );
+      // A gate this controller doesn't drive: it answers unknown_gate, signed.
+      final refused = cubit();
+      final states = refused.stream.toList();
+      await refused.start(
+        _request.copyWith(gateId: 'g-walk', gateName: 'Puerta peatonal'),
+        biometricReason: 'r',
+      );
+      await refused.close();
+      expect(
+        (await states).last,
+        const OpeningState.failed(OpeningFailure.rejected),
+      );
+
+      final attempts = recorded();
+      expect(attempts.map((a) => (a.result, a.reason)), [
+        (AttemptResult.failed, AttemptReason.bluetoothFailed),
+        (AttemptResult.failed, AttemptReason.controllerRejected),
+      ]);
+      expect(attempts.first.eventId, unreachable.lastCommand!.eventId);
+      expect(attempts.last.eventId, refused.lastCommand!.eventId);
+    });
+
+    test('back while connecting: the attempt is still recorded', () async {
+      final leaving = cubit();
+      final starting = leaving.start(_request, biometricReason: 'r');
+      await leaving.stream.firstWhere((s) => s is OpeningInProgress);
+      await leaving.close();
+      await starting;
+
+      expect(recorded().single.result, AttemptResult.granted);
+    });
+
+    test('touched to see why, or the fingerprint / Face ID not confirmed: '
+        'nothing to record', () async {
+      when(opening.memberships)
+          .thenAnswer((_) async => [_membership(suspended: true)]);
+      final why = cubit();
+      await why.start(
+        _request.copyWith(explainOnly: true),
+        biometricReason: 'r',
+      );
+      await why.close();
+      when(opening.memberships).thenAnswer((_) async => [_membership()]);
+      when(biometrics.watchEnabled).thenAnswer((_) => Stream.value(true));
+      when(() => biometrics.confirm(any())).thenAnswer((_) async => false);
+      await run(cubit());
+
+      verifyNever(() => events.record(any()));
+      verifyNever(events.upload);
+    });
   });
 
   test('"Reintentar" tries again', () async {

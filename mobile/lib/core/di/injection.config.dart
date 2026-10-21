@@ -24,6 +24,8 @@ import 'package:bluty/features/auth/presentation/login/login_cubit.dart'
     as _i353;
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart'
     as _i979;
+import 'package:bluty/features/events/data/api_event_queue.dart' as _i55;
+import 'package:bluty/features/events/domain/event_queue.dart' as _i101;
 import 'package:bluty/features/home/data/local_profile_repository.dart'
     as _i241;
 import 'package:bluty/features/home/domain/profile_repository.dart' as _i424;
@@ -208,6 +210,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factoryParam<_i600.EditMemberCubit, _i969.UnitMember, dynamic>(
       (member, _) => _i600.EditMemberCubit(gh<_i571.UnitRepository>(), member),
     );
+    gh.lazySingleton<_i101.EventQueue>(
+      () => _i55.ApiEventQueue(
+        gh<_i574.BlutyApi>(),
+        gh<_i829.DeviceIdentity>(),
+        gh<_i230.AppDatabase>(),
+        gh<_i207.Talker>(),
+      ),
+    );
     gh.lazySingleton<_i298.SyncRepository>(
       () => _i740.ApiSyncRepository(
         gh<_i574.BlutyApi>(),
@@ -215,6 +225,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i230.AppDatabase>(),
         gh<_i1044.ControllerSecretStore>(),
         gh<_i207.Talker>(),
+      ),
+    );
+    gh.factory<_i495.OpeningCubit>(
+      () => _i495.OpeningCubit(
+        gh<_i78.BluetoothGateway>(),
+        gh<_i864.OpeningRepository>(),
+        gh<_i298.SyncRepository>(),
+        gh<_i173.BiometricRepository>(),
+        gh<_i829.DeviceIdentity>(),
+        gh<_i101.EventQueue>(),
       ),
     );
     gh.lazySingleton<_i979.SessionCubit>(
@@ -226,6 +246,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i688.UnitAccessesCubit>(
       () => _i688.UnitAccessesCubit(gh<_i571.UnitRepository>()),
     );
+    gh.factory<_i868.ScanCubit>(
+      () => _i868.ScanCubit(
+        gh<_i78.BluetoothGateway>(),
+        gh<_i864.OpeningRepository>(),
+        gh<_i298.SyncRepository>(),
+      ),
+    );
     gh.lazySingleton<_i539.SyncScheduler>(
       () => _i539.SyncScheduler(
         gh<_i298.SyncRepository>(),
@@ -233,6 +260,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i979.SessionCubit>(),
         gh<_i895.Connectivity>(),
         gh<_i207.Talker>(),
+        gh<_i101.EventQueue>(),
+      ),
+    );
+    gh.factory<_i189.ProfileCubit>(
+      () => _i189.ProfileCubit(
+        gh<_i424.ProfileRepository>(),
+        gh<_i539.SyncScheduler>(),
       ),
     );
     gh.factory<_i128.AddMemberCubit>(
@@ -244,28 +278,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i708.UnitMembersCubit>(
       () => _i708.UnitMembersCubit(
         gh<_i571.UnitRepository>(),
-        gh<_i539.SyncScheduler>(),
-      ),
-    );
-    gh.factory<_i868.ScanCubit>(
-      () => _i868.ScanCubit(
-        gh<_i78.BluetoothGateway>(),
-        gh<_i864.OpeningRepository>(),
-        gh<_i298.SyncRepository>(),
-      ),
-    );
-    gh.factory<_i495.OpeningCubit>(
-      () => _i495.OpeningCubit(
-        gh<_i78.BluetoothGateway>(),
-        gh<_i864.OpeningRepository>(),
-        gh<_i298.SyncRepository>(),
-        gh<_i173.BiometricRepository>(),
-        gh<_i829.DeviceIdentity>(),
-      ),
-    );
-    gh.factory<_i189.ProfileCubit>(
-      () => _i189.ProfileCubit(
-        gh<_i424.ProfileRepository>(),
         gh<_i539.SyncScheduler>(),
       ),
     );

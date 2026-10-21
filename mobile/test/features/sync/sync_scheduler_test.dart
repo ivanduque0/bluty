@@ -4,6 +4,7 @@ import 'package:bluty/core/result.dart';
 import 'package:bluty/features/auth/domain/auth_repository.dart';
 import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/events/domain/event_queue.dart';
 import 'package:bluty/features/sync/domain/sync_failure.dart';
 import 'package:bluty/features/sync/domain/sync_repository.dart';
 import 'package:bluty/features/sync/presentation/sync_scheduler.dart';
@@ -18,6 +19,8 @@ class _MockSync extends Mock implements SyncRepository;
 
 class _MockConnectivity extends Mock implements Connectivity;
 
+class _MockEvents extends Mock implements EventQueue;
+
 void main() {
   late _MockAuth auth;
   late _MockSync sync;
@@ -26,6 +29,7 @@ void main() {
   late StreamController<List<ConnectivityResult>> network;
   late SessionCubit session;
   late Talker talker;
+  late _MockEvents events;
   late SyncScheduler scheduler;
 
   setUpAll(() => registerFallbackValue(SignedOutReason.none));
@@ -46,7 +50,16 @@ void main() {
         .thenAnswer((_) async => [ConnectivityResult.wifi]);
     session = SessionCubit(auth);
     talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
-    scheduler = SyncScheduler(sync, auth, session, connectivity, talker);
+    events = _MockEvents();
+    when(events.upload).thenAnswer((_) async {});
+    scheduler = SyncScheduler(
+      sync,
+      auth,
+      session,
+      connectivity,
+      talker,
+      events,
+    );
   });
 
   tearDown(() async {
@@ -109,6 +122,100 @@ void main() {
       await settle();
 
       verify(sync.sync).called(1);
+    });
+  });
+
+  group('uploads the access log', () {
+    test('as the session starts', () async {
+      await signedIn();
+
+      scheduler.start();
+      await settle();
+
+      verify(events.upload).called(1);
+    });
+
+    test('when the app comes back to the foreground', () async {
+      await signedIn();
+      scheduler.start();
+      await settle();
+      clearInteractions(events);
+
+      scheduler.appResumed();
+      await settle();
+
+      verify(events.upload).called(1);
+    });
+
+    test('when the network comes back', () async {
+      await signedIn();
+      scheduler.start();
+      await settle();
+      network.add([ConnectivityResult.none]);
+      await settle();
+      clearInteractions(events);
+
+      network.add([ConnectivityResult.wifi]);
+      await settle();
+
+      verify(events.upload).called(1);
+    });
+
+    test('after the sync, which brings who is logged in (a first login has '
+        'nobody before it)', () async {
+      final synced = Completer<Result<void, SyncFailure>>();
+      when(sync.sync).thenAnswer((_) => synced.future);
+      await signedIn();
+      scheduler.start();
+      await settle();
+
+      verifyNever(events.upload);
+
+      synced.complete(const Result.ok(null));
+      await settle();
+
+      verify(events.upload).called(1);
+    });
+
+    test('even when the sync fails', () async {
+      when(sync.sync)
+          .thenAnswer((_) async => const Result.failure(SyncFailure.offline));
+      await signedIn();
+
+      scheduler.start();
+      await settle();
+
+      verify(events.upload).called(1);
+    });
+
+    test('not if the sync signed the person out', () async {
+      when(sync.sync).thenAnswer(
+        (_) async => const Result.failure(SyncFailure.deviceMismatch),
+      );
+      when(() => auth.signOut(any())).thenAnswer((_) async {
+        signedOut.add(SignedOutReason.deviceReleased);
+      });
+      await signedIn();
+
+      scheduler.start();
+      await settle();
+
+      verifyNever(events.upload);
+    });
+
+    test('never without a session', () async {
+      when(() => auth.hasSession).thenAnswer((_) async => false);
+      await session.restore();
+      scheduler.start();
+      await settle();
+
+      scheduler.appResumed();
+      network
+        ..add([ConnectivityResult.none])
+        ..add([ConnectivityResult.wifi]);
+      await settle();
+
+      verifyNever(events.upload);
     });
   });
 

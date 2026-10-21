@@ -38,7 +38,9 @@ final profileDto = AppProfileDto(
   ],
 );
 
-/// The profile as Inicio reads it from the local database.
+/// The profile as Inicio reads it from the local database, synced an hour
+/// before the tests run: a fixed date would show the expiring-data warning
+/// (and move Inicio's layout) once it got close.
 final profile = Profile(
   user: const ProfileUser(
     id: 'u1',
@@ -58,7 +60,7 @@ final profile = Profile(
     ),
   ],
   validity: SyncValidity(
-    syncedAt: DateTime.utc(2026, 10, 18, 12),
+    syncedAt: DateTime.now().toUtc().subtract(const Duration(hours: 1)),
     validityDays: 7,
   ),
 );

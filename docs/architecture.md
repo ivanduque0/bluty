@@ -200,7 +200,7 @@ sequenceDiagram
 - **The app makes the decision and says which gate to open**; the ESP32 only checks that the app knows its secret, through a challenge–response that never sends the secret over BLE. The `gateId` is part of the HMAC, so a captured answer can't be altered to open a different gate. Details and accepted risks: [ADR-0004](adr/0004-ble-challenge-response.md); the wire format (GATT UUIDs, framing, key encoding, the controller's answers, timeouts): [ADR-0011](adr/0011-ble-opening-protocol.md).
 - **Sync window:** if the app hasn't synced for more than **7 days**, it refuses BLE opens until it syncs again. This is how removals and suspensions reach users who stop connecting.
 - **Entry or exit:** the person chooses *Enter* or *Leave* in the app before opening. The app sends that `direction` to the controller with the open request (covered by the HMAC, so it can't be altered on the way) and in its own event report; the controller forwards it in its report too. The gate opens the same way in both directions: the direction is only recorded. Both reports carry the same value; the first one stored wins.
-- **Access log:** BLE opens are reported by the app. `online` devices also report them via MQTT; the shared `eventId` avoids duplicates ([ADR-0003](adr/0003-client-generated-event-ids.md)).
+- **Access log:** BLE opens are reported by the app. `online` devices also report them via MQTT; the shared `eventId` avoids duplicates ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app queues every attempt (granted, denied by its own checks, failed) on the phone and uploads it when it can; an attempt stays queued until the API answers `stored`, `duplicate` or `rejected`.
 
 ### 4.3 Administration (CMS)
 

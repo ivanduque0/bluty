@@ -3470,6 +3470,781 @@ class DeviceSettingsCompanion extends UpdateCompanion<DeviceSetting> {
   }
 }
 
+class $PendingEventsTable extends PendingEvents
+    with TableInfo<$PendingEventsTable, PendingEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gateIdMeta = const VerificationMeta('gateId');
+  @override
+  late final GeneratedColumn<String> gateId = GeneratedColumn<String>(
+    'gate_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _membershipIdMeta = const VerificationMeta(
+    'membershipId',
+  );
+  @override
+  late final GeneratedColumn<String> membershipId = GeneratedColumn<String>(
+    'membership_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _resultMeta = const VerificationMeta('result');
+  @override
+  late final GeneratedColumn<String> result = GeneratedColumn<String>(
+    'result',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredAtMsMeta = const VerificationMeta(
+    'occurredAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> occurredAtMs = GeneratedColumn<int>(
+    'occurred_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userFullNameMeta = const VerificationMeta(
+    'userFullName',
+  );
+  @override
+  late final GeneratedColumn<String> userFullName = GeneratedColumn<String>(
+    'user_full_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userPhoneMeta = const VerificationMeta(
+    'userPhone',
+  );
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+    'user_phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitLabelMeta = const VerificationMeta(
+    'unitLabel',
+  );
+  @override
+  late final GeneratedColumn<String> unitLabel = GeneratedColumn<String>(
+    'unit_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contractNameMeta = const VerificationMeta(
+    'contractName',
+  );
+  @override
+  late final GeneratedColumn<String> contractName = GeneratedColumn<String>(
+    'contract_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gateNameMeta = const VerificationMeta(
+    'gateName',
+  );
+  @override
+  late final GeneratedColumn<String> gateName = GeneratedColumn<String>(
+    'gate_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    gateId,
+    membershipId,
+    direction,
+    result,
+    reason,
+    occurredAtMs,
+    userFullName,
+    userPhone,
+    unitLabel,
+    contractName,
+    gateName,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('gate_id')) {
+      context.handle(
+        _gateIdMeta,
+        gateId.isAcceptableOrUnknown(data['gate_id']!, _gateIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gateIdMeta);
+    }
+    if (data.containsKey('membership_id')) {
+      context.handle(
+        _membershipIdMeta,
+        membershipId.isAcceptableOrUnknown(
+          data['membership_id']!,
+          _membershipIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_membershipIdMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('result')) {
+      context.handle(
+        _resultMeta,
+        result.isAcceptableOrUnknown(data['result']!, _resultMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resultMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('occurred_at_ms')) {
+      context.handle(
+        _occurredAtMsMeta,
+        occurredAtMs.isAcceptableOrUnknown(
+          data['occurred_at_ms']!,
+          _occurredAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMsMeta);
+    }
+    if (data.containsKey('user_full_name')) {
+      context.handle(
+        _userFullNameMeta,
+        userFullName.isAcceptableOrUnknown(
+          data['user_full_name']!,
+          _userFullNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_userFullNameMeta);
+    }
+    if (data.containsKey('user_phone')) {
+      context.handle(
+        _userPhoneMeta,
+        userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
+    if (data.containsKey('unit_label')) {
+      context.handle(
+        _unitLabelMeta,
+        unitLabel.isAcceptableOrUnknown(data['unit_label']!, _unitLabelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitLabelMeta);
+    }
+    if (data.containsKey('contract_name')) {
+      context.handle(
+        _contractNameMeta,
+        contractName.isAcceptableOrUnknown(
+          data['contract_name']!,
+          _contractNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contractNameMeta);
+    }
+    if (data.containsKey('gate_name')) {
+      context.handle(
+        _gateNameMeta,
+        gateName.isAcceptableOrUnknown(data['gate_name']!, _gateNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gateNameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PendingEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      gateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gate_id'],
+      )!,
+      membershipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}membership_id'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      result: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}result'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      occurredAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}occurred_at_ms'],
+      )!,
+      userFullName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_full_name'],
+      )!,
+      userPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_phone'],
+      )!,
+      unitLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit_label'],
+      )!,
+      contractName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contract_name'],
+      )!,
+      gateName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gate_name'],
+      )!,
+    );
+  }
+
+  @override
+  $PendingEventsTable createAlias(String alias) {
+    return $PendingEventsTable(attachedDatabase, alias);
+  }
+}
+
+class PendingEvent extends DataClass implements Insertable<PendingEvent> {
+  /// The event's id, made on the phone (the command's `eventId`).
+  final String id;
+  final String userId;
+  final String gateId;
+  final String membershipId;
+
+  /// "entry" or "exit".
+  final String direction;
+
+  /// "granted", "denied" or "failed".
+  final String result;
+
+  /// The API's reason; null when granted.
+  final String? reason;
+
+  /// UTC milliseconds: the same instant the controller was sent (a
+  /// `dateTime()` column keeps only seconds).
+  final int occurredAtMs;
+  final String userFullName;
+  final String userPhone;
+  final String unitLabel;
+  final String contractName;
+  final String gateName;
+  const PendingEvent({
+    required this.id,
+    required this.userId,
+    required this.gateId,
+    required this.membershipId,
+    required this.direction,
+    required this.result,
+    this.reason,
+    required this.occurredAtMs,
+    required this.userFullName,
+    required this.userPhone,
+    required this.unitLabel,
+    required this.contractName,
+    required this.gateName,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['gate_id'] = Variable<String>(gateId);
+    map['membership_id'] = Variable<String>(membershipId);
+    map['direction'] = Variable<String>(direction);
+    map['result'] = Variable<String>(result);
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    map['occurred_at_ms'] = Variable<int>(occurredAtMs);
+    map['user_full_name'] = Variable<String>(userFullName);
+    map['user_phone'] = Variable<String>(userPhone);
+    map['unit_label'] = Variable<String>(unitLabel);
+    map['contract_name'] = Variable<String>(contractName);
+    map['gate_name'] = Variable<String>(gateName);
+    return map;
+  }
+
+  PendingEventsCompanion toCompanion(bool nullToAbsent) {
+    return PendingEventsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      gateId: Value(gateId),
+      membershipId: Value(membershipId),
+      direction: Value(direction),
+      result: Value(result),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      occurredAtMs: Value(occurredAtMs),
+      userFullName: Value(userFullName),
+      userPhone: Value(userPhone),
+      unitLabel: Value(unitLabel),
+      contractName: Value(contractName),
+      gateName: Value(gateName),
+    );
+  }
+
+  factory PendingEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingEvent(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      gateId: serializer.fromJson<String>(json['gateId']),
+      membershipId: serializer.fromJson<String>(json['membershipId']),
+      direction: serializer.fromJson<String>(json['direction']),
+      result: serializer.fromJson<String>(json['result']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      occurredAtMs: serializer.fromJson<int>(json['occurredAtMs']),
+      userFullName: serializer.fromJson<String>(json['userFullName']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
+      unitLabel: serializer.fromJson<String>(json['unitLabel']),
+      contractName: serializer.fromJson<String>(json['contractName']),
+      gateName: serializer.fromJson<String>(json['gateName']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'gateId': serializer.toJson<String>(gateId),
+      'membershipId': serializer.toJson<String>(membershipId),
+      'direction': serializer.toJson<String>(direction),
+      'result': serializer.toJson<String>(result),
+      'reason': serializer.toJson<String?>(reason),
+      'occurredAtMs': serializer.toJson<int>(occurredAtMs),
+      'userFullName': serializer.toJson<String>(userFullName),
+      'userPhone': serializer.toJson<String>(userPhone),
+      'unitLabel': serializer.toJson<String>(unitLabel),
+      'contractName': serializer.toJson<String>(contractName),
+      'gateName': serializer.toJson<String>(gateName),
+    };
+  }
+
+  PendingEvent copyWith({
+    String? id,
+    String? userId,
+    String? gateId,
+    String? membershipId,
+    String? direction,
+    String? result,
+    Value<String?> reason = const Value.absent(),
+    int? occurredAtMs,
+    String? userFullName,
+    String? userPhone,
+    String? unitLabel,
+    String? contractName,
+    String? gateName,
+  }) => PendingEvent(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    gateId: gateId ?? this.gateId,
+    membershipId: membershipId ?? this.membershipId,
+    direction: direction ?? this.direction,
+    result: result ?? this.result,
+    reason: reason.present ? reason.value : this.reason,
+    occurredAtMs: occurredAtMs ?? this.occurredAtMs,
+    userFullName: userFullName ?? this.userFullName,
+    userPhone: userPhone ?? this.userPhone,
+    unitLabel: unitLabel ?? this.unitLabel,
+    contractName: contractName ?? this.contractName,
+    gateName: gateName ?? this.gateName,
+  );
+  PendingEvent copyWithCompanion(PendingEventsCompanion data) {
+    return PendingEvent(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      gateId: data.gateId.present ? data.gateId.value : this.gateId,
+      membershipId: data.membershipId.present
+          ? data.membershipId.value
+          : this.membershipId,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      result: data.result.present ? data.result.value : this.result,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      occurredAtMs: data.occurredAtMs.present
+          ? data.occurredAtMs.value
+          : this.occurredAtMs,
+      userFullName: data.userFullName.present
+          ? data.userFullName.value
+          : this.userFullName,
+      userPhone: data.userPhone.present ? data.userPhone.value : this.userPhone,
+      unitLabel: data.unitLabel.present ? data.unitLabel.value : this.unitLabel,
+      contractName: data.contractName.present
+          ? data.contractName.value
+          : this.contractName,
+      gateName: data.gateName.present ? data.gateName.value : this.gateName,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingEvent(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('gateId: $gateId, ')
+          ..write('membershipId: $membershipId, ')
+          ..write('direction: $direction, ')
+          ..write('result: $result, ')
+          ..write('reason: $reason, ')
+          ..write('occurredAtMs: $occurredAtMs, ')
+          ..write('userFullName: $userFullName, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('unitLabel: $unitLabel, ')
+          ..write('contractName: $contractName, ')
+          ..write('gateName: $gateName')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    gateId,
+    membershipId,
+    direction,
+    result,
+    reason,
+    occurredAtMs,
+    userFullName,
+    userPhone,
+    unitLabel,
+    contractName,
+    gateName,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingEvent &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.gateId == this.gateId &&
+          other.membershipId == this.membershipId &&
+          other.direction == this.direction &&
+          other.result == this.result &&
+          other.reason == this.reason &&
+          other.occurredAtMs == this.occurredAtMs &&
+          other.userFullName == this.userFullName &&
+          other.userPhone == this.userPhone &&
+          other.unitLabel == this.unitLabel &&
+          other.contractName == this.contractName &&
+          other.gateName == this.gateName);
+}
+
+class PendingEventsCompanion extends UpdateCompanion<PendingEvent> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> gateId;
+  final Value<String> membershipId;
+  final Value<String> direction;
+  final Value<String> result;
+  final Value<String?> reason;
+  final Value<int> occurredAtMs;
+  final Value<String> userFullName;
+  final Value<String> userPhone;
+  final Value<String> unitLabel;
+  final Value<String> contractName;
+  final Value<String> gateName;
+  final Value<int> rowid;
+  const PendingEventsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.gateId = const Value.absent(),
+    this.membershipId = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.result = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.occurredAtMs = const Value.absent(),
+    this.userFullName = const Value.absent(),
+    this.userPhone = const Value.absent(),
+    this.unitLabel = const Value.absent(),
+    this.contractName = const Value.absent(),
+    this.gateName = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingEventsCompanion.insert({
+    required String id,
+    required String userId,
+    required String gateId,
+    required String membershipId,
+    required String direction,
+    required String result,
+    this.reason = const Value.absent(),
+    required int occurredAtMs,
+    required String userFullName,
+    required String userPhone,
+    required String unitLabel,
+    required String contractName,
+    required String gateName,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       gateId = Value(gateId),
+       membershipId = Value(membershipId),
+       direction = Value(direction),
+       result = Value(result),
+       occurredAtMs = Value(occurredAtMs),
+       userFullName = Value(userFullName),
+       userPhone = Value(userPhone),
+       unitLabel = Value(unitLabel),
+       contractName = Value(contractName),
+       gateName = Value(gateName);
+  static Insertable<PendingEvent> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? gateId,
+    Expression<String>? membershipId,
+    Expression<String>? direction,
+    Expression<String>? result,
+    Expression<String>? reason,
+    Expression<int>? occurredAtMs,
+    Expression<String>? userFullName,
+    Expression<String>? userPhone,
+    Expression<String>? unitLabel,
+    Expression<String>? contractName,
+    Expression<String>? gateName,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (gateId != null) 'gate_id': gateId,
+      if (membershipId != null) 'membership_id': membershipId,
+      if (direction != null) 'direction': direction,
+      if (result != null) 'result': result,
+      if (reason != null) 'reason': reason,
+      if (occurredAtMs != null) 'occurred_at_ms': occurredAtMs,
+      if (userFullName != null) 'user_full_name': userFullName,
+      if (userPhone != null) 'user_phone': userPhone,
+      if (unitLabel != null) 'unit_label': unitLabel,
+      if (contractName != null) 'contract_name': contractName,
+      if (gateName != null) 'gate_name': gateName,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? gateId,
+    Value<String>? membershipId,
+    Value<String>? direction,
+    Value<String>? result,
+    Value<String?>? reason,
+    Value<int>? occurredAtMs,
+    Value<String>? userFullName,
+    Value<String>? userPhone,
+    Value<String>? unitLabel,
+    Value<String>? contractName,
+    Value<String>? gateName,
+    Value<int>? rowid,
+  }) {
+    return PendingEventsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      gateId: gateId ?? this.gateId,
+      membershipId: membershipId ?? this.membershipId,
+      direction: direction ?? this.direction,
+      result: result ?? this.result,
+      reason: reason ?? this.reason,
+      occurredAtMs: occurredAtMs ?? this.occurredAtMs,
+      userFullName: userFullName ?? this.userFullName,
+      userPhone: userPhone ?? this.userPhone,
+      unitLabel: unitLabel ?? this.unitLabel,
+      contractName: contractName ?? this.contractName,
+      gateName: gateName ?? this.gateName,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (gateId.present) {
+      map['gate_id'] = Variable<String>(gateId.value);
+    }
+    if (membershipId.present) {
+      map['membership_id'] = Variable<String>(membershipId.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (result.present) {
+      map['result'] = Variable<String>(result.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (occurredAtMs.present) {
+      map['occurred_at_ms'] = Variable<int>(occurredAtMs.value);
+    }
+    if (userFullName.present) {
+      map['user_full_name'] = Variable<String>(userFullName.value);
+    }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
+    if (unitLabel.present) {
+      map['unit_label'] = Variable<String>(unitLabel.value);
+    }
+    if (contractName.present) {
+      map['contract_name'] = Variable<String>(contractName.value);
+    }
+    if (gateName.present) {
+      map['gate_name'] = Variable<String>(gateName.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('gateId: $gateId, ')
+          ..write('membershipId: $membershipId, ')
+          ..write('direction: $direction, ')
+          ..write('result: $result, ')
+          ..write('reason: $reason, ')
+          ..write('occurredAtMs: $occurredAtMs, ')
+          ..write('userFullName: $userFullName, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('unitLabel: $unitLabel, ')
+          ..write('contractName: $contractName, ')
+          ..write('gateName: $gateName, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3489,6 +4264,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $UsersTable users = $UsersTable(this);
   late final $PreferencesTable preferences = $PreferencesTable(this);
   late final $DeviceSettingsTable deviceSettings = $DeviceSettingsTable(this);
+  late final $PendingEventsTable pendingEvents = $PendingEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3504,6 +4280,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     users,
     preferences,
     deviceSettings,
+    pendingEvents,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6372,6 +7149,375 @@ typedef $$DeviceSettingsTableProcessedTableManager =
       DeviceSetting,
       PrefetchHooks Function()
     >;
+typedef $$PendingEventsTableCreateCompanionBuilder =
+    PendingEventsCompanion Function({
+      required String id,
+      required String userId,
+      required String gateId,
+      required String membershipId,
+      required String direction,
+      required String result,
+      Value<String?> reason,
+      required int occurredAtMs,
+      required String userFullName,
+      required String userPhone,
+      required String unitLabel,
+      required String contractName,
+      required String gateName,
+      Value<int> rowid,
+    });
+typedef $$PendingEventsTableUpdateCompanionBuilder =
+    PendingEventsCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> gateId,
+      Value<String> membershipId,
+      Value<String> direction,
+      Value<String> result,
+      Value<String?> reason,
+      Value<int> occurredAtMs,
+      Value<String> userFullName,
+      Value<String> userPhone,
+      Value<String> unitLabel,
+      Value<String> contractName,
+      Value<String> gateName,
+      Value<int> rowid,
+    });
+
+class $$PendingEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $PendingEventsTable> {
+  $$PendingEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gateId => $composableBuilder(
+    column: $table.gateId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get membershipId => $composableBuilder(
+    column: $table.membershipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get result => $composableBuilder(
+    column: $table.result,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get occurredAtMs => $composableBuilder(
+    column: $table.occurredAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userFullName => $composableBuilder(
+    column: $table.userFullName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userPhone => $composableBuilder(
+    column: $table.userPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unitLabel => $composableBuilder(
+    column: $table.unitLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contractName => $composableBuilder(
+    column: $table.contractName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gateName => $composableBuilder(
+    column: $table.gateName,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PendingEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PendingEventsTable> {
+  $$PendingEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gateId => $composableBuilder(
+    column: $table.gateId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get membershipId => $composableBuilder(
+    column: $table.membershipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get result => $composableBuilder(
+    column: $table.result,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get occurredAtMs => $composableBuilder(
+    column: $table.occurredAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userFullName => $composableBuilder(
+    column: $table.userFullName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userPhone => $composableBuilder(
+    column: $table.userPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unitLabel => $composableBuilder(
+    column: $table.unitLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contractName => $composableBuilder(
+    column: $table.contractName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gateName => $composableBuilder(
+    column: $table.gateName,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PendingEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PendingEventsTable> {
+  $$PendingEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get gateId =>
+      $composableBuilder(column: $table.gateId, builder: (column) => column);
+
+  GeneratedColumn<String> get membershipId => $composableBuilder(
+    column: $table.membershipId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get result =>
+      $composableBuilder(column: $table.result, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<int> get occurredAtMs => $composableBuilder(
+    column: $table.occurredAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get userFullName => $composableBuilder(
+    column: $table.userFullName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get userPhone =>
+      $composableBuilder(column: $table.userPhone, builder: (column) => column);
+
+  GeneratedColumn<String> get unitLabel =>
+      $composableBuilder(column: $table.unitLabel, builder: (column) => column);
+
+  GeneratedColumn<String> get contractName => $composableBuilder(
+    column: $table.contractName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get gateName =>
+      $composableBuilder(column: $table.gateName, builder: (column) => column);
+}
+
+class $$PendingEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PendingEventsTable,
+          PendingEvent,
+          $$PendingEventsTableFilterComposer,
+          $$PendingEventsTableOrderingComposer,
+          $$PendingEventsTableAnnotationComposer,
+          $$PendingEventsTableCreateCompanionBuilder,
+          $$PendingEventsTableUpdateCompanionBuilder,
+          (
+            PendingEvent,
+            BaseReferences<_$AppDatabase, $PendingEventsTable, PendingEvent>,
+          ),
+          PendingEvent,
+          PrefetchHooks Function()
+        > {
+  $$PendingEventsTableTableManager(_$AppDatabase db, $PendingEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PendingEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> gateId = const Value.absent(),
+                Value<String> membershipId = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<String> result = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int> occurredAtMs = const Value.absent(),
+                Value<String> userFullName = const Value.absent(),
+                Value<String> userPhone = const Value.absent(),
+                Value<String> unitLabel = const Value.absent(),
+                Value<String> contractName = const Value.absent(),
+                Value<String> gateName = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingEventsCompanion(
+                id: id,
+                userId: userId,
+                gateId: gateId,
+                membershipId: membershipId,
+                direction: direction,
+                result: result,
+                reason: reason,
+                occurredAtMs: occurredAtMs,
+                userFullName: userFullName,
+                userPhone: userPhone,
+                unitLabel: unitLabel,
+                contractName: contractName,
+                gateName: gateName,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                required String gateId,
+                required String membershipId,
+                required String direction,
+                required String result,
+                Value<String?> reason = const Value.absent(),
+                required int occurredAtMs,
+                required String userFullName,
+                required String userPhone,
+                required String unitLabel,
+                required String contractName,
+                required String gateName,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingEventsCompanion.insert(
+                id: id,
+                userId: userId,
+                gateId: gateId,
+                membershipId: membershipId,
+                direction: direction,
+                result: result,
+                reason: reason,
+                occurredAtMs: occurredAtMs,
+                userFullName: userFullName,
+                userPhone: userPhone,
+                unitLabel: unitLabel,
+                contractName: contractName,
+                gateName: gateName,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PendingEventsTable, PendingEvent>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PendingEventsTable,
+                    PendingEvent
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PendingEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PendingEventsTable,
+      PendingEvent,
+      $$PendingEventsTableFilterComposer,
+      $$PendingEventsTableOrderingComposer,
+      $$PendingEventsTableAnnotationComposer,
+      $$PendingEventsTableCreateCompanionBuilder,
+      $$PendingEventsTableUpdateCompanionBuilder,
+      (
+        PendingEvent,
+        BaseReferences<_$AppDatabase, $PendingEventsTable, PendingEvent>,
+      ),
+      PendingEvent,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6396,4 +7542,6 @@ class $AppDatabaseManager {
       $$PreferencesTableTableManager(_db, _db.preferences);
   $$DeviceSettingsTableTableManager get deviceSettings =>
       $$DeviceSettingsTableTableManager(_db, _db.deviceSettings);
+  $$PendingEventsTableTableManager get pendingEvents =>
+      $$PendingEventsTableTableManager(_db, _db.pendingEvents);
 }

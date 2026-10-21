@@ -4,6 +4,7 @@ import 'package:bluty/core/result.dart';
 import 'package:bluty/features/auth/domain/auth_repository.dart';
 import 'package:bluty/features/auth/domain/signed_out_reason.dart';
 import 'package:bluty/features/auth/presentation/session/session_cubit.dart';
+import 'package:bluty/features/events/domain/event_queue.dart';
 import 'package:bluty/features/sync/domain/sync_failure.dart';
 import 'package:bluty/features/sync/domain/sync_repository.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -12,7 +13,8 @@ import 'package:talker_flutter/talker_flutter.dart';
 
 /// When the app syncs: as the session starts (app start or login), when the
 /// app comes back to the foreground and when the network comes back. When the
-/// session ends, the local data goes with it.
+/// session ends, the local data goes with it. The access log waiting on the
+/// phone is uploaded at those same moments.
 @lazySingleton
 class SyncScheduler {
   SyncScheduler(
@@ -21,6 +23,7 @@ class SyncScheduler {
     this._session,
     this._connectivity,
     this._talker,
+    this._events,
   );
 
   final SyncRepository _sync;
@@ -28,6 +31,7 @@ class SyncScheduler {
   final SessionCubit _session;
   final Connectivity _connectivity;
   final Talker _talker;
+  final EventQueue _events;
 
   StreamSubscription<SessionState>? _sessionChanges;
   StreamSubscription<List<ConnectivityResult>>? _networkChanges;
@@ -54,7 +58,7 @@ class SyncScheduler {
   }
 
   void appResumed() {
-    if (_signedIn) _inBackground(_run);
+    if (_signedIn) _syncAndUpload();
   }
 
   /// When a screen needs the data fresh (e.g. "Mi unidad", the contract's
@@ -89,7 +93,7 @@ class SyncScheduler {
     _sessionGeneration++;
     switch (state) {
       case Authenticated():
-        _inBackground(_run);
+        _syncAndUpload();
       // Also at startup: covers an app closed before a wipe finished.
       case Unauthenticated():
         _inBackground(_sync.clear);
@@ -102,8 +106,21 @@ class SyncScheduler {
     final online = _isOnline(results);
     final cameBack = _online == false && online;
     _online = online;
-    if (cameBack && _signedIn) _inBackground(_run);
+    if (cameBack && _signedIn) _syncAndUpload();
   }
+
+  /// The upload goes after the sync, whatever its result: the sync brings who
+  /// is logged in, and a first login has nobody before it.
+  void _syncAndUpload() => _inBackground(() async {
+    final generation = _sessionGeneration;
+    try {
+      await _run();
+    } finally {
+      if (generation == _sessionGeneration && _signedIn) {
+        await _events.upload();
+      }
+    }
+  });
 
   static bool _isOnline(List<ConnectivityResult> results) =>
       results.any((result) => result != ConnectivityResult.none);
@@ -115,6 +132,8 @@ class SyncScheduler {
     final sameSession = generation == _sessionGeneration && _signedIn;
     if (result case Failure(failure: SyncFailure.deviceMismatch)
         when sameSession) {
+      // This session is over now, before the sign-out reaches [_session].
+      _sessionGeneration++;
       await _auth.signOut(SignedOutReason.deviceReleased);
     }
     return result is Ok;
