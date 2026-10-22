@@ -162,8 +162,8 @@ TEST_CASE("a controller id that isn't a lower-case UUID: unprovisioned", "[confi
 TEST_CASE("a controller id too long for its buffer: unprovisioned", "[config]")
 {
     start_provisioned();
-    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "controller_id",
-                                          "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab-3f2a9c1d-4e5b-4c6d-8e7f"));
+    TEST_ASSERT_EQUAL(
+        ESP_OK, nvs_set_str(handle, "controller_id", "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab-3f2a9c1d-4e5b-4c6d-8e7f"));
     assert_unprovisioned(ESP_ERR_INVALID_STATE, "controller_id");
 }
 

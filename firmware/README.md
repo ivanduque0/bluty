@@ -59,7 +59,10 @@ alias get_esp8266='export IDF_PATH=$HOME/esp/ESP8266_RTOS_SDK; export PATH="$HOM
 | Controller firmware | `controller/` | `idf.py build` (flash with `idf.py -p <port> flash monitor`) |
 | Controller unit tests, on the computer | `controller/test/host/` | `idf.py --preview build && ./build/bluty-controller-host-tests.elf` |
 | Provisioning script tests | `controller/tools/` | `python -m unittest` (with ESP-IDF activated) |
+| C formatting (both firmwares) | `firmware/` | `git ls-files -z '*.c' '*.h' \| xargs -0 clang-format -i` to fix, `--dry-run -Werror` to check |
 | Actuator firmware | `actuator/` | `make defconfig HOSTCC="cc -Wno-implicit-int"`, then `make -j8 HOSTCC="cc -Wno-implicit-int"` |
+
+CI (`.github/workflows/ci.yml`, job `firmware`) runs the format check, both unit test suites and `idf.py build` in the `espressif/idf:v6.1` image. The style is in [`.clang-format`](.clang-format); install the same clang-format CI uses, in any Python environment: `pip install clang-format==23.1.3`. The actuator isn't built in CI yet (its SDK isn't in that image).
 
 `HOSTCC` lets today's clang build the SDK's configuration tool, whose ncurses check is written in old C. The unit tests run on ESP-IDF's `linux` target and exit with the number of failures.
 

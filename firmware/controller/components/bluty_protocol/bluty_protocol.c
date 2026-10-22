@@ -138,8 +138,7 @@ static bool parse_body(const char *text, size_t length, bluty_command_t *fields)
     valid = valid && copy_string(body, "gateId", fields->gate_id) &&
             copy_string(body, "membershipId", fields->membership_id) &&
             copy_string(body, "deviceIdentifier", fields->device_identifier) &&
-            copy_string(body, "eventId", fields->event_id) && cJSON_IsString(direction) &&
-            cJSON_IsNumber(occurred_at);
+            copy_string(body, "eventId", fields->event_id) && cJSON_IsString(direction) && cJSON_IsNumber(occurred_at);
     if (valid) {
         if (strcmp(direction->valuestring, "entry") == 0) {
             fields->direction = BLUTY_DIRECTION_ENTRY;
@@ -202,8 +201,7 @@ static bool check(const bluty_controller_t *controller, const bluty_nonce_t *non
 }
 
 bool bluty_handle_command(const bluty_controller_t *controller, bluty_nonce_t *nonce, const uint8_t *command,
-                          size_t length, int64_t now_ms, bluty_command_t *fields,
-                          uint8_t result[BLUTY_RESULT_SIZE])
+                          size_t length, int64_t now_ms, bluty_command_t *fields, uint8_t result[BLUTY_RESULT_SIZE])
 {
     static const uint8_t zeros[BLUTY_MAC_SIZE] = {0};
     bluty_command_t parsed;

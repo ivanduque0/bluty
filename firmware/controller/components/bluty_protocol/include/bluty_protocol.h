@@ -77,8 +77,7 @@ void bluty_nonce_read(bluty_nonce_t *nonce, uint16_t offset, const uint8_t *rand
 // `fields` (may be NULL) is filled when the status is ok. Returns false only when the crypto library
 // fails; there is no Result to send then.
 bool bluty_handle_command(const bluty_controller_t *controller, bluty_nonce_t *nonce, const uint8_t *command,
-                          size_t length, int64_t now_ms, bluty_command_t *fields,
-                          uint8_t result[BLUTY_RESULT_SIZE]);
+                          size_t length, int64_t now_ms, bluty_command_t *fields, uint8_t result[BLUTY_RESULT_SIZE]);
 
 #ifdef __cplusplus
 }

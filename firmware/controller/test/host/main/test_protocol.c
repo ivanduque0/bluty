@@ -173,8 +173,7 @@ TEST_CASE("no nonce read on this connection: nonce_expired, signed with a zero n
     assert_result(BLUTY_STATUS_NONCE_EXPIRED, ZERO_NONCE_EXPIRED_TAG);
 }
 
-TEST_CASE("a nonce is valid for less than 10 s: at 9999 ms ok, at 10000 ms nonce_expired (the app's tag)",
-          "[protocol]")
+TEST_CASE("a nonce is valid for less than 10 s: at 9999 ms ok, at 10000 ms nonce_expired (the app's tag)", "[protocol]")
 {
     set_up();
     uint8_t command[300];
@@ -189,8 +188,7 @@ TEST_CASE("a nonce is valid for less than 10 s: at 9999 ms ok, at 10000 ms nonce
     assert_result(BLUTY_STATUS_NONCE_EXPIRED, NONCE_EXPIRED_TAG);
 }
 
-TEST_CASE("a nonce is used once: the same command again gets nonce_expired, signed with a zero nonce",
-          "[protocol]")
+TEST_CASE("a nonce is used once: the same command again gets nonce_expired, signed with a zero nonce", "[protocol]")
 {
     set_up();
     uint8_t command[300];

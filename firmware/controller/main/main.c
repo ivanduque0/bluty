@@ -23,8 +23,7 @@ void app_main(void)
         ESP_LOGE(TAG, "Unprovisioned: %s; not advertising. Flash an image from tools/provision.py", problem);
         return;
     }
-    ESP_LOGI(TAG, "Controller %s (%s), %u gate(s)", config.controller_id, config.ble_name,
-             (unsigned)config.gate_count);
+    ESP_LOGI(TAG, "Controller %s (%s), %u gate(s)", config.controller_id, config.ble_name, (unsigned)config.gate_count);
 
     esp_err_t started = gatt_server_start(&config);
     if (started != ESP_OK) {
