@@ -1,0 +1,4 @@
+# Build output and the configuration generated from sdkconfig.defaults
+build/
+sdkconfig
+sdkconfig.old

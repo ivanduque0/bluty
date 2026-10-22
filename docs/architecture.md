@@ -72,8 +72,8 @@ flowchart TB
 | Backend API | Source of truth; access decisions for remote opens; syncs permissions and device secrets to authorised apps; sends device commands | NestJS, TypeScript |
 | PostgreSQL | Persistent storage; idempotent event ingestion | PostgreSQL |
 | MQTT broker | Reliable pub/sub between backend and devices | Mosquitto → AWS IoT Core |
-| ESP32 controller | Validates the BLE challenge–response or MQTT command and forwards it to the actuator of the requested gate; reports events and status when online | C/C++, ESP-IDF, FreeRTOS |
-| ESP-01 actuator | Opens its gate's relay after an HMAC challenge–response with its controller (source IP filtered) | C/C++ (ESP8266) |
+| ESP32 controller | Validates the BLE challenge–response or MQTT command and forwards it to the actuator of the requested gate; reports events and status when online | C, ESP-IDF v6.1 (NimBLE), FreeRTOS — [ADR-0012](adr/0012-firmware-stack-and-provisioning.md) |
+| ESP-01 actuator | Opens its gate's relay after an HMAC challenge–response with its controller (source IP filtered) | C, ESP8266_RTOS_SDK v3.4, FreeRTOS — [ADR-0012](adr/0012-firmware-stack-and-provisioning.md) |
 
 ## 3. Access rules
 

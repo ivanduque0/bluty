@@ -1,0 +1,32 @@
+# ADR-0012: Firmware stack and provisioning
+
+- **Status:** Accepted
+- **Date:** 2026-10-21
+
+## Context
+
+A site has one ESP32 controller and one ESP-01 relay per gate ([ADR-0006](0006-controller-and-actuator-devices.md)). The controller is the app's peer over BLE: it checks the signed command and answers with a signed result ([ADR-0011](0011-ble-opening-protocol.md)), then tells the gate's ESP-01 to open over the local network. Both run unattended for years, hold secrets, and parse bytes sent by phones nobody vetted. That shapes the stack:
+
+- The BLE exchange needs fine control: MTU, long writes up to 512 bytes, a single connection.
+- HMAC-SHA256 on both chips, compared in constant time.
+- Each device needs its own identity and keys, but every controller (and every ESP-01) should run the same binary.
+- The protocol code must be tested on a computer and in CI, without a board.
+
+## Decision
+
+| Concern | Choice | Why, and what it rules out |
+|---|---|---|
+| Controller | **ESP32-WROOM-32U** with **ESP-IDF v6.1** in C, on FreeRTOS | Espressif's own framework: BLE, NVS, crypto, Wi-Fi, MQTT and OTA from one vendor, with full control. Not Arduino (hides the IDF the project needs anyway), not Zephyr (ESP32 support behind the IDF's), not Rust (`esp-idf-svc` is less mature for BLE). Installed with Espressif's Installation Manager (`eim`), as its docs recommend. |
+| BLE host | **NimBLE** | Half the RAM of Bluedroid, BLE only (the controller needs no Classic Bluetooth), and it reassembles long writes itself: the ~280-byte command always arrives as one. With Bluedroid the firmware would buffer prepare writes by hand. |
+| Crypto | **mbedTLS 4 through the PSA API** (`psa_mac_compute`, `psa_mac_verify`) | Shipped with ESP-IDF v6.1, which no longer has `mbedtls_md_hmac`. `psa_mac_verify` compares in constant time. |
+| Actuator | **ESP-01 (ESP8266)** on a relay module driven by a pin, with **ESP8266_RTOS_SDK v3.4** (`release/v3.4`) in C, on FreeRTOS | ESP-IDF doesn't support the ESP8266. This SDK has the IDF's style (components, `menuconfig`, mbedTLS), so both firmwares read alike. Espressif calls it outdated: it builds with GNU Make, needs an older Python (3.9) and `HOSTCC="cc -Wno-implicit-int"` with today's compilers. Not the Arduino core: another language and build for a two-endpoint device. |
+| Provisioning | An **NVS image** per device, generated from a CSV with ESP-IDF's `nvs_partition_gen.py` and flashed to the `nvs` partition | The same firmware for every device; identity and keys live apart from the code, and a rotated key is a new image, not a new build. Not a provisioning BLE service (another attack surface and much more code) or a serial console. |
+| Secrets at rest | **Unencrypted NVS for now** | NVS encryption needs flash encryption, which is irreversible on the chip. Turning both on (and secure boot) is a planned task before any real installation. |
+| Tests | Protocol code in plain C, unit-tested with **Unity on ESP-IDF's `linux` target** | Runs on macOS and in CI with no board; the app's reference vectors (`mobile/test/features/opening/ble_protocol_test.dart`) are the shared truth. Apple clang needs `-Wno-unknown-warning-option` for mbedTLS's flags. |
+
+## Consequences
+
+- Two SDKs that both use `IDF_PATH`: each is activated in its own terminal (`firmware/README.md`).
+- Neither build system accepts spaces in a project's path.
+- Until flash encryption is on, anyone holding a device can read its keys from the flash: the keys of a lost or stolen device must be rotated in the CMS.
+- Controller events stored offline, MQTT, Wi-Fi provisioning details and OTA are decided later (M2 and M4).

@@ -56,7 +56,7 @@ Full details: [docs/architecture.md](docs/architecture.md).
 | Web CMS | Next.js, TypeScript |
 | Backend | NestJS, TypeScript, PostgreSQL |
 | Messaging | MQTT (Mosquitto locally, AWS IoT Core in the cloud) |
-| Firmware | C/C++, ESP-IDF, FreeRTOS (ESP32 controller); ESP-01 (ESP8266) relay actuators |
+| Firmware | C, FreeRTOS: ESP-IDF v6.1 with NimBLE (ESP32 controller); ESP8266_RTOS_SDK (ESP-01 relay actuators) — [ADR-0012](docs/adr/0012-firmware-stack-and-provisioning.md) |
 | Infrastructure | Docker Compose, GitHub Actions, AWS |
 | Planned | Python telemetry service, observability (Prometheus/Grafana), AI assistant (LLM + tools) |
 
@@ -67,7 +67,7 @@ bluty/
 ├── backend/     # NestJS API
 ├── mobile/      # Flutter app                 (in progress)
 ├── cms/         # Web admin CMS (Next.js)
-├── firmware/    # ESP32 firmware (ESP-IDF)    (planned)
+├── firmware/    # ESP32 + ESP-01 firmware     (in progress)
 ├── infra/       # Docker Compose, IaC         (planned)
 └── docs/        # Architecture and ADRs
 ```

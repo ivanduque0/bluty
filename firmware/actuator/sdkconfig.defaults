@@ -1,0 +1,3 @@
+# ESP-01 (ESP8266) on its own relay module: 1 MB of flash, flashed in DOUT mode
+CONFIG_ESPTOOLPY_FLASHSIZE_1MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DOUT=y

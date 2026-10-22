@@ -1,0 +1,68 @@
+# Bluty firmware
+
+The two devices at a site ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md), [ADR-0012](../docs/adr/0012-firmware-stack-and-provisioning.md)):
+
+| Folder | Device | SDK |
+|---|---|---|
+| [`controller/`](controller) | ESP32-WROOM-32U: talks to the app over BLE ([ADR-0011](../docs/adr/0011-ble-opening-protocol.md)) and tells the gate's actuator to open | ESP-IDF v6.1 (CMake, `idf.py`), NimBLE |
+| [`actuator/`](actuator) | ESP-01 (ESP8266) on its relay module: one per gate | ESP8266_RTOS_SDK v3.4 (GNU Make) |
+
+🚧 In progress: both are skeletons that build and log a line at boot. The BLE service, provisioning and the relay come next.
+
+## Setup (macOS)
+
+Neither build system accepts spaces in a project's path. Both SDKs use `IDF_PATH`: use **one terminal per SDK**.
+
+### Controller: ESP-IDF v6.1
+
+Installed with Espressif's Installation Manager CLI ([docs](https://docs.espressif.com/projects/idf-im-ui/en/latest/)):
+
+```bash
+brew tap espressif/eim
+brew install eim
+eim install -i v6.1
+```
+
+Then, in each terminal:
+
+```bash
+. ~/.espressif/tools/activate_idf_v6.1.sh
+```
+
+### Actuator: ESP8266_RTOS_SDK v3.4
+
+From the [SDK's guide](https://docs.espressif.com/projects/esp8266-rtos-sdk/en/release-v3.4/get-started/index.html), with Python 3.9 in its own environment (the SDK pins packages today's Python can't install):
+
+```bash
+mkdir -p ~/esp && cd ~/esp
+curl -LO https://dl.espressif.com/dl/xtensa-lx106-elf-gcc8_4_0-esp-2020r3-macos.tar.gz
+tar -xzf xtensa-lx106-elf-gcc8_4_0-esp-2020r3-macos.tar.gz
+git clone -b release/v3.4 --recursive https://github.com/espressif/ESP8266_RTOS_SDK.git
+
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv venv --python 3.9 ~/esp/esp8266-venv
+source ~/esp/esp8266-venv/bin/activate
+uv pip install -r ~/esp/ESP8266_RTOS_SDK/requirements.txt
+uv pip install pip "setuptools<70"
+```
+
+Recent `setuptools` releases (82 here) no longer ship `pkg_resources`, which the SDK needs. An alias in `~/.zshrc` activates it in a terminal:
+
+```bash
+alias get_esp8266='export IDF_PATH=$HOME/esp/ESP8266_RTOS_SDK; export PATH="$HOME/esp/xtensa-lx106-elf/bin:$PATH"; source $HOME/esp/esp8266-venv/bin/activate'
+```
+
+## Build
+
+| What | Where | Command |
+|---|---|---|
+| Controller firmware | `controller/` | `idf.py build` (flash with `idf.py -p <port> flash monitor`) |
+| Controller unit tests, on the computer | `controller/test/host/` | `idf.py --preview build && ./build/bluty-controller-host-tests.elf` |
+| Actuator firmware | `actuator/` | `make defconfig HOSTCC="cc -Wno-implicit-int"`, then `make -j8 HOSTCC="cc -Wno-implicit-int"` |
+
+`HOSTCC` lets today's clang build the SDK's configuration tool, whose ncurses check is written in old C. The unit tests run on ESP-IDF's `linux` target and exit with the number of failures.
+
+Settings live in each project's `sdkconfig.defaults` (`sdkconfig` is generated and not committed):
+
+- **Controller:** BLE only with NimBLE, one connection, MTU 247; a partition table with the `nvs` partition that will hold its provisioning.
+- **Actuator:** 1 MB of flash in DOUT mode, as on the ESP-01.
