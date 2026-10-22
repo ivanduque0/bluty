@@ -2,3 +2,5 @@
 build/
 sdkconfig
 sdkconfig.old
+# Downloaded by the IDF Component Manager; dependencies.lock pins them and is committed
+managed_components/

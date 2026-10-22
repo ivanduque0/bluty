@@ -62,6 +62,8 @@ alias get_esp8266='export IDF_PATH=$HOME/esp/ESP8266_RTOS_SDK; export PATH="$HOM
 
 `HOSTCC` lets today's clang build the SDK's configuration tool, whose ncurses check is written in old C. The unit tests run on ESP-IDF's `linux` target and exit with the number of failures.
 
+The controller's protocol core (ADR-0011: command checks, nonce, signed Result) is the `controller/components/bluty_protocol` component, plain C with no BLE, so the unit tests build it too. It parses the command's JSON with `espressif/cjson` (ESP-IDF v6 no longer ships cJSON): the first build downloads it into `managed_components/` (not committed); `dependencies.lock` pins the version and is committed.
+
 Settings live in each project's `sdkconfig.defaults` (`sdkconfig` is generated and not committed):
 
 - **Controller:** BLE only with NimBLE, one connection, MTU 247; a partition table with the `nvs` partition that will hold its provisioning.
