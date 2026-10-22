@@ -10,6 +10,7 @@ import {
 describe('Devices (e2e)', () => {
   let ctx: TestContext;
   let token: string;
+  let adminPassword: string;
   let contract: string;
   let mainGate: string;
   let sideDoor: string;
@@ -31,6 +32,7 @@ describe('Devices (e2e)', () => {
     await resetDatabase(ctx.prisma);
     // Devices are managed by super admins only.
     const admin = await seedCmsUser(ctx, 'super_admin');
+    adminPassword = admin.password;
     token = (await loginAs(ctx, admin)).accessToken;
 
     contract = `/cms/contracts/${await created(http().post('/cms/contracts'), {
@@ -75,6 +77,10 @@ describe('Devices (e2e)', () => {
             .send({ name: 'Hall' }),
         () =>
           http().post(`${contract}/controllers/${controller}/rotate-secret`),
+        () =>
+          http()
+            .post(`${contract}/controllers/${controller}/provisioning`)
+            .send({ currentPassword: 'a-long-test-password' }),
         () => http().delete(`${contract}/controllers/${controller}`),
         () => http().get(`${contract}/controllers/${controller}/actuators`),
         () =>
@@ -180,6 +186,95 @@ describe('Devices (e2e)', () => {
         'controller.rotate_secret',
         'controller.delete',
       ]);
+    });
+
+    describe('provisioning data', () => {
+      const provisioning = (id: string, body: object) =>
+        auth(http().post(`${contract}/controllers/${id}/provisioning`)).send(
+          body,
+        );
+
+      it('with the password: the current secret, not rotated, and the gates of its linked actuators; audited without the secret', async () => {
+        const createdController = await auth(
+          http().post(`${contract}/controllers`),
+        )
+          .send(lobby)
+          .expect(201);
+        const id = createdController.body.id as string;
+        for (const [gateId, ipAddress] of [
+          [sideDoor, '192.168.1.21'],
+          [mainGate, '192.168.1.20'],
+        ]) {
+          const actuator = await created(http().post(`${contract}/actuators`), {
+            gateId,
+            ipAddress,
+          });
+          await auth(
+            http().post(`${contract}/controllers/${id}/actuators/${actuator}`),
+          ).expect(201);
+        }
+        const before = await ctx.prisma.controller.findUniqueOrThrow({
+          where: { id },
+        });
+
+        const response = await provisioning(id, {
+          currentPassword: adminPassword,
+        }).expect(200);
+
+        expect(response.headers['cache-control']).toBe('no-store');
+        expect(response.body).toEqual({
+          controllerId: id,
+          secret: createdController.body.secret,
+          gateIds: [mainGate, sideDoor].sort(),
+        });
+        const after = await ctx.prisma.controller.findUniqueOrThrow({
+          where: { id },
+        });
+        expect(after.secretEncrypted).toBe(before.secretEncrypted);
+        const entries = await ctx.prisma.auditLog.findMany({
+          where: { action: 'controller.view_provisioning' },
+        });
+        expect(entries).toMatchObject([
+          { entityType: 'controller', entityId: id },
+        ]);
+        expect(
+          JSON.stringify(await ctx.prisma.auditLog.findMany()),
+        ).not.toContain(createdController.body.secret);
+      });
+
+      it('a wrong or missing password: 400 and nothing audited', async () => {
+        const id = await created(http().post(`${contract}/controllers`), lobby);
+
+        const wrong = await provisioning(id, {
+          currentPassword: 'not-my-password',
+        }).expect(400);
+        expect(wrong.body.code).toBe('WRONG_CURRENT_PASSWORD');
+        expect(wrong.body).not.toHaveProperty('secret');
+        await provisioning(id, {}).expect(400);
+        await provisioning(id, { currentPassword: '' }).expect(400);
+
+        expect(
+          await ctx.prisma.auditLog.count({
+            where: { action: 'controller.view_provisioning' },
+          }),
+        ).toBe(0);
+      });
+
+      it('an unknown controller: 404 with the right password', async () => {
+        await provisioning('00000000-0000-4000-8000-000000000000', {
+          currentPassword: adminPassword,
+        }).expect(404);
+      });
+
+      it('limits password guesses per user', async () => {
+        const id = await created(http().post(`${contract}/controllers`), lobby);
+        const wrong = () =>
+          provisioning(id, { currentPassword: 'not-my-password' });
+
+        for (let i = 0; i < 5; i++) await wrong().expect(400);
+        await wrong().expect(429);
+        await provisioning(id, { currentPassword: adminPassword }).expect(429);
+      });
     });
 
     it('validates the body', async () => {

@@ -2,7 +2,9 @@
 
 Run with ESP-IDF's Python (it has nvs_partition_gen):
 
-    python tools/provision.py --controller-id <id> --secret <secret> --gate <gate id> [--gate ...] --output nvs.bin
+    python tools/provision.py --controller-id <id> --secret=<secret> --gate <gate id> [--gate ...] --output nvs.bin
+
+(`--secret=` with the "=": a base64url secret may start with "-", which argparse would take for an option.)
 
 then flash it to the `nvs` partition (firmware/README.md). The image holds the secret: keep it out of the repo.
 """

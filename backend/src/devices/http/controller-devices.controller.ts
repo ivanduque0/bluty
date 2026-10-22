@@ -14,15 +14,19 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiNotFoundResponse,
   ApiTags,
   ApiForbiddenResponse,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token-issuer.js';
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
+import { byCmsUser, perMinute } from '../../cms-auth/http/cms-rate-limits.js';
 import {
   CmsRoles,
   CmsRolesGuard,
@@ -33,6 +37,7 @@ import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
 import {
   CreateControllerUseCase,
   DeleteControllerUseCase,
+  GetControllerProvisioningUseCase,
   ListControllersUseCase,
   RotateControllerSecretUseCase,
   UpdateControllerUseCase,
@@ -51,6 +56,8 @@ import {
   DeviceLinkDto,
   DeviceLinkWithKeyDto,
   LocalKeyDto,
+  ProvisioningDto,
+  ProvisioningRequestDto,
   SecretDto,
   UpdateControllerDto,
 } from './dto/controller-device.dto.js';
@@ -59,7 +66,8 @@ const uuid = () => new ParseUUIDPipe();
 
 /**
  * ESP32 controllers of a contract and the actuators each one may drive. Secrets and keys
- * are returned only when generated; responses that carry them are marked
+ * are returned when generated, and a controller's secret again only through provisioning,
+ * with the caller's password (ADR-0013); responses that carry them are marked
  * `Cache-Control: no-store` so no proxy or browser cache keeps them. Super admins only:
  * a wrong change here stops gates from opening.
  */
@@ -82,6 +90,7 @@ export class ControllerDevicesController {
     private readonly listControllers: ListControllersUseCase,
     private readonly updateController: UpdateControllerUseCase,
     private readonly rotateSecret: RotateControllerSecretUseCase,
+    private readonly getProvisioning: GetControllerProvisioningUseCase,
     private readonly deleteController: DeleteControllerUseCase,
     private readonly linkActuator: LinkActuatorUseCase,
     private readonly listLinks: ListDeviceLinksUseCase,
@@ -153,6 +162,35 @@ export class ControllerDevicesController {
     return {
       secret: await this.rotateSecret.execute(actor, contractId, controllerId),
     };
+  }
+
+  /**
+   * The current secret and gates, to provision or replace the ESP32 without rotating the
+   * secret, so no phone has to sync again (ADR-0013). Confirms the caller's password and is
+   * rate-limited per user like logging in. Audited, without the secret.
+   */
+  @Post(':controllerId/provisioning')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(ThrottlerGuard)
+  @Throttle(perMinute(byCmsUser))
+  @ApiBadRequestResponse({
+    type: DomainErrorResponseDto,
+    description: 'Invalid body or WRONG_CURRENT_PASSWORD',
+  })
+  @ApiTooManyRequestsResponse({ description: 'Rate limit exceeded' })
+  provisioning(
+    @CurrentCmsPrincipal() actor: CmsPrincipal,
+    @Param('contractId', uuid()) contractId: string,
+    @Param('controllerId', uuid()) controllerId: string,
+    @Body() body: ProvisioningRequestDto,
+  ): Promise<ProvisioningDto> {
+    return this.getProvisioning.execute(
+      actor,
+      contractId,
+      controllerId,
+      body.currentPassword,
+    );
   }
 
   /** Delete a controller and its links to actuators. Audited. */

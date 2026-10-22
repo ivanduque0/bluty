@@ -15,6 +15,7 @@ import {
 import {
   CreateControllerUseCase,
   DeleteControllerUseCase,
+  GetControllerProvisioningUseCase,
   ListControllersUseCase,
   RotateControllerSecretUseCase,
   UpdateControllerUseCase,
@@ -65,6 +66,7 @@ import { PrismaDevicesUnitOfWork } from './infrastructure/prisma-devices-unit-of
     ListControllersUseCase,
     UpdateControllerUseCase,
     RotateControllerSecretUseCase,
+    GetControllerProvisioningUseCase,
     DeleteControllerUseCase,
     CreateActuatorUseCase,
     ListActuatorsUseCase,

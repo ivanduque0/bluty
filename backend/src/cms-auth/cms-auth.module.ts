@@ -75,6 +75,8 @@ import { PrismaRefreshTokenRepository } from './infrastructure/prisma-refresh-to
     // For cms-users: changing your password starts a fresh session.
     SessionIssuer,
     RefreshTokenRepository,
+    // For devices: reading provisioning data confirms the caller's password.
+    CmsAccountRepository,
   ],
 })
 export class CmsAuthModule {}

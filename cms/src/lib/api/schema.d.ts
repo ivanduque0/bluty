@@ -882,6 +882,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/cms/contracts/{contractId}/controllers/{controllerId}/provisioning': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The current secret and gates, to provision or replace the ESP32 without rotating the
+     *     secret, so no phone has to sync again (ADR-0013). Confirms the caller's password and is
+     *     rate-limited per user like logging in. Audited, without the secret.
+     */
+    post: operations['ControllerDevices_provisioning'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/cms/contracts/{contractId}/controllers/{controllerId}/actuators': {
     parameters: {
       query?: never;
@@ -1643,8 +1664,8 @@ export interface components {
     };
     ControllerWithSecretDto: {
       /**
-       * @description Secret for the BLE challenge–response, to provision on the ESP32. Shown only now: it
-       *     can't be read again, only rotated.
+       * @description Secret for the BLE challenge–response, to provision on the ESP32. Shown now; later only
+       *     through `POST …/provisioning`, with the caller's password (ADR-0013).
        * @example q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8
        */
       secret: string;
@@ -1736,6 +1757,26 @@ export interface components {
        * @example q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8
        */
       secret: string;
+    };
+    ProvisioningRequestDto: {
+      /** @description The caller's own password: reading a secret needs more than an open session. */
+      currentPassword: string;
+    };
+    ProvisioningDto: {
+      /** @example 3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab */
+      controllerId: string;
+      /**
+       * @description The current secret (not rotated), as `tools/provision.py --secret` takes it.
+       * @example q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8
+       */
+      secret: string;
+      /**
+       * @description Gates of the actuators it's linked to, sorted: the same ones phones get from sync.
+       * @example [
+       *       "6f1c0000-0000-4000-8000-000000000001"
+       *     ]
+       */
+      gateIds: string[];
     };
     DeviceLinkDto: {
       /** @example 7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a */
@@ -5071,6 +5112,71 @@ export interface operations {
         content: {
           'application/json': components['schemas']['DomainErrorResponseDto'];
         };
+      };
+    };
+  };
+  ControllerDevices_provisioning: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+        controllerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProvisioningRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProvisioningDto'];
+        };
+      };
+      /** @description Invalid body or WRONG_CURRENT_PASSWORD */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

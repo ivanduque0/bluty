@@ -143,11 +143,36 @@ export class ControllerResponseDto {
 
 export class ControllerWithSecretDto extends ControllerResponseDto {
   /**
-   * Secret for the BLE challenge–response, to provision on the ESP32. Shown only now: it
-   * can't be read again, only rotated.
+   * Secret for the BLE challenge–response, to provision on the ESP32. Shown now; later only
+   * through `POST …/provisioning`, with the caller's password (ADR-0013).
    * @example "q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8"
    */
   secret: string;
+}
+
+export class ProvisioningRequestDto {
+  /** The caller's own password: reading a secret needs more than an open session. */
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  currentPassword: string;
+}
+
+export class ProvisioningDto {
+  /** @example "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab" */
+  controllerId: string;
+
+  /**
+   * The current secret (not rotated), as `tools/provision.py --secret` takes it.
+   * @example "q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8"
+   */
+  secret: string;
+
+  /**
+   * Gates of the actuators it's linked to, sorted: the same ones phones get from sync.
+   * @example ["6f1c0000-0000-4000-8000-000000000001"]
+   */
+  gateIds: string[];
 }
 
 export class SecretDto {

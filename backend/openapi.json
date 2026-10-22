@@ -4321,6 +4321,89 @@
         ]
       }
     },
+    "/cms/contracts/{contractId}/controllers/{controllerId}/provisioning": {
+      "post": {
+        "operationId": "ControllerDevices_provisioning",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controllerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisioningRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisioningDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or WRONG_CURRENT_PASSWORD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "The current secret and gates, to provision or replace the ESP32 without rotating the\nsecret, so no phone has to sync again (ADR-0013). Confirms the caller's password and is\nrate-limited per user like logging in. Audited, without the secret.",
+        "tags": [
+          "Controllers"
+        ]
+      }
+    },
     "/cms/contracts/{contractId}/controllers/{controllerId}/actuators": {
       "get": {
         "operationId": "ControllerDevices_links",
@@ -6709,7 +6792,7 @@
         "properties": {
           "secret": {
             "type": "string",
-            "description": "Secret for the BLE challenge–response, to provision on the ESP32. Shown only now: it\ncan't be read again, only rotated.",
+            "description": "Secret for the BLE challenge–response, to provision on the ESP32. Shown now; later only\nthrough `POST …/provisioning`, with the caller's password (ADR-0013).",
             "example": "q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8"
           },
           "id": {
@@ -6910,6 +6993,49 @@
         },
         "required": [
           "secret"
+        ]
+      },
+      "ProvisioningRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The caller's own password: reading a secret needs more than an open session.",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword"
+        ]
+      },
+      "ProvisioningDto": {
+        "type": "object",
+        "properties": {
+          "controllerId": {
+            "type": "string",
+            "example": "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab"
+          },
+          "secret": {
+            "type": "string",
+            "description": "The current secret (not rotated), as `tools/provision.py --secret` takes it.",
+            "example": "q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8"
+          },
+          "gateIds": {
+            "description": "Gates of the actuators it's linked to, sorted: the same ones phones get from sync.",
+            "example": [
+              "6f1c0000-0000-4000-8000-000000000001"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "controllerId",
+          "secret",
+          "gateIds"
         ]
       },
       "DeviceLinkDto": {

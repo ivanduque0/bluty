@@ -1,5 +1,6 @@
 """Tests for provision.py. Run with ESP-IDF's Python: `python -m unittest` in this folder."""
 
+import base64
 import io
 import os
 import subprocess
@@ -88,6 +89,18 @@ class CommandLineTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(output.stat().st_size, 0x6000)
             self.assertEqual(sorted(os.listdir(folder)), ["nvs.bin"], "no CSV with the secret left behind")
+
+    def test_a_secret_starting_with_a_dash_works_as_secret_equals(self):
+        """1 secret in 64 starts with "-": the CMS's command passes it as --secret=…"""
+        dashed = base64.urlsafe_b64encode(bytes([0xF8]) + bytes(31)).decode().rstrip("=")
+        self.assertTrue(dashed.startswith("-"))
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "nvs.bin"
+            code, _ = run("--controller-id", CONTROLLER_ID, f"--secret={dashed}", "--gate", GATES[0],
+                          "--output", str(output))
+
+            self.assertEqual(code, 0)
+            self.assertTrue(output.exists())
 
     def test_bad_input_exits_with_2_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as folder:

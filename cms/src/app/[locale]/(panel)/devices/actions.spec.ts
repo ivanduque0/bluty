@@ -3,6 +3,7 @@ import { actionApi, endSession } from '@/lib/api/action-api';
 import { fakeApi, formData, reply } from '@/test/fake-api';
 import {
   deleteController,
+  getProvisioning,
   linkActuator,
   rotateLinkKey,
   rotateSecret,
@@ -167,6 +168,62 @@ describe('controller secrets and links', () => {
     apiAnswering(reply(204));
 
     await expect(deleteController(ids, 'es')).resolves.toBeUndefined();
+  });
+});
+
+describe('getProvisioning', () => {
+  const ids = { contractId, controllerId };
+  const data = { controllerId, secret: 's3cr3t', gateIds: [gateId] };
+
+  it('sends the password and returns the provisioning data, changing nothing', async () => {
+    const api = apiAnswering(reply(200, data));
+
+    await expect(getProvisioning(ids, 'my password', 'es')).resolves.toEqual({
+      data,
+    });
+    expect(api.POST).toHaveBeenCalledWith(
+      '/cms/contracts/{contractId}/controllers/{controllerId}/provisioning',
+      { params: { path: ids }, body: { currentPassword: 'my password' } },
+    );
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('maps a wrong password, the rate limit and a missing controller', async () => {
+    apiAnswering(reply(400, { code: 'WRONG_CURRENT_PASSWORD' }));
+    await expect(getProvisioning(ids, 'nope', 'es')).resolves.toEqual({
+      error: 'wrong_password',
+    });
+
+    apiAnswering(reply(429));
+    await expect(getProvisioning(ids, 'nope', 'es')).resolves.toEqual({
+      error: 'rate_limited',
+    });
+
+    apiAnswering(reply(404, { code: 'CONTROLLER_NOT_FOUND' }));
+    await expect(getProvisioning(ids, 'pw', 'es')).resolves.toEqual({
+      error: 'not_found',
+    });
+  });
+
+  it('reports anything else, a network error included, as unavailable', async () => {
+    apiAnswering(reply(400, { code: 'VALIDATION_FAILED' }));
+    await expect(getProvisioning(ids, 'pw', 'es')).resolves.toEqual({
+      error: 'unavailable',
+    });
+
+    apiAnswering(new Error('offline'));
+    await expect(getProvisioning(ids, 'pw', 'es')).resolves.toEqual({
+      error: 'unavailable',
+    });
+  });
+
+  it('ends the session on a 401', async () => {
+    apiAnswering(reply(401));
+
+    await expect(getProvisioning(ids, 'pw', 'es')).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
+    expect(endSession).toHaveBeenCalledWith('es');
   });
 });
 

@@ -2,6 +2,7 @@
 
 import {
   CpuIcon,
+  FileKeyIcon,
   KeyRoundIcon,
   LinkIcon,
   PencilIcon,
@@ -36,13 +37,15 @@ import { cn } from '@/lib/utils';
 import { deleteController, rotateSecret } from './actions';
 import { ControllerFormDialog } from './controller-form-dialog';
 import { LinksDialog, type ActuatorOption } from './links-dialog';
+import { ProvisioningDialog } from './provisioning-dialog';
 import { SecretDialog, type OneTimeSecret } from './secret-dialog';
 
 type Controller = components['schemas']['ControllerResponseDto'];
 
 /**
  * The contract's controllers (the ESP32 boards people open with): register, edit, link
- * to actuators, rotate the secret and delete. Secrets and keys are shown once.
+ * to actuators, see the provisioning data (the current secret, with the password), rotate
+ * the secret and delete. New secrets and pair keys are shown once.
  */
 export function ControllersSection({
   contractId,
@@ -145,7 +148,7 @@ function ControllerRow({
   const t = useTranslations('devices.controllers');
   const locale = useLocale();
   const [dialog, setDialog] = useState<
-    'edit' | 'links' | 'rotate' | 'delete' | null
+    'edit' | 'links' | 'provisioning' | 'rotate' | 'delete' | null
   >(null);
   const onOpenChange = (open: boolean) => !open && setDialog(null);
   const ids = { contractId, controllerId: controller.id };
@@ -183,6 +186,11 @@ function ControllerRow({
               onSelect: () => setDialog('links'),
             },
             {
+              label: t('provisioning'),
+              icon: FileKeyIcon,
+              onSelect: () => setDialog('provisioning'),
+            },
+            {
               label: t('rotateSecret'),
               icon: KeyRoundIcon,
               onSelect: () => setDialog('rotate'),
@@ -208,6 +216,12 @@ function ControllerRow({
           linked={linked}
           onKey={onSecret}
           open={dialog === 'links'}
+          onOpenChange={onOpenChange}
+        />
+        <ProvisioningDialog
+          contractId={contractId}
+          controller={controller}
+          open={dialog === 'provisioning'}
           onOpenChange={onOpenChange}
         />
         <ConfirmDialog

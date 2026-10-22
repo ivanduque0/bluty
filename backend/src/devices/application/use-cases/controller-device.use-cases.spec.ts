@@ -1,4 +1,11 @@
 import type { CmsPrincipal } from '../../../cms-auth/application/ports/access-token-issuer.js';
+import {
+  FakePasswordHasher,
+  InMemoryCmsAccountRepository,
+  TEST_PASSWORD,
+} from '../../../cms-auth/application/testing/in-memory-cms-auth.js';
+import { WrongCurrentPasswordError } from '../../../cms-users/domain/cms-user-errors.js';
+import { seedContract } from '../../../contracts/application/testing/in-memory-contracts.js';
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import {
   ControllerNameTakenError,
@@ -12,6 +19,7 @@ import {
 import {
   CreateControllerUseCase,
   DeleteControllerUseCase,
+  GetControllerProvisioningUseCase,
   ListControllersUseCase,
   RotateControllerSecretUseCase,
   UpdateControllerUseCase,
@@ -233,6 +241,144 @@ describe('controller use cases', () => {
     const entry = kit.audit.entries.at(-1);
     expect(entry).toMatchObject({ action: 'controller.rotate_secret' });
     expect(JSON.stringify(entry)).not.toContain(rotated);
+  });
+
+  describe('provisioning data', () => {
+    let accounts: InMemoryCmsAccountRepository;
+    let admin: CmsPrincipal;
+    let provisioning: GetControllerProvisioningUseCase;
+
+    beforeEach(() => {
+      accounts = new InMemoryCmsAccountRepository();
+      const account = accounts.seed('super_admin');
+      admin = { id: account.id, role: account.role };
+      provisioning = new GetControllerProvisioningUseCase(
+        kit.unitOfWork,
+        kit.cipher,
+        accounts,
+        new FakePasswordHasher(),
+      );
+    });
+
+    async function linkGate(controllerId: string, gateId: string, ip: string) {
+      const actuator = await kit.actuators.create({
+        contractId: kit.contract.id,
+        gateId,
+        ipAddress: ip,
+      });
+      await kit.links.create({
+        controllerId,
+        actuatorId: actuator.id,
+        localKeyEncrypted: 'encrypted(k)',
+      });
+    }
+
+    it('with the right password: the current secret (not rotated) and the gates of its linked actuators, audited without the secret', async () => {
+      const { controller, secret } = await create.execute(
+        actor,
+        kit.contract.id,
+        lobby,
+      );
+      await linkGate(controller.id, kit.gate.side.id, '192.168.1.21');
+      await linkGate(controller.id, kit.gate.main.id, '192.168.1.20');
+
+      const data = await provisioning.execute(
+        admin,
+        kit.contract.id,
+        controller.id,
+        TEST_PASSWORD,
+      );
+
+      expect(data).toEqual({
+        controllerId: controller.id,
+        secret,
+        gateIds: [kit.gate.main.id, kit.gate.side.id].sort(),
+      });
+      expect(kit.controllers.rows.get(controller.id)?.secretEncrypted).toBe(
+        `encrypted(${secret})`,
+      );
+      const entry = kit.audit.entries.at(-1);
+      expect(entry).toMatchObject({
+        actorType: 'cms_user',
+        actorId: admin.id,
+        action: 'controller.view_provisioning',
+        entityType: 'controller',
+        entityId: controller.id,
+      });
+      expect(JSON.stringify(entry)).not.toContain(secret);
+    });
+
+    it('a controller with no linked actuators has no gates', async () => {
+      const { controller } = await create.execute(
+        actor,
+        kit.contract.id,
+        lobby,
+      );
+
+      const data = await provisioning.execute(
+        admin,
+        kit.contract.id,
+        controller.id,
+        TEST_PASSWORD,
+      );
+
+      expect(data.gateIds).toEqual([]);
+    });
+
+    it('with a wrong password: WrongCurrentPasswordError, nothing audited', async () => {
+      const { controller } = await create.execute(
+        actor,
+        kit.contract.id,
+        lobby,
+      );
+      const audited = kit.audit.entries.length;
+
+      await expect(
+        provisioning.execute(admin, kit.contract.id, controller.id, 'not it'),
+      ).rejects.toThrow(WrongCurrentPasswordError);
+      expect(kit.audit.entries).toHaveLength(audited);
+    });
+
+    it('an account deleted since its token was issued is refused like a wrong password', async () => {
+      const { controller } = await create.execute(
+        actor,
+        kit.contract.id,
+        lobby,
+      );
+      accounts.markDeleted(admin.id);
+
+      await expect(
+        provisioning.execute(
+          admin,
+          kit.contract.id,
+          controller.id,
+          TEST_PASSWORD,
+        ),
+      ).rejects.toThrow(WrongCurrentPasswordError);
+    });
+
+    it("another contract's controller or an unknown contract: not found, nothing audited", async () => {
+      const { controller } = await create.execute(
+        actor,
+        kit.contract.id,
+        lobby,
+      );
+      const other = await seedContract(kit.contracts);
+      const audited = kit.audit.entries.length;
+
+      await expect(
+        provisioning.execute(admin, other.id, controller.id, TEST_PASSWORD),
+      ).rejects.toThrow(ControllerNotFoundError);
+      await expect(
+        provisioning.execute(
+          admin,
+          '00000000-0000-4000-8000-000000000000',
+          controller.id,
+          TEST_PASSWORD,
+        ),
+      ).rejects.toThrow(ContractNotFoundError);
+      expect(kit.audit.entries).toHaveLength(audited);
+    });
   });
 
   it('deletes a controller with its links, and audits a snapshot', async () => {

@@ -80,6 +80,14 @@ export class PrismaControllerDeviceRepository extends ControllerDeviceRepository
     });
   }
 
+  async findSecretEncrypted(id: string): Promise<string | null> {
+    const row = await this.db.controller.findUnique({
+      where: { id },
+      select: { secretEncrypted: true },
+    });
+    return row?.secretEncrypted ?? null;
+  }
+
   async delete(id: string): Promise<void> {
     // Links go with it: ON DELETE CASCADE on controller_actuator.
     await this.db.controller.delete({ where: { id } });

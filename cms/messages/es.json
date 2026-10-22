@@ -378,7 +378,33 @@
       "copy": "Copiar",
       "copied": "Copiado",
       "done": "Ya lo guardé",
-      "onlyOnce": "Solo se muestra esta vez. Si se pierde, habrá que generar uno nuevo."
+      "onlyOnce": "Solo se muestra esta vez. El secreto de un controlador se puede volver a ver en «Datos de provisión»; una clave de vínculo perdida hay que rotarla."
+    },
+    "provisioning": {
+      "title": "Datos de provisión de {name}",
+      "description": "Para cargar el controlador (o reemplazar su placa) con su secreto actual, sin rotarlo: así ninguna app tiene que volver a sincronizar. Confirma tu contraseña.",
+      "shownDescription": "Úsalos con tools/provision.py, como explica firmware/FLASHING.md.",
+      "password": "Tu contraseña",
+      "passwordHint": "La consulta queda registrada en la auditoría.",
+      "submit": "Ver datos",
+      "pending": "Verificando…",
+      "cancel": "Cancelar",
+      "controllerId": "ID del controlador",
+      "secret": "Secreto",
+      "gates": "Puertas",
+      "command": "Comando",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyCommand": "Copiar comando",
+      "noGates": "No tiene actuadores vinculados: vincula al menos uno antes de provisionarlo.",
+      "warning": "Contiene el secreto del controlador: no lo compartas ni lo pegues en chats o tickets.",
+      "close": "Cerrar",
+      "errors": {
+        "wrong_password": "La contraseña no es correcta.",
+        "rate_limited": "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
+        "not_found": "Este controlador ya no existe.",
+        "unavailable": "No se pudo completar. Intenta de nuevo."
+      }
     },
     "controllers": {
       "title": "Controladores",
@@ -395,6 +421,7 @@
       "rowActions": "Acciones de «{name}»",
       "edit": "Editar",
       "links": "Actuadores vinculados",
+      "provisioning": "Datos de provisión",
       "rotateSecret": "Rotar secreto",
       "delete": "Eliminar",
       "online": "En línea",

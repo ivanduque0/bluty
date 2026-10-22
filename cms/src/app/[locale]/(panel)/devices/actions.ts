@@ -139,6 +139,45 @@ export async function rotateSecret(
   };
 }
 
+export type Provisioning = {
+  controllerId: string;
+  secret: string;
+  gateIds: string[];
+};
+
+export type ProvisioningFailure =
+  'wrong_password' | 'rate_limited' | 'not_found' | 'unavailable';
+
+/**
+ * The controller's current secret and gates, to provision its board without rotating the
+ * secret (ADR-0013). Asks for the user's password; changes nothing.
+ */
+export async function getProvisioning(
+  ids: ControllerIds,
+  currentPassword: string,
+  locale: string,
+): Promise<
+  { data: Provisioning; error?: undefined } | { error: ProvisioningFailure }
+> {
+  const api = await withApi(locale);
+  const result = await api
+    .POST(
+      '/cms/contracts/{contractId}/controllers/{controllerId}/provisioning',
+      { params: { path: ids }, body: { currentPassword } },
+    )
+    .catch(() => null);
+  if (!result) return { error: 'unavailable' };
+  if (result.response.status === 401) return endSession(locale);
+  if (result.data) return { data: result.data };
+  if (errorCode(result) === 'WRONG_CURRENT_PASSWORD') {
+    return { error: 'wrong_password' };
+  }
+  if (result.response.status === 429) return { error: 'rate_limited' };
+  return {
+    error: result.response.status === 404 ? 'not_found' : 'unavailable',
+  };
+}
+
 export async function deleteController(
   ids: ControllerIds,
   locale: string,

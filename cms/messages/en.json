@@ -378,7 +378,33 @@
       "copy": "Copy",
       "copied": "Copied",
       "done": "I've saved it",
-      "onlyOnce": "It's shown only this once. If it's lost, a new one has to be generated."
+      "onlyOnce": "It's shown only this once. A controller's secret can be seen again under “Provisioning data”; a lost pair key has to be rotated."
+    },
+    "provisioning": {
+      "title": "Provisioning data of {name}",
+      "description": "To load the controller (or replace its board) with its current secret, without rotating it, so no app has to sync again. Confirm your password.",
+      "shownDescription": "Use them with tools/provision.py, as firmware/FLASHING.md explains.",
+      "password": "Your password",
+      "passwordHint": "Viewing it is recorded in the audit log.",
+      "submit": "Show data",
+      "pending": "Checking…",
+      "cancel": "Cancel",
+      "controllerId": "Controller ID",
+      "secret": "Secret",
+      "gates": "Gates",
+      "command": "Command",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyCommand": "Copy command",
+      "noGates": "It has no linked actuators: link at least one before provisioning it.",
+      "warning": "It holds the controller's secret: don't share it or paste it into chats or tickets.",
+      "close": "Close",
+      "errors": {
+        "wrong_password": "That password isn't right.",
+        "rate_limited": "Too many attempts. Wait a minute and try again.",
+        "not_found": "This controller no longer exists.",
+        "unavailable": "It couldn't be done. Try again."
+      }
     },
     "controllers": {
       "title": "Controllers",
@@ -395,6 +421,7 @@
       "rowActions": "Actions for “{name}”",
       "edit": "Edit",
       "links": "Linked actuators",
+      "provisioning": "Provisioning data",
       "rotateSecret": "Rotate secret",
       "delete": "Delete",
       "online": "Online",

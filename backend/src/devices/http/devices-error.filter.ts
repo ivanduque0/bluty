@@ -1,4 +1,5 @@
 import { Catch, HttpStatus } from '@nestjs/common';
+import { WrongCurrentPasswordError } from '../../cms-users/domain/cms-user-errors.js';
 import { ContractNotFoundError } from '../../contracts/domain/contract-errors.js';
 import { GateNotFoundError } from '../../gates/domain/gate-errors.js';
 import { DomainError } from '../../shared/domain/domain-error.js';
@@ -28,5 +29,7 @@ export class DevicesErrorFilter extends DomainErrorFilter {
     [IpAddressTakenError, HttpStatus.CONFLICT],
     [GateAlreadyHasActuatorError, HttpStatus.CONFLICT],
     [DeviceLinkExistsError, HttpStatus.CONFLICT],
+    // Provisioning data asks for the caller's password, like changing it.
+    [WrongCurrentPasswordError, HttpStatus.BAD_REQUEST],
   ]);
 }

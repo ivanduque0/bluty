@@ -160,6 +160,10 @@ export class InMemoryControllerDeviceRepository extends ControllerDeviceReposito
     return Promise.resolve();
   }
 
+  findSecretEncrypted(id: string): Promise<string | null> {
+    return Promise.resolve(this.rows.get(id)?.secretEncrypted ?? null);
+  }
+
   delete(id: string): Promise<void> {
     this.rows.delete(id);
     this.links.deleteWhere((link) => link.controllerId === id);

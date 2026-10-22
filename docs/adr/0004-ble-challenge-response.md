@@ -44,7 +44,7 @@ sequenceDiagram
   - The controller forwards these fields in its event report; the backend matches them against the membership and the user's devices, so the log is complete even if the controller reports before the app.
   - The comparison is constant-time to avoid timing attacks.
 - **Sync window:** the app refuses BLE opens if it hasn't synced with the backend for more than **7 days**. This is how removals and suspensions reach users who stop connecting.
-- Admins can **regenerate** a device secret: pushed via MQTT to `online` devices, configured on site for `ble_only` devices.
+- Admins can **regenerate** a device secret: pushed via MQTT to `online` devices, configured on site for `ble_only` devices. A secret that was only lost (not compromised) is read again instead, to provision the device without making every phone sync: [ADR-0013](0013-provisioning-data-without-rotating.md).
 
 ## Why not the simpler static secret?
 

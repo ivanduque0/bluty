@@ -228,6 +228,7 @@ ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/000
 | `POST` / `GET` | `/cms/contracts/:contractId/controllers` | Register (returns its secret, once) / list controllers |
 | `PATCH` / `DELETE` | `…/controllers/:controllerId` | Change name, description, IP or connectivity / delete with its links |
 | `POST` | `…/controllers/:controllerId/rotate-secret` | New secret for the BLE challenge–response (returned once) |
+| `POST` | `…/controllers/:controllerId/provisioning` | The current secret (not rotated) and gate ids, to provision the ESP32; asks for the caller's password, rate-limited per user, audited ([ADR-0013](../docs/adr/0013-provisioning-data-without-rotating.md)) |
 | `GET` | `…/controllers/:controllerId/actuators` | Actuators the controller may drive |
 | `POST` / `DELETE` | `…/controllers/:controllerId/actuators/:actuatorId` | Link (returns the pair's key, once) / unlink |
 | `POST` | `…/controllers/:controllerId/actuators/:actuatorId/rotate-key` | New key for the pair (returned once) |

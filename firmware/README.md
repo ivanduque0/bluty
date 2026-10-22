@@ -77,7 +77,7 @@ The opening service (ADR-0011) is `controller/main/gatt_server.c`: it advertises
 Every controller runs the same firmware; its id, secret and gates come from an NVS image (ADR-0012). With ESP-IDF activated, in `controller/`, using the values the CMS shows (the secret only once, when the controller is created or its secret regenerated):
 
 ```bash
-python tools/provision.py --controller-id <id> --secret <secret> --gate <gate id> [--gate <gate id> ...] --output ~/nvs.bin
+python tools/provision.py --controller-id <id> --secret=<secret> --gate <gate id> [--gate <gate id> ...] --output ~/nvs.bin
 python -m esptool --port <port> write-flash 0x9000 ~/nvs.bin
 ```
 

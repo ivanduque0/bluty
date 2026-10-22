@@ -49,6 +49,8 @@ export abstract class ControllerDeviceRepository {
     changes: ControllerChanges,
   ): Promise<ControllerDevice>;
   abstract replaceSecret(id: string, secretEncrypted: string): Promise<void>;
+  /** Only for provisioning the device (ADR-0013); everything else stays without it. */
+  abstract findSecretEncrypted(id: string): Promise<string | null>;
   /** Also removes the controller's links. */
   abstract delete(id: string): Promise<void>;
 }
