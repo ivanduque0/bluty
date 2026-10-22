@@ -14,6 +14,11 @@ CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
 CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
 CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=247
+# The protocol runs on the host task (HMAC, cJSON); 4096 is the default. The firmware logs what's left
+# after each answer, to size it on the board.
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=6144
+# cJSON parses recursively: a body is a flat object, so 8 levels is plenty (deeper gets bad_request).
+CONFIG_CJSON_NESTING_LIMIT=8
 
 # Partitions: NVS holds the controller's provisioning (ADR-0012)
 CONFIG_PARTITION_TABLE_CUSTOM=y

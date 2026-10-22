@@ -2,3 +2,5 @@ CONFIG_IDF_TARGET="linux"
 # The controller's own partition table, so the nvs partition the tests use is the real one.
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../partitions.csv"
+# As in the firmware: cJSON parses recursively, on the NimBLE host task's stack.
+CONFIG_CJSON_NESTING_LIMIT=8

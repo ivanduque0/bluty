@@ -16,6 +16,8 @@ extern "C" {
 #define BLUTY_RESULT_SIZE 17
 #define BLUTY_PROTOCOL_VERSION 0x01
 #define BLUTY_NONCE_LIFETIME_MS 10000
+// A connection without a valid exchange is dropped after this long.
+#define BLUTY_IDLE_TIMEOUT_MS 15000
 // Room for the body's strings, NUL included. They are UUIDs or a 16-character ANDROID_ID (36 at most);
 // a longer one makes the command a bad request.
 #define BLUTY_FIELD_SIZE 64
@@ -63,6 +65,12 @@ void bluty_nonce_clear(bluty_nonce_t *nonce);
 // A read of Nonce at offset 0: `random` (from the hardware RNG) replaces the previous nonce, valid for
 // BLUTY_NONCE_LIFETIME_MS from `now_ms`, for one command.
 void bluty_nonce_issue(bluty_nonce_t *nonce, const uint8_t random[BLUTY_NONCE_SIZE], int64_t now_ms);
+
+// A read of Nonce: at offset 0 it issues `random` as a new nonce; at other offsets (a long read) it keeps
+// the current one, without renewing it (16 zero bytes when there is none). `out` gets the whole value: the
+// GATT stack sends it from the offset. `random` is only read at offset 0 and may be NULL otherwise.
+void bluty_nonce_read(bluty_nonce_t *nonce, uint16_t offset, const uint8_t *random, int64_t now_ms,
+                      uint8_t out[BLUTY_NONCE_SIZE]);
 
 // Checks a whole command in the ADR's order and writes the signed Result to notify: the status, then
 // HMAC(key, nonce ‖ 0x00 ‖ status ‖ commandMac)[:16]. Then forgets the nonce, whatever the answer.

@@ -29,6 +29,19 @@ void bluty_nonce_issue(bluty_nonce_t *nonce, const uint8_t random[BLUTY_NONCE_SI
     nonce->present = true;
 }
 
+void bluty_nonce_read(bluty_nonce_t *nonce, uint16_t offset, const uint8_t *random, int64_t now_ms,
+                      uint8_t out[BLUTY_NONCE_SIZE])
+{
+    if (offset == 0) {
+        bluty_nonce_issue(nonce, random, now_ms);
+    }
+    if (nonce->present) {
+        memcpy(out, nonce->value, BLUTY_NONCE_SIZE);
+    } else {
+        memset(out, 0, BLUTY_NONCE_SIZE);
+    }
+}
+
 static bool import_key(const uint8_t *key, psa_key_usage_t usage, psa_key_id_t *id)
 {
     if (psa_crypto_init() != PSA_SUCCESS) {

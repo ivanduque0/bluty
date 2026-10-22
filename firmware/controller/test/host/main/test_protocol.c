@@ -422,6 +422,63 @@ TEST_CASE("the checks go in the ADR's order: length and version, nonce, HMAC, bo
     assert_body_answer("{\"gateId\":\"g2\"}", BLUTY_STATUS_BAD_REQUEST);
 }
 
+TEST_CASE("a read at offset 0 issues a new nonce, valid for a command", "[protocol]")
+{
+    set_up();
+    uint8_t read[BLUTY_NONCE_SIZE];
+    uint8_t command[300];
+    size_t length = signed_command(BLUTY_PROTOCOL_VERSION, BODY, nonce_bytes, command);
+
+    bluty_nonce_read(&nonce, 0, nonce_bytes, 3000, read);
+
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(nonce_bytes, read, BLUTY_NONCE_SIZE);
+    handle(command, length, 3000 + 9999);
+    assert_result(BLUTY_STATUS_OK, OK_TAG);
+}
+
+TEST_CASE("a read at another offset (a long read) gives the same nonce and doesn't renew it", "[protocol]")
+{
+    set_up();
+    uint8_t read[BLUTY_NONCE_SIZE];
+    uint8_t other[BLUTY_NONCE_SIZE];
+    uint8_t command[300];
+    memset(other, 0x42, sizeof(other));
+    size_t length = signed_command(BLUTY_PROTOCOL_VERSION, BODY, nonce_bytes, command);
+    bluty_nonce_read(&nonce, 0, nonce_bytes, 0, read);
+
+    bluty_nonce_read(&nonce, 5, other, 9000, read);
+
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(nonce_bytes, read, BLUTY_NONCE_SIZE);
+    handle(command, length, 10000);
+    assert_result(BLUTY_STATUS_NONCE_EXPIRED, NONCE_EXPIRED_TAG);
+}
+
+TEST_CASE("a read at another offset with no nonce gives zeros and issues none", "[protocol]")
+{
+    set_up();
+    uint8_t read[BLUTY_NONCE_SIZE];
+    uint8_t command[300];
+    size_t length = signed_command(BLUTY_PROTOCOL_VERSION, BODY, nonce_bytes, command);
+
+    bluty_nonce_read(&nonce, 1, NULL, 0, read);
+
+    TEST_ASSERT_EACH_EQUAL_HEX8(0, read, BLUTY_NONCE_SIZE);
+    handle(command, length, 1000);
+    assert_result(BLUTY_STATUS_NONCE_EXPIRED, ZERO_NONCE_EXPIRED_TAG);
+}
+
+TEST_CASE("JSON nested deeper than 8 levels, properly signed: bad_request; 8 levels: ok", "[protocol]")
+{
+    set_up();
+    // The body object is level 1; seven arrays inside an unknown field make 8.
+    assert_body_answer("{\"x\":[[[[[[[]]]]]]],\"gateId\":\"g1\",\"membershipId\":\"m1\",\"deviceIdentifier\":\"d\","
+                       "\"direction\":\"entry\",\"occurredAt\":1,\"eventId\":\"e1\"}",
+                       BLUTY_STATUS_OK);
+    assert_body_answer("{\"x\":[[[[[[[[]]]]]]]],\"gateId\":\"g1\",\"membershipId\":\"m1\",\"deviceIdentifier\":\"d\","
+                       "\"direction\":\"entry\",\"occurredAt\":1,\"eventId\":\"e1\"}",
+                       BLUTY_STATUS_BAD_REQUEST);
+}
+
 TEST_CASE("without a place for the fields, an ok command still gets its answer", "[protocol]")
 {
     set_up();

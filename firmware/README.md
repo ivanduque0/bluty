@@ -67,8 +67,10 @@ The controller's protocol core (ADR-0011: command checks, nonce, signed Result) 
 
 Settings live in each project's `sdkconfig.defaults` (`sdkconfig` is generated and not committed):
 
-- **Controller:** BLE only with NimBLE, one connection, MTU 247; a partition table with the `nvs` partition that holds its provisioning.
+- **Controller:** BLE only with NimBLE, one connection, MTU 247; a partition table with the `nvs` partition that holds its provisioning. The protocol runs on the NimBLE host task, so its stack is 6144 bytes (the default is 4096; the firmware logs what's left after each answer) and cJSON is limited to 8 levels of nesting (a deeper body gets `bad_request`; the unit tests set the same limit).
 - **Actuator:** 1 MB of flash in DOUT mode, as on the ESP-01.
+
+The opening service (ADR-0011) is `controller/main/gatt_server.c`: it advertises the service UUID with the `bleName` in the scan response, takes one phone at a time, drops the link 15 s after connecting without an answer or 1 s after the first answer (later writes are still answered but don't extend it), and logs `Open gate <id>` for an accepted command (driving the actuator comes with ADR-0006's HTTP API).
 
 ## Provisioning a controller
 
