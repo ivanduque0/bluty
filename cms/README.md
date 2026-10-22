@@ -10,7 +10,7 @@ Web administration panel for Bluty: buildings, units, gates, members, schedules,
 | Units      | `/units`     | A contract's units; each unit's page has its members (add by phone, role, weekly schedule, suspend, remove, restrictions, app phone) and unit-level restrictions |
 | Access log | `/events`    | Every opening attempt of a contract, filtered by result, direction (entry or exit), gate, unit, dates and person (name or phone)                                 |
 | App users  | `/app-users` | People who use the app, one row per membership, by name or phone and by contract; lists nothing until one of them is given                                       |
-| Devices    | `/devices`   | Controllers, actuators, their links, one-time secrets and keys, and a controller's provisioning data (with the password). **Super admins only**                     |
+| Devices    | `/devices`   | Controllers, actuators, their links, one-time secrets and keys, and a controller's provisioning data (with the password). **Super admins only**                  |
 | CMS users  | `/cms-users` | Admin accounts. Everyone sees them; super admins create, delete and set passwords                                                                                |
 | My account | `/account`   | Your details and your password                                                                                                                                   |
 
