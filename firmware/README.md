@@ -58,6 +58,7 @@ alias get_esp8266='export IDF_PATH=$HOME/esp/ESP8266_RTOS_SDK; export PATH="$HOM
 |---|---|---|
 | Controller firmware | `controller/` | `idf.py build` (flash with `idf.py -p <port> flash monitor`) |
 | Controller unit tests, on the computer | `controller/test/host/` | `idf.py --preview build && ./build/bluty-controller-host-tests.elf` |
+| Provisioning script tests | `controller/tools/` | `python -m unittest` (with ESP-IDF activated) |
 | Actuator firmware | `actuator/` | `make defconfig HOSTCC="cc -Wno-implicit-int"`, then `make -j8 HOSTCC="cc -Wno-implicit-int"` |
 
 `HOSTCC` lets today's clang build the SDK's configuration tool, whose ncurses check is written in old C. The unit tests run on ESP-IDF's `linux` target and exit with the number of failures.
@@ -66,5 +67,19 @@ The controller's protocol core (ADR-0011: command checks, nonce, signed Result) 
 
 Settings live in each project's `sdkconfig.defaults` (`sdkconfig` is generated and not committed):
 
-- **Controller:** BLE only with NimBLE, one connection, MTU 247; a partition table with the `nvs` partition that will hold its provisioning.
+- **Controller:** BLE only with NimBLE, one connection, MTU 247; a partition table with the `nvs` partition that holds its provisioning.
 - **Actuator:** 1 MB of flash in DOUT mode, as on the ESP-01.
+
+## Provisioning a controller
+
+Every controller runs the same firmware; its id, secret and gates come from an NVS image (ADR-0012). With ESP-IDF activated, in `controller/`, using the values the CMS shows (the secret only once, when the controller is created or its secret regenerated):
+
+```bash
+python tools/provision.py --controller-id <id> --secret <secret> --gate <gate id> [--gate <gate id> ...] --output ~/nvs.bin
+python -m esptool --port <port> write-flash 0x9000 ~/nvs.bin
+```
+
+- The script checks the input (UUIDs, a secret of 32 bytes once decoded, 1 to 8 gates, none repeated) and sizes the image to the `nvs` partition in `partitions.csv` (0x9000, 0x6000 bytes).
+- The image holds the secret unencrypted: write it outside the repo and delete it once flashed (`nvs.bin` is ignored, just in case).
+- Without a valid image the controller logs `Unprovisioned: …` naming the missing or invalid key, and doesn't advertise. It never erases the partition by itself.
+- The image is read as written: changing a gate or regenerating the secret means a new image.

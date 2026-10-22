@@ -4,3 +4,6 @@ sdkconfig
 sdkconfig.old
 # Downloaded by the IDF Component Manager; dependencies.lock pins them and is committed
 managed_components/
+# A controller's NVS image holds its secret (controller/tools/provision.py)
+nvs.bin
+__pycache__/

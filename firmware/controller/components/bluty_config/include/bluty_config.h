@@ -1,0 +1,42 @@
+// The controller's provisioning (ADR-0012): its id, secret and gates, read from the NVS image that
+// tools/provision.py builds. A controller missing any of it, or with something invalid, is unprovisioned:
+// it doesn't advertise.
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "bluty_protocol.h"
+#include "esp_err.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define BLUTY_CONFIG_NAMESPACE "bluty"
+#define BLUTY_MAX_GATES 8
+// A UUID as text (36 characters) and its NUL.
+#define BLUTY_ID_SIZE 37
+// "BLUTY-" and 12 hex characters, and its NUL.
+#define BLUTY_BLE_NAME_SIZE 19
+
+typedef struct {
+    char controller_id[BLUTY_ID_SIZE];
+    char ble_name[BLUTY_BLE_NAME_SIZE];
+    uint8_t key[BLUTY_KEY_SIZE];
+    size_t gate_count;
+    char gate_ids[BLUTY_MAX_GATES][BLUTY_ID_SIZE];
+} bluty_config_t;
+
+// The advertised name, as the backend's bleNameFor makes it: "BLUTY-" and the id's first 12 hex
+// characters, dashes removed, in upper case.
+void bluty_ble_name(const char *controller_id, char out[BLUTY_BLE_NAME_SIZE]);
+
+// Reads the provisioning from the default NVS partition (nvs_flash_init must have succeeded).
+// ESP_OK when it's all there and valid; ESP_ERR_NOT_FOUND when something is missing and
+// ESP_ERR_INVALID_STATE when something is invalid, with `problem` saying what (never the secret).
+esp_err_t bluty_config_load(bluty_config_t *config, const char **problem);
+
+#ifdef __cplusplus
+}
+#endif

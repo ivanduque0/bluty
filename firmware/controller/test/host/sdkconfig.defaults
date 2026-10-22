@@ -1,1 +1,4 @@
 CONFIG_IDF_TARGET="linux"
+# The controller's own partition table, so the nvs partition the tests use is the real one.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../partitions.csv"
