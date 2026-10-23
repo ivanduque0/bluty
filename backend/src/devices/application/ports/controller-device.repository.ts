@@ -9,6 +9,7 @@ export interface NewControllerDevice {
   name: string;
   description: string | null;
   ipAddress: string;
+  networkId: string | null;
   bleName: string;
   connectivity: Connectivity;
   thingName: string | null;
@@ -18,7 +19,12 @@ export interface NewControllerDevice {
 export type ControllerChanges = Partial<
   Pick<
     ControllerDevice,
-    'name' | 'description' | 'ipAddress' | 'connectivity' | 'thingName'
+    | 'name'
+    | 'description'
+    | 'ipAddress'
+    | 'networkId'
+    | 'connectivity'
+    | 'thingName'
   >
 >;
 
@@ -33,6 +39,8 @@ export abstract class ControllerDeviceRepository {
   ): Promise<ControllerDevice | null>;
   /** Ordered by name. */
   abstract listByContract(contractId: string): Promise<ControllerDevice[]>;
+  /** Controllers anchored to the network. */
+  abstract listByNetwork(networkId: string): Promise<ControllerDevice[]>;
   abstract existsName(
     contractId: string,
     name: string,

@@ -21,6 +21,8 @@ export interface ControllerDevice {
   description: string | null;
   /** Static IP on the site's local network. */
   ipAddress: string;
+  /** Device network it joins (ADR-0014). Null for controllers registered before networks. */
+  networkId: string | null;
   /** Name advertised over BLE, generated from the id. */
   bleName: string;
   connectivity: Connectivity;
@@ -56,6 +58,7 @@ export function controllerSnapshot(
     name: controller.name,
     description: controller.description,
     ipAddress: controller.ipAddress,
+    networkId: controller.networkId,
     bleName: controller.bleName,
     connectivity: controller.connectivity,
     thingName: controller.thingName,

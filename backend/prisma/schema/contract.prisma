@@ -18,6 +18,7 @@ model Contract {
   gates               Gate[]
   controllers         Controller[]
   actuators           Actuator[]
+  deviceNetworks      DeviceNetwork[]
   gateRestrictions    GateRestriction[]
   serviceRestrictions ServiceRestriction[]
 

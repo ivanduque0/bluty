@@ -4,6 +4,7 @@ import type { AuditTrail } from '../../../shared/application/ports/audit-trail.j
 import type { ActuatorRepository } from './actuator.repository.js';
 import type { ControllerDeviceRepository } from './controller-device.repository.js';
 import type { DeviceLinkRepository } from './device-link.repository.js';
+import type { DeviceNetworkRepository } from './device-network.repository.js';
 
 /**
  * Serialises device changes within a contract (row lock on the contract). IP addresses must
@@ -24,6 +25,7 @@ export interface DevicesTransaction {
   controllers: ControllerDeviceRepository;
   actuators: ActuatorRepository;
   links: DeviceLinkRepository;
+  networks: DeviceNetworkRepository;
   audit: AuditTrail;
 }
 

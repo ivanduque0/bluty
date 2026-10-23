@@ -836,7 +836,10 @@ export interface paths {
     /** List a contract's controllers, ordered by name. */
     get: operations['ControllerDevices_list'];
     put?: never;
-    /** Register a controller. Returns its generated secret, only this once. Audited. */
+    /**
+     * Register a controller, optionally on a device network. Returns its generated secret;
+     *     later only through provisioning data. Audited.
+     */
     post: operations['ControllerDevices_create'];
     delete?: never;
     options?: never;
@@ -858,7 +861,10 @@ export interface paths {
     delete: operations['ControllerDevices_remove'];
     options?: never;
     head?: never;
-    /** Change name, description, IP address or connectivity. Audited with before/after. */
+    /**
+     * Change name, description, IP address, device network or connectivity. Audited with
+     *     before/after.
+     */
     patch: operations['ControllerDevices_update'];
     trace?: never;
   };
@@ -892,9 +898,10 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * The current secret and gates, to provision or replace the ESP32 without rotating the
-     *     secret, so no phone has to sync again (ADR-0013). Confirms the caller's password and is
-     *     rate-limited per user like logging in. Audited, without the secret.
+     * The current secret, gates, IP, network and linked actuators' keys, to provision or
+     *     replace the ESP32 without rotating anything, so no phone has to sync again (ADR-0013,
+     *     ADR-0014). Confirms the caller's password and is rate-limited per user like logging
+     *     in. Audited, without secrets.
      */
     post: operations['ControllerDevices_provisioning'];
     delete?: never;
@@ -930,8 +937,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Allow this controller to drive an actuator. Returns the pair's generated key, only
-     *     this once. Audited.
+     * Allow this controller to drive an actuator on its own network. Returns the pair's
+     *     generated key; later only through provisioning data. Audited.
      */
     post: operations['ControllerDevices_link'];
     /** Stop this controller from driving the actuator. Audited. */
@@ -968,7 +975,7 @@ export interface paths {
     /** List a contract's actuators, ordered by IP address. */
     get: operations['Actuators_list'];
     put?: never;
-    /** Install an actuator on a gate. Audited. */
+    /** Install an actuator on a gate, optionally on a device network. Audited. */
     post: operations['Actuators_create'];
     delete?: never;
     options?: never;
@@ -991,10 +998,91 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Change the IP address. To move an actuator to another gate, delete it and add a new
-     *     one. Audited with before/after.
+     * Change the IP address or the device network. To move an actuator to another gate,
+     *     delete it and add a new one. Audited with before/after.
      */
     patch: operations['Actuators_update'];
+    trace?: never;
+  };
+  '/cms/contracts/{contractId}/actuators/{actuatorId}/provisioning': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Its IP, network and the keys of the controllers that drive it, to provision or replace
+     *     the ESP-01 without rotating anything (ADR-0014). Confirms the caller's password and is
+     *     rate-limited per user. Audited, without secrets.
+     */
+    post: operations['Actuators_provisioning'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/cms/contracts/{contractId}/device-networks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List a contract's networks, ordered by name, without passwords. */
+    get: operations['DeviceNetworks_list'];
+    put?: never;
+    /** Add a network. Audited, without the password. */
+    post: operations['DeviceNetworks_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/cms/contracts/{contractId}/device-networks/{networkId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a network no device is anchored to. Audited. */
+    delete: operations['DeviceNetworks_remove'];
+    options?: never;
+    head?: never;
+    /**
+     * Change any field; the password only when sent. Audited with before/after, and only
+     *     whether the password changed.
+     */
+    patch: operations['DeviceNetworks_update'];
+    trace?: never;
+  };
+  '/cms/contracts/{contractId}/device-networks/{networkId}/password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The network's Wi-Fi password, e.g. to set up the access point (ADR-0014). Confirms the
+     *     caller's password and is rate-limited per user like provisioning data. Audited,
+     *     without the value.
+     */
+    post: operations['DeviceNetworks_password'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/app/sync': {
@@ -1657,6 +1745,13 @@ export interface components {
        */
       ipAddress: string;
       /**
+       * Format: uuid
+       * @description Device network it joins (ADR-0014): its IP must be a host of it, other than the
+       *     gateway. Optional for now; without one it can't be linked or provisioned.
+       * @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f
+       */
+      networkId?: string | null;
+      /**
        * @description `online`: BLE and remote opening over the internet. `ble_only`: BLE only.
        * @enum {string}
        */
@@ -1679,6 +1774,11 @@ export interface components {
       description: string | null;
       /** @example 192.168.1.10 */
       ipAddress: string;
+      /**
+       * @description Device network it joins; null when it has none yet.
+       * @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f
+       */
+      networkId: string | null;
       /**
        * @description Name the controller advertises over BLE. Generated.
        * @example BLUTY-3F2A9C1D4E5B
@@ -1715,6 +1815,11 @@ export interface components {
       /** @example 192.168.1.10 */
       ipAddress: string;
       /**
+       * @description Device network it joins; null when it has none yet.
+       * @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f
+       */
+      networkId: string | null;
+      /**
        * @description Name the controller advertises over BLE. Generated.
        * @example BLUTY-3F2A9C1D4E5B
        */
@@ -1746,6 +1851,13 @@ export interface components {
       /** @example 192.168.1.10 */
       ipAddress?: string;
       /**
+       * Format: uuid
+       * @description Move it to another network, or to none with `null`. Refused while it's linked to
+       *     other devices: unlink it first.
+       * @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f
+       */
+      networkId?: string | null;
+      /**
        * @description Changing it to `online` assigns an MQTT thing name; to `ble_only` removes it.
        * @enum {string}
        */
@@ -1762,6 +1874,29 @@ export interface components {
       /** @description The caller's own password: reading a secret needs more than an open session. */
       currentPassword: string;
     };
+    NetworkSettingsDto: {
+      /** @example bluty-building */
+      ssid: string;
+      /** @example correct-horse-battery */
+      password: string;
+      /** @example 255.255.255.0 */
+      netmask: string;
+      /** @example 192.168.1.1 */
+      gateway: string;
+    };
+    ProvisionedActuatorDto: {
+      /** @example 7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a */
+      actuatorId: string;
+      /** @example 6f1c0000-0000-4000-8000-000000000001 */
+      gateId: string;
+      /** @example 192.168.1.20 */
+      ipAddress: string;
+      /**
+       * @description The pair's current key (not rotated), as the provisioning scripts take it.
+       * @example Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y
+       */
+      localKey: string;
+    };
     ProvisioningDto: {
       /** @example 3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab */
       controllerId: string;
@@ -1777,6 +1912,12 @@ export interface components {
        *     ]
        */
       gateIds: string[];
+      /** @example 192.168.1.10 */
+      ipAddress: string;
+      /** @description The network it joins, password included (ADR-0014). */
+      network: components['schemas']['NetworkSettingsDto'];
+      /** @description Its linked actuators with their pair keys, sorted by gate id. */
+      actuators: components['schemas']['ProvisionedActuatorDto'][];
     };
     DeviceLinkDto: {
       /** @example 7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a */
@@ -1791,7 +1932,8 @@ export interface components {
       createdAt: string;
       /**
        * @description Key for the challenge–response between this controller and this actuator, to provision
-       *     on both. Shown only now: it can't be read again, only rotated.
+       *     on both. Shown now; later only through provisioning data, with the caller's password
+       *     (ADR-0014).
        * @example Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y
        */
       localKey: string;
@@ -1816,6 +1958,13 @@ export interface components {
        * @example 192.168.1.20
        */
       ipAddress: string;
+      /**
+       * Format: uuid
+       * @description Device network it joins (ADR-0014): its IP must be a host of it, other than the
+       *     gateway. Optional for now; without one it can't be linked or provisioned.
+       * @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f
+       */
+      networkId?: string | null;
     };
     ActuatorResponseDto: {
       /** @example 7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a */
@@ -1826,6 +1975,11 @@ export interface components {
       gateId: string;
       /** @example 192.168.1.20 */
       ipAddress: string;
+      /**
+       * @description Device network it joins; null when it has none yet.
+       * @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f
+       */
+      networkId: string | null;
       /** @description Reported by the device. */
       firmwareVersion: string | null;
       /** Format: date-time */
@@ -1833,7 +1987,101 @@ export interface components {
     };
     UpdateActuatorDto: {
       /** @example 192.168.1.21 */
+      ipAddress?: string;
+      /**
+       * Format: uuid
+       * @description Move it to another network, or to none with `null`. Refused while it's linked to
+       *     other devices: unlink it first.
+       * @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f
+       */
+      networkId?: string | null;
+    };
+    ProvisionedControllerDto: {
+      /** @example 3f2a9c1d-4e5b-4c6d-8e7f-9a0b1c2d3e4f */
+      controllerId: string;
+      /** @example 192.168.1.10 */
       ipAddress: string;
+      /**
+       * @description The pair's current key (not rotated), as the provisioning scripts take it.
+       * @example Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y
+       */
+      localKey: string;
+    };
+    ActuatorProvisioningDto: {
+      /** @example 7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a */
+      actuatorId: string;
+      /** @example 192.168.1.20 */
+      ipAddress: string;
+      /** @description The network it joins, password included (ADR-0014). */
+      network: components['schemas']['NetworkSettingsDto'];
+      /** @description The controllers that drive it, with their pair keys, sorted by controller id. */
+      controllers: components['schemas']['ProvisionedControllerDto'][];
+    };
+    CreateDeviceNetworkDto: {
+      /**
+       * @description Shown in the CMS. Unique within the contract.
+       * @example Building
+       */
+      name: string;
+      /**
+       * @description The Wi-Fi network's name, as the devices will look for it.
+       * @example bluty-building
+       */
+      ssid: string;
+      /**
+       * @description WPA2 passphrase. Stored encrypted; never returned but through `POST …/password` and
+       *     provisioning data, with the caller's password.
+       * @example correct-horse-battery
+       */
+      password: string;
+      /**
+       * @description Contiguous IPv4 netmask.
+       * @example 255.255.255.0
+       */
+      netmask: string;
+      /**
+       * @description A host of the network it defines with the netmask. Devices' IPs must be other hosts
+       *     of the same network.
+       * @example 192.168.1.1
+       */
+      gateway: string;
+    };
+    DeviceNetworkResponseDto: {
+      /** @example 9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f */
+      id: string;
+      /** @example c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b */
+      contractId: string;
+      /** @example Building */
+      name: string;
+      /** @example bluty-building */
+      ssid: string;
+      /** @example 255.255.255.0 */
+      netmask: string;
+      /** @example 192.168.1.1 */
+      gateway: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    UpdateDeviceNetworkDto: {
+      /** @example Building */
+      name?: string;
+      /** @example bluty-building */
+      ssid?: string;
+      /** @example correct-horse-battery */
+      password?: string;
+      /** @example 255.255.255.0 */
+      netmask?: string;
+      /** @example 192.168.1.1 */
+      gateway?: string;
+    };
+    NetworkPasswordDto: {
+      /**
+       * @description The network's Wi-Fi password.
+       * @example correct-horse-battery
+       */
+      password: string;
     };
     SyncUnitDto: {
       /** @example 9b2c4d6e-8f0a-4b1c-9d3e-5f7a9b1c3d5e */
@@ -4901,7 +5149,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -4935,6 +5183,15 @@ export interface operations {
           'application/json': components['schemas']['ControllerWithSecretDto'];
         };
       };
+      /** @description Invalid body or IP_OUTSIDE_NETWORK */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
       /** @description Missing or invalid access token */
       401: {
         headers: {
@@ -4949,7 +5206,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5001,7 +5258,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5036,6 +5293,15 @@ export interface operations {
           'application/json': components['schemas']['ControllerResponseDto'];
         };
       };
+      /** @description Invalid body or IP_OUTSIDE_NETWORK */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
       /** @description Missing or invalid access token */
       401: {
         headers: {
@@ -5050,7 +5316,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5059,7 +5325,7 @@ export interface operations {
           'application/json': components['schemas']['DomainErrorResponseDto'];
         };
       };
-      /** @description CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN */
+      /** @description CONTROLLER_NAME_TAKEN, IP_ADDRESS_TAKEN or DEVICE_LINKED_IN_NETWORK */
       409: {
         headers: {
           [name: string]: unknown;
@@ -5104,7 +5370,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5162,8 +5428,17 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description DEVICE_WITHOUT_NETWORK */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5214,7 +5489,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5260,7 +5535,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5269,7 +5544,7 @@ export interface operations {
           'application/json': components['schemas']['DomainErrorResponseDto'];
         };
       };
-      /** @description DEVICE_LINK_EXISTS */
+      /** @description DEVICE_LINK_EXISTS, DIFFERENT_NETWORK or DEVICE_WITHOUT_NETWORK */
       409: {
         headers: {
           [name: string]: unknown;
@@ -5313,7 +5588,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5359,7 +5634,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5403,7 +5678,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5437,6 +5712,15 @@ export interface operations {
           'application/json': components['schemas']['ActuatorResponseDto'];
         };
       };
+      /** @description Invalid body or IP_OUTSIDE_NETWORK */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
       /** @description Missing or invalid access token */
       401: {
         headers: {
@@ -5451,7 +5735,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5503,7 +5787,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5538,6 +5822,15 @@ export interface operations {
           'application/json': components['schemas']['ActuatorResponseDto'];
         };
       };
+      /** @description Invalid body or IP_OUTSIDE_NETWORK */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
       /** @description Missing or invalid access token */
       401: {
         headers: {
@@ -5552,7 +5845,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND */
+      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5561,7 +5854,7 @@ export interface operations {
           'application/json': components['schemas']['DomainErrorResponseDto'];
         };
       };
-      /** @description IP_ADDRESS_TAKEN */
+      /** @description IP_ADDRESS_TAKEN or DEVICE_LINKED_IN_NETWORK */
       409: {
         headers: {
           [name: string]: unknown;
@@ -5569,6 +5862,374 @@ export interface operations {
         content: {
           'application/json': components['schemas']['DomainErrorResponseDto'];
         };
+      };
+    };
+  };
+  Actuators_provisioning: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+        actuatorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProvisioningRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ActuatorProvisioningDto'];
+        };
+      };
+      /** @description Invalid body or WRONG_CURRENT_PASSWORD */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description DEVICE_WITHOUT_NETWORK */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DeviceNetworks_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeviceNetworkResponseDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+    };
+  };
+  DeviceNetworks_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateDeviceNetworkDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeviceNetworkResponseDto'];
+        };
+      };
+      /** @description Invalid body, INVALID_NETMASK or INVALID_GATEWAY */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description NETWORK_NAME_TAKEN */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+    };
+  };
+  DeviceNetworks_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+        networkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description NETWORK_IN_USE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+    };
+  };
+  DeviceNetworks_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+        networkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateDeviceNetworkDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeviceNetworkResponseDto'];
+        };
+      };
+      /** @description Invalid body, INVALID_NETMASK or INVALID_GATEWAY */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description NETWORK_NAME_TAKEN or DEVICE_IP_OUTSIDE_NETWORK */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+    };
+  };
+  DeviceNetworks_password: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contractId: string;
+        networkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProvisioningRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NetworkPasswordDto'];
+        };
+      };
+      /** @description Invalid body or WRONG_CURRENT_PASSWORD */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only super admins manage devices */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DomainErrorResponseDto'];
+        };
+      };
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

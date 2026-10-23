@@ -8,6 +8,8 @@ export interface Actuator {
   gateId: string;
   /** Static IP on the site's local network. */
   ipAddress: string;
+  /** Device network it joins (ADR-0014). Null for actuators registered before networks. */
+  networkId: string | null;
   /** Reported by the device. */
   firmwareVersion: string | null;
   createdAt: Date;
@@ -19,5 +21,6 @@ export function actuatorSnapshot(actuator: Actuator): AuditSnapshot {
     contractId: actuator.contractId,
     gateId: actuator.gateId,
     ipAddress: actuator.ipAddress,
+    networkId: actuator.networkId,
   };
 }

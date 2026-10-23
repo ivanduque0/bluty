@@ -221,21 +221,27 @@ Gates and services (`remote_open`, `ble_open`) are allowed by default. A restric
 
 ### Devices
 
-ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md)). **Super admins only**, reads included: a wrong change stops gates from opening (`403` for staff).
+ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md)), and the Wi-Fi networks they join ([ADR-0014](../docs/adr/0014-actuator-http-api-and-local-provisioning.md)). **Super admins only**, reads included: a wrong change stops gates from opening (`403` for staff).
 
 | Method | Path | Description |
 |---|---|---|
 | `POST` / `GET` | `/cms/contracts/:contractId/controllers` | Register (returns its secret, once) / list controllers |
-| `PATCH` / `DELETE` | `…/controllers/:controllerId` | Change name, description, IP or connectivity / delete with its links |
+| `PATCH` / `DELETE` | `…/controllers/:controllerId` | Change name, description, IP, network or connectivity / delete with its links |
 | `POST` | `…/controllers/:controllerId/rotate-secret` | New secret for the BLE challenge–response (returned once) |
-| `POST` | `…/controllers/:controllerId/provisioning` | The current secret (not rotated) and gate ids, to provision the ESP32; asks for the caller's password, rate-limited per user, audited ([ADR-0013](../docs/adr/0013-provisioning-data-without-rotating.md)) |
+| `POST` | `…/controllers/:controllerId/provisioning` | The current secret (not rotated), gate ids, its IP, its network (`ssid`, `password`, `netmask`, `gateway`) and its linked actuators with their pair keys, to provision the ESP32; asks for the caller's password, rate-limited per user, audited ([ADR-0013](../docs/adr/0013-provisioning-data-without-rotating.md), [ADR-0014](../docs/adr/0014-actuator-http-api-and-local-provisioning.md)) |
 | `GET` | `…/controllers/:controllerId/actuators` | Actuators the controller may drive |
-| `POST` / `DELETE` | `…/controllers/:controllerId/actuators/:actuatorId` | Link (returns the pair's key, once) / unlink |
+| `POST` / `DELETE` | `…/controllers/:controllerId/actuators/:actuatorId` | Link two devices on the same network (returns the pair's key) / unlink |
 | `POST` | `…/controllers/:controllerId/actuators/:actuatorId/rotate-key` | New key for the pair (returned once) |
 | `POST` / `GET` | `/cms/contracts/:contractId/actuators` | Install an actuator on a gate / list actuators |
-| `PATCH` / `DELETE` | `…/actuators/:actuatorId` | Change its IP / delete with its links |
+| `PATCH` / `DELETE` | `…/actuators/:actuatorId` | Change its IP or network / delete with its links |
+| `POST` | `…/actuators/:actuatorId/provisioning` | Its IP, its network and its linked controllers with their pair keys, to provision the ESP-01; same controls as a controller's |
+| `POST` / `GET` | `/cms/contracts/:contractId/device-networks` | Add a network (`name`, `ssid`, `password`, `netmask`, `gateway`) / list them, without passwords |
+| `PATCH` / `DELETE` | `…/device-networks/:networkId` | Change it (the password only when sent) / delete it while no device is on it (`409 NETWORK_IN_USE`) |
+| `POST` | `…/device-networks/:networkId/password` | Its Wi-Fi password; asks for the caller's password, rate-limited per user, audited |
 
-- The backend generates each controller's BLE name, MQTT thing name (`online` only) and secret, and a key per controller–actuator pair. Secrets and keys are stored encrypted (AES-256-GCM with `DEVICE_SECRETS_KEY`), returned only when generated with `Cache-Control: no-store`, and never written to the audit log.
+- The backend generates each controller's BLE name, MQTT thing name (`online` only) and secret, and a key per controller–actuator pair. Secrets, keys and Wi-Fi passwords are stored encrypted (AES-256-GCM with `DEVICE_SECRETS_KEY`), returned only when generated or through the password-confirmed routes above, with `Cache-Control: no-store`, and never written to the audit log (a network update only records `passwordChanged`).
+- A network's netmask must be contiguous and at least /8 (`400 INVALID_NETMASK`), and its gateway a host of the network it defines (`400 INVALID_GATEWAY`).
+- Each controller and actuator can be anchored to one of its contract's networks (`networkId`, optional; `404 NETWORK_NOT_FOUND`). Its IP must be a host of that network other than the gateway (`400 IP_OUTSIDE_NETWORK`), and a network's netmask or gateway can't change so that a device falls outside (`409 DEVICE_IP_OUTSIDE_NETWORK`). Links only join devices on the same network (`409 DIFFERENT_NETWORK`, `409 DEVICE_WITHOUT_NETWORK`), and a linked device can't change network until unlinked (`409 DEVICE_LINKED_IN_NETWORK`). Devices without a network can't be provisioned (`409 DEVICE_WITHOUT_NETWORK`).
 - IP addresses are unique across a contract's controllers **and** actuators, since they share the site's network (`409 IP_ADDRESS_TAKEN`). Device changes lock the contract's row, so concurrent requests can't take the same IP.
 - One actuator per gate (`409 GATE_ALREADY_HAS_ACTUATOR`), and a gate can't be deleted while it has one (`409 GATE_HAS_ACTUATOR`).
 - Devices are deleted for real: no history points to them, and the audit log keeps a snapshot.
@@ -267,7 +273,7 @@ src/
 ├── gates/                   # gates of a contract; depends on contracts
 ├── memberships/             # app users, members of units, roles, schedules, limits
 ├── restrictions/            # gate and service restrictions at three levels, effective access
-├── devices/                 # ESP32 controllers, ESP-01 actuators, links and their keys
+├── devices/                 # ESP32 controllers, ESP-01 actuators, links and their keys, device networks
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health

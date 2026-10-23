@@ -5,10 +5,12 @@ import { PrismaService } from '../shared/infrastructure/prisma/prisma.service.js
 import { ActuatorRepository } from './application/ports/actuator.repository.js';
 import { ControllerDeviceRepository } from './application/ports/controller-device.repository.js';
 import { DeviceLinkRepository } from './application/ports/device-link.repository.js';
+import { DeviceNetworkRepository } from './application/ports/device-network.repository.js';
 import { DevicesUnitOfWork } from './application/ports/devices-unit-of-work.js';
 import {
   CreateActuatorUseCase,
   DeleteActuatorUseCase,
+  GetActuatorProvisioningUseCase,
   ListActuatorsUseCase,
   UpdateActuatorUseCase,
 } from './application/use-cases/actuator.use-cases.js';
@@ -26,20 +28,34 @@ import {
   RotateDeviceLinkKeyUseCase,
   UnlinkActuatorUseCase,
 } from './application/use-cases/device-link.use-cases.js';
+import {
+  CreateDeviceNetworkUseCase,
+  DeleteDeviceNetworkUseCase,
+  ListDeviceNetworksUseCase,
+  UpdateDeviceNetworkUseCase,
+  ViewDeviceNetworkPasswordUseCase,
+} from './application/use-cases/device-network.use-cases.js';
 import { ActuatorsController } from './http/actuators.controller.js';
 import { ControllerDevicesController } from './http/controller-devices.controller.js';
+import { DeviceNetworksController } from './http/device-networks.controller.js';
 import { PrismaActuatorRepository } from './infrastructure/prisma-actuator.repository.js';
 import { PrismaControllerDeviceRepository } from './infrastructure/prisma-controller-device.repository.js';
 import { PrismaDeviceLinkRepository } from './infrastructure/prisma-device-link.repository.js';
+import { PrismaDeviceNetworkRepository } from './infrastructure/prisma-device-network.repository.js';
 import { PrismaDevicesUnitOfWork } from './infrastructure/prisma-devices-unit-of-work.js';
 
 /**
- * ESP32 controllers, ESP-01 actuators and the links between them, managed from the CMS
- * (ADR-0006). Gates are used inside its transactions through the gates adapter.
+ * ESP32 controllers, ESP-01 actuators, the links between them and the Wi-Fi networks they
+ * join, managed from the CMS (ADR-0006, ADR-0014). Gates are used inside its transactions
+ * through the gates adapter.
  */
 @Module({
   imports: [CmsAuthModule, ContractsModule],
-  controllers: [ControllerDevicesController, ActuatorsController],
+  controllers: [
+    ControllerDevicesController,
+    ActuatorsController,
+    DeviceNetworksController,
+  ],
   providers: [
     // Ports → adapters
     { provide: DevicesUnitOfWork, useClass: PrismaDevicesUnitOfWork },
@@ -61,6 +77,12 @@ import { PrismaDevicesUnitOfWork } from './infrastructure/prisma-devices-unit-of
         new PrismaDeviceLinkRepository(prisma),
       inject: [PrismaService],
     },
+    {
+      provide: DeviceNetworkRepository,
+      useFactory: (prisma: PrismaService) =>
+        new PrismaDeviceNetworkRepository(prisma),
+      inject: [PrismaService],
+    },
     // Application
     CreateControllerUseCase,
     ListControllersUseCase,
@@ -72,10 +94,16 @@ import { PrismaDevicesUnitOfWork } from './infrastructure/prisma-devices-unit-of
     ListActuatorsUseCase,
     UpdateActuatorUseCase,
     DeleteActuatorUseCase,
+    GetActuatorProvisioningUseCase,
     LinkActuatorUseCase,
     ListDeviceLinksUseCase,
     RotateDeviceLinkKeyUseCase,
     UnlinkActuatorUseCase,
+    CreateDeviceNetworkUseCase,
+    ListDeviceNetworksUseCase,
+    UpdateDeviceNetworkUseCase,
+    DeleteDeviceNetworkUseCase,
+    ViewDeviceNetworkPasswordUseCase,
   ],
 })
 export class DevicesModule {}

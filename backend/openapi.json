@@ -4039,6 +4039,16 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid body or IP_OUTSIDE_NETWORK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid access token"
           },
@@ -4046,7 +4056,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4071,7 +4081,7 @@
             "cms": []
           }
         ],
-        "summary": "Register a controller. Returns its generated secret, only this once. Audited.",
+        "summary": "Register a controller, optionally on a device network. Returns its generated secret;\nlater only through provisioning data. Audited.",
         "tags": [
           "Controllers"
         ]
@@ -4109,7 +4119,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4172,6 +4182,16 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid body or IP_OUTSIDE_NETWORK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid access token"
           },
@@ -4179,7 +4199,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4189,7 +4209,7 @@
             }
           },
           "409": {
-            "description": "CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN",
+            "description": "CONTROLLER_NAME_TAKEN, IP_ADDRESS_TAKEN or DEVICE_LINKED_IN_NETWORK",
             "content": {
               "application/json": {
                 "schema": {
@@ -4204,7 +4224,7 @@
             "cms": []
           }
         ],
-        "summary": "Change name, description, IP address or connectivity. Audited with before/after.",
+        "summary": "Change name, description, IP address, device network or connectivity. Audited with\nbefore/after.",
         "tags": [
           "Controllers"
         ]
@@ -4240,7 +4260,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4300,7 +4320,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4380,7 +4400,17 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DEVICE_WITHOUT_NETWORK",
             "content": {
               "application/json": {
                 "schema": {
@@ -4398,7 +4428,7 @@
             "cms": []
           }
         ],
-        "summary": "The current secret and gates, to provision or replace the ESP32 without rotating the\nsecret, so no phone has to sync again (ADR-0013). Confirms the caller's password and is\nrate-limited per user like logging in. Audited, without the secret.",
+        "summary": "The current secret, gates, IP, network and linked actuators' keys, to provision or\nreplace the ESP32 without rotating anything, so no phone has to sync again (ADR-0013,\nADR-0014). Confirms the caller's password and is rate-limited per user like logging\nin. Audited, without secrets.",
         "tags": [
           "Controllers"
         ]
@@ -4446,7 +4476,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4514,7 +4544,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4524,7 +4554,7 @@
             }
           },
           "409": {
-            "description": "DEVICE_LINK_EXISTS",
+            "description": "DEVICE_LINK_EXISTS, DIFFERENT_NETWORK or DEVICE_WITHOUT_NETWORK",
             "content": {
               "application/json": {
                 "schema": {
@@ -4539,7 +4569,7 @@
             "cms": []
           }
         ],
-        "summary": "Allow this controller to drive an actuator. Returns the pair's generated key, only\nthis once. Audited.",
+        "summary": "Allow this controller to drive an actuator on its own network. Returns the pair's\ngenerated key; later only through provisioning data. Audited.",
         "tags": [
           "Controllers"
         ]
@@ -4583,7 +4613,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4651,7 +4681,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4706,6 +4736,16 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid body or IP_OUTSIDE_NETWORK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid access token"
           },
@@ -4713,7 +4753,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4738,7 +4778,7 @@
             "cms": []
           }
         ],
-        "summary": "Install an actuator on a gate. Audited.",
+        "summary": "Install an actuator on a gate, optionally on a device network. Audited.",
         "tags": [
           "Actuators"
         ]
@@ -4776,7 +4816,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4839,6 +4879,16 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid body or IP_OUTSIDE_NETWORK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid access token"
           },
@@ -4846,7 +4896,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4856,7 +4906,7 @@
             }
           },
           "409": {
-            "description": "IP_ADDRESS_TAKEN",
+            "description": "IP_ADDRESS_TAKEN or DEVICE_LINKED_IN_NETWORK",
             "content": {
               "application/json": {
                 "schema": {
@@ -4871,7 +4921,7 @@
             "cms": []
           }
         ],
-        "summary": "Change the IP address. To move an actuator to another gate, delete it and add a new\none. Audited with before/after.",
+        "summary": "Change the IP address or the device network. To move an actuator to another gate,\ndelete it and add a new one. Audited with before/after.",
         "tags": [
           "Actuators"
         ]
@@ -4907,7 +4957,7 @@
             "description": "Only super admins manage devices"
           },
           "404": {
-            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND or ACTUATOR_NOT_FOUND",
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4925,6 +4975,468 @@
         "summary": "Delete an actuator and its links; its gate can then be deleted. Audited.",
         "tags": [
           "Actuators"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/actuators/{actuatorId}/provisioning": {
+      "post": {
+        "operationId": "Actuators_provisioning",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actuatorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisioningRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActuatorProvisioningDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or WRONG_CURRENT_PASSWORD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DEVICE_WITHOUT_NETWORK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Its IP, network and the keys of the controllers that drive it, to provision or replace\nthe ESP-01 without rotating anything (ADR-0014). Confirms the caller's password and is\nrate-limited per user. Audited, without secrets.",
+        "tags": [
+          "Actuators"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/device-networks": {
+      "post": {
+        "operationId": "DeviceNetworks_create",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeviceNetworkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceNetworkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, INVALID_NETMASK or INVALID_GATEWAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NETWORK_NAME_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Add a network. Audited, without the password.",
+        "tags": [
+          "Device networks"
+        ]
+      },
+      "get": {
+        "operationId": "DeviceNetworks_list",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceNetworkResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "List a contract's networks, ordered by name, without passwords.",
+        "tags": [
+          "Device networks"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/device-networks/{networkId}": {
+      "patch": {
+        "operationId": "DeviceNetworks_update",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "networkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeviceNetworkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceNetworkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, INVALID_NETMASK or INVALID_GATEWAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NETWORK_NAME_TAKEN or DEVICE_IP_OUTSIDE_NETWORK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Change any field; the password only when sent. Audited with before/after, and only\nwhether the password changed.",
+        "tags": [
+          "Device networks"
+        ]
+      },
+      "delete": {
+        "operationId": "DeviceNetworks_remove",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "networkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NETWORK_IN_USE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "Delete a network no device is anchored to. Audited.",
+        "tags": [
+          "Device networks"
+        ]
+      }
+    },
+    "/cms/contracts/{contractId}/device-networks/{networkId}/password": {
+      "post": {
+        "operationId": "DeviceNetworks_password",
+        "parameters": [
+          {
+            "name": "contractId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "networkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisioningRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkPasswordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or WRONG_CURRENT_PASSWORD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Only super admins manage devices"
+          },
+          "404": {
+            "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "cms": []
+          }
+        ],
+        "summary": "The network's Wi-Fi password, e.g. to set up the access point (ADR-0014). Confirms the\ncaller's password and is rate-limited per user like provisioning data. Audited,\nwithout the value.",
+        "tags": [
+          "Device networks"
         ]
       }
     },
@@ -6772,6 +7284,13 @@
             "description": "Static IPv4 address on the site's network, set in the firmware. Unique among the\ncontract's controllers and actuators.",
             "example": "192.168.1.10"
           },
+          "networkId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Device network it joins (ADR-0014): its IP must be a host of it, other than the\ngateway. Optional for now; without one it can't be linked or provisioned.",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f",
+            "format": "uuid"
+          },
           "connectivity": {
             "type": "string",
             "description": "`online`: BLE and remote opening over the internet. `ble_only`: BLE only.",
@@ -6816,6 +7335,12 @@
             "type": "string",
             "example": "192.168.1.10"
           },
+          "networkId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Device network it joins; null when it has none yet.",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f"
+          },
           "bleName": {
             "type": "string",
             "description": "Name the controller advertises over BLE. Generated.",
@@ -6864,6 +7389,7 @@
           "name",
           "description",
           "ipAddress",
+          "networkId",
           "bleName",
           "connectivity",
           "thingName",
@@ -6896,6 +7422,12 @@
           "ipAddress": {
             "type": "string",
             "example": "192.168.1.10"
+          },
+          "networkId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Device network it joins; null when it has none yet.",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f"
           },
           "bleName": {
             "type": "string",
@@ -6944,6 +7476,7 @@
           "name",
           "description",
           "ipAddress",
+          "networkId",
           "bleName",
           "connectivity",
           "thingName",
@@ -6971,6 +7504,13 @@
           "ipAddress": {
             "type": "string",
             "example": "192.168.1.10"
+          },
+          "networkId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Move it to another network, or to none with `null`. Refused while it's linked to\nother devices: unlink it first.",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f",
+            "format": "uuid"
           },
           "connectivity": {
             "type": "string",
@@ -7009,6 +7549,61 @@
           "currentPassword"
         ]
       },
+      "NetworkSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ssid": {
+            "type": "string",
+            "example": "bluty-building"
+          },
+          "password": {
+            "type": "string",
+            "example": "correct-horse-battery"
+          },
+          "netmask": {
+            "type": "string",
+            "example": "255.255.255.0"
+          },
+          "gateway": {
+            "type": "string",
+            "example": "192.168.1.1"
+          }
+        },
+        "required": [
+          "ssid",
+          "password",
+          "netmask",
+          "gateway"
+        ]
+      },
+      "ProvisionedActuatorDto": {
+        "type": "object",
+        "properties": {
+          "actuatorId": {
+            "type": "string",
+            "example": "7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a"
+          },
+          "gateId": {
+            "type": "string",
+            "example": "6f1c0000-0000-4000-8000-000000000001"
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.20"
+          },
+          "localKey": {
+            "type": "string",
+            "description": "The pair's current key (not rotated), as the provisioning scripts take it.",
+            "example": "Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y"
+          }
+        },
+        "required": [
+          "actuatorId",
+          "gateId",
+          "ipAddress",
+          "localKey"
+        ]
+      },
       "ProvisioningDto": {
         "type": "object",
         "properties": {
@@ -7030,12 +7625,34 @@
             "items": {
               "type": "string"
             }
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.10"
+          },
+          "network": {
+            "description": "The network it joins, password included (ADR-0014).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkSettingsDto"
+              }
+            ]
+          },
+          "actuators": {
+            "description": "Its linked actuators with their pair keys, sorted by gate id.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionedActuatorDto"
+            }
           }
         },
         "required": [
           "controllerId",
           "secret",
-          "gateIds"
+          "gateIds",
+          "ipAddress",
+          "network",
+          "actuators"
         ]
       },
       "DeviceLinkDto": {
@@ -7068,7 +7685,7 @@
           },
           "localKey": {
             "type": "string",
-            "description": "Key for the challenge–response between this controller and this actuator, to provision\non both. Shown only now: it can't be read again, only rotated.",
+            "description": "Key for the challenge–response between this controller and this actuator, to provision\non both. Shown now; later only through provisioning data, with the caller's password\n(ADR-0014).",
             "example": "Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y"
           }
         },
@@ -7104,6 +7721,13 @@
             "type": "string",
             "description": "Static IPv4 address on the site's network, set in the firmware. Unique among the\ncontract's controllers and actuators.",
             "example": "192.168.1.20"
+          },
+          "networkId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Device network it joins (ADR-0014): its IP must be a host of it, other than the\ngateway. Optional for now; without one it can't be linked or provisioned.",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f",
+            "format": "uuid"
           }
         },
         "required": [
@@ -7130,6 +7754,12 @@
             "type": "string",
             "example": "192.168.1.20"
           },
+          "networkId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Device network it joins; null when it has none yet.",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f"
+          },
           "firmwareVersion": {
             "type": "string",
             "nullable": true,
@@ -7145,6 +7775,7 @@
           "contractId",
           "gateId",
           "ipAddress",
+          "networkId",
           "firmwareVersion",
           "createdAt"
         ]
@@ -7155,10 +7786,201 @@
           "ipAddress": {
             "type": "string",
             "example": "192.168.1.21"
+          },
+          "networkId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Move it to another network, or to none with `null`. Refused while it's linked to\nother devices: unlink it first.",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f",
+            "format": "uuid"
+          }
+        }
+      },
+      "ProvisionedControllerDto": {
+        "type": "object",
+        "properties": {
+          "controllerId": {
+            "type": "string",
+            "example": "3f2a9c1d-4e5b-4c6d-8e7f-9a0b1c2d3e4f"
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.10"
+          },
+          "localKey": {
+            "type": "string",
+            "description": "The pair's current key (not rotated), as the provisioning scripts take it.",
+            "example": "Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y"
           }
         },
         "required": [
-          "ipAddress"
+          "controllerId",
+          "ipAddress",
+          "localKey"
+        ]
+      },
+      "ActuatorProvisioningDto": {
+        "type": "object",
+        "properties": {
+          "actuatorId": {
+            "type": "string",
+            "example": "7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a"
+          },
+          "ipAddress": {
+            "type": "string",
+            "example": "192.168.1.20"
+          },
+          "network": {
+            "description": "The network it joins, password included (ADR-0014).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkSettingsDto"
+              }
+            ]
+          },
+          "controllers": {
+            "description": "The controllers that drive it, with their pair keys, sorted by controller id.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionedControllerDto"
+            }
+          }
+        },
+        "required": [
+          "actuatorId",
+          "ipAddress",
+          "network",
+          "controllers"
+        ]
+      },
+      "CreateDeviceNetworkDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Shown in the CMS. Unique within the contract.",
+            "example": "Building",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "ssid": {
+            "type": "string",
+            "description": "The Wi-Fi network's name, as the devices will look for it.",
+            "example": "bluty-building",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "password": {
+            "type": "string",
+            "description": "WPA2 passphrase. Stored encrypted; never returned but through `POST …/password` and\nprovisioning data, with the caller's password.",
+            "example": "correct-horse-battery"
+          },
+          "netmask": {
+            "type": "string",
+            "description": "Contiguous IPv4 netmask.",
+            "example": "255.255.255.0"
+          },
+          "gateway": {
+            "type": "string",
+            "description": "A host of the network it defines with the netmask. Devices' IPs must be other hosts\nof the same network.",
+            "example": "192.168.1.1"
+          }
+        },
+        "required": [
+          "name",
+          "ssid",
+          "password",
+          "netmask",
+          "gateway"
+        ]
+      },
+      "DeviceNetworkResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f"
+          },
+          "contractId": {
+            "type": "string",
+            "example": "c3a1e2f4-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+          },
+          "name": {
+            "type": "string",
+            "example": "Building"
+          },
+          "ssid": {
+            "type": "string",
+            "example": "bluty-building"
+          },
+          "netmask": {
+            "type": "string",
+            "example": "255.255.255.0"
+          },
+          "gateway": {
+            "type": "string",
+            "example": "192.168.1.1"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contractId",
+          "name",
+          "ssid",
+          "netmask",
+          "gateway",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateDeviceNetworkDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Building",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "ssid": {
+            "type": "string",
+            "example": "bluty-building",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "password": {
+            "type": "string",
+            "example": "correct-horse-battery"
+          },
+          "netmask": {
+            "type": "string",
+            "example": "255.255.255.0"
+          },
+          "gateway": {
+            "type": "string",
+            "example": "192.168.1.1"
+          }
+        }
+      },
+      "NetworkPasswordDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "The network's Wi-Fi password.",
+            "example": "correct-horse-battery"
+          }
+        },
+        "required": [
+          "password"
         ]
       },
       "SyncUnitDto": {

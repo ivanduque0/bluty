@@ -4,6 +4,7 @@ import {
   IsIP,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
   ValidateIf,
@@ -15,6 +16,7 @@ import {
   type DeviceStatus,
 } from '../../domain/controller-device.js';
 import type { DeviceLink } from '../../domain/device-link.js';
+import { NetworkSettingsDto } from './device-network.dto.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -50,6 +52,15 @@ export class CreateControllerDto {
   @IsIP('4')
   ipAddress: string;
 
+  /**
+   * Device network it joins (ADR-0014): its IP must be a host of it, other than the
+   * gateway. Optional for now; without one it can't be linked or provisioned.
+   * @example "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f"
+   */
+  @IsOptional()
+  @IsUUID()
+  networkId?: string | null;
+
   /** `online`: BLE and remote opening over the internet. `ble_only`: BLE only. */
   @IsIn(CONNECTIVITIES)
   connectivity: Connectivity;
@@ -77,6 +88,15 @@ export class UpdateControllerDto {
   @IsIP('4')
   ipAddress?: string;
 
+  /**
+   * Move it to another network, or to none with `null`. Refused while it's linked to
+   * other devices: unlink it first.
+   * @example "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f"
+   */
+  @IsOptional()
+  @IsUUID()
+  networkId?: string | null;
+
   /** Changing it to `online` assigns an MQTT thing name; to `ble_only` removes it. */
   @ValidateIf((dto: UpdateControllerDto) => dto.connectivity !== undefined)
   @IsIn(CONNECTIVITIES)
@@ -98,6 +118,12 @@ export class ControllerResponseDto {
 
   /** @example "192.168.1.10" */
   ipAddress: string;
+
+  /**
+   * Device network it joins; null when it has none yet.
+   * @example "9b4d2f6a-1c3e-4a5b-8d7f-0e2a4c6b8d1f"
+   */
+  networkId: string | null;
 
   /**
    * Name the controller advertises over BLE. Generated.
@@ -130,6 +156,7 @@ export class ControllerResponseDto {
       name: controller.name,
       description: controller.description,
       ipAddress: controller.ipAddress,
+      networkId: controller.networkId,
       bleName: controller.bleName,
       connectivity: controller.connectivity,
       thingName: controller.thingName,
@@ -158,6 +185,23 @@ export class ProvisioningRequestDto {
   currentPassword: string;
 }
 
+export class ProvisionedActuatorDto {
+  /** @example "7d1e3f5a-9b2c-4d6e-8f0a-1b3c5d7e9f2a" */
+  actuatorId: string;
+
+  /** @example "6f1c0000-0000-4000-8000-000000000001" */
+  gateId: string;
+
+  /** @example "192.168.1.20" */
+  ipAddress: string;
+
+  /**
+   * The pair's current key (not rotated), as the provisioning scripts take it.
+   * @example "Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y"
+   */
+  localKey: string;
+}
+
 export class ProvisioningDto {
   /** @example "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab" */
   controllerId: string;
@@ -173,6 +217,15 @@ export class ProvisioningDto {
    * @example ["6f1c0000-0000-4000-8000-000000000001"]
    */
   gateIds: string[];
+
+  /** @example "192.168.1.10" */
+  ipAddress: string;
+
+  /** The network it joins, password included (ADR-0014). */
+  network: NetworkSettingsDto;
+
+  /** Its linked actuators with their pair keys, sorted by gate id. */
+  actuators: ProvisionedActuatorDto[];
 }
 
 export class SecretDto {
@@ -197,7 +250,8 @@ export class DeviceLinkDto {
 export class DeviceLinkWithKeyDto extends DeviceLinkDto {
   /**
    * Key for the challenge–response between this controller and this actuator, to provision
-   * on both. Shown only now: it can't be read again, only rotated.
+   * on both. Shown now; later only through provisioning data, with the caller's password
+   * (ADR-0014).
    * @example "Zb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8q9Vf0r3T1wX5y"
    */
   localKey: string;

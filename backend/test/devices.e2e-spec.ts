@@ -26,6 +26,18 @@ describe('Devices (e2e)', () => {
     ipAddress: '192.168.1.10',
     connectivity: 'online',
   };
+  const building = {
+    name: 'Building',
+    ssid: 'bluty-building',
+    password: 'wifi-pass-123',
+    netmask: '255.255.255.0',
+    gateway: '192.168.1.1',
+  };
+  const newNetwork = (overrides: object = {}) =>
+    created(http().post(`${contract}/device-networks`), {
+      ...building,
+      ...overrides,
+    });
 
   beforeEach(async () => {
     ctx = await createTestApp();
@@ -96,6 +108,10 @@ describe('Devices (e2e)', () => {
           http()
             .patch(`${contract}/actuators/${actuator}`)
             .send({ ipAddress: '192.168.1.22' }),
+        () =>
+          http()
+            .post(`${contract}/actuators/${actuator}/provisioning`)
+            .send({ currentPassword: 'a-long-test-password' }),
         () => http().delete(`${contract}/actuators/${actuator}`),
       ];
       for (const req of forbidden) await asStaff(req()).expect(403);
@@ -194,13 +210,15 @@ describe('Devices (e2e)', () => {
           body,
         );
 
-      it('with the password: the current secret, not rotated, and the gates of its linked actuators; audited without the secret', async () => {
+      it('with the password: the current secret, not rotated, its gates, IP, network and linked actuators with their keys; audited without secrets', async () => {
+        const networkId = await newNetwork();
         const createdController = await auth(
           http().post(`${contract}/controllers`),
         )
-          .send(lobby)
+          .send({ ...lobby, networkId })
           .expect(201);
         const id = createdController.body.id as string;
+        const actuators: object[] = [];
         for (const [gateId, ipAddress] of [
           [sideDoor, '192.168.1.21'],
           [mainGate, '192.168.1.20'],
@@ -208,10 +226,17 @@ describe('Devices (e2e)', () => {
           const actuator = await created(http().post(`${contract}/actuators`), {
             gateId,
             ipAddress,
+            networkId,
           });
-          await auth(
+          const linked = await auth(
             http().post(`${contract}/controllers/${id}/actuators/${actuator}`),
           ).expect(201);
+          actuators.push({
+            actuatorId: actuator,
+            gateId,
+            ipAddress,
+            localKey: linked.body.localKey,
+          });
         }
         const before = await ctx.prisma.controller.findUniqueOrThrow({
           where: { id },
@@ -226,6 +251,18 @@ describe('Devices (e2e)', () => {
           controllerId: id,
           secret: createdController.body.secret,
           gateIds: [mainGate, sideDoor].sort(),
+          ipAddress: '192.168.1.10',
+          network: {
+            ssid: 'bluty-building',
+            password: 'wifi-pass-123',
+            netmask: '255.255.255.0',
+            gateway: '192.168.1.1',
+          },
+          actuators: [...actuators].sort((a, b) =>
+            (a as { gateId: string }).gateId < (b as { gateId: string }).gateId
+              ? -1
+              : 1,
+          ),
         });
         const after = await ctx.prisma.controller.findUniqueOrThrow({
           where: { id },
@@ -237,9 +274,30 @@ describe('Devices (e2e)', () => {
         expect(entries).toMatchObject([
           { entityType: 'controller', entityId: id },
         ]);
+        const audited = JSON.stringify(await ctx.prisma.auditLog.findMany());
+        expect(audited).not.toContain(createdController.body.secret);
+        expect(audited).not.toContain('wifi-pass-123');
+        for (const { localKey } of actuators as { localKey: string }[]) {
+          expect(audited).not.toContain(localKey);
+        }
+      });
+
+      it('a controller without a network: 409 DEVICE_WITHOUT_NETWORK after the password, nothing audited', async () => {
+        const id = await created(http().post(`${contract}/controllers`), lobby);
+
+        await provisioning(id, { currentPassword: 'not-my-password' }).expect(
+          400,
+        );
+        const response = await provisioning(id, {
+          currentPassword: adminPassword,
+        }).expect(409);
+        expect(response.body.code).toBe('DEVICE_WITHOUT_NETWORK');
+        expect(response.body).not.toHaveProperty('secret');
         expect(
-          JSON.stringify(await ctx.prisma.auditLog.findMany()),
-        ).not.toContain(createdController.body.secret);
+          await ctx.prisma.auditLog.count({
+            where: { action: 'controller.view_provisioning' },
+          }),
+        ).toBe(0);
       });
 
       it('a wrong or missing password: 400 and nothing audited', async () => {
@@ -370,14 +428,16 @@ describe('Devices (e2e)', () => {
   });
 
   describe('links', () => {
-    it('links with a one-time key, rotates it, and goes away with either device', async () => {
-      const controller = await created(
-        http().post(`${contract}/controllers`),
-        lobby,
-      );
+    it('links with a key, rotates it, and goes away with either device', async () => {
+      const networkId = await newNetwork();
+      const controller = await created(http().post(`${contract}/controllers`), {
+        ...lobby,
+        networkId,
+      });
       const actuator = await created(http().post(`${contract}/actuators`), {
         gateId: mainGate,
         ipAddress: '192.168.1.20',
+        networkId,
       });
       const path = `${contract}/controllers/${controller}/actuators/${actuator}`;
 
@@ -430,6 +490,217 @@ describe('Devices (e2e)', () => {
         ),
       ).expect(404);
       expect(response.body.code).toBe('ACTUATOR_NOT_FOUND');
+    });
+  });
+
+  describe('networks (ADR-0014)', () => {
+    it('anchors devices to a network of the contract, with their IP inside it', async () => {
+      const networkId = await newNetwork();
+
+      const controller = await auth(http().post(`${contract}/controllers`))
+        .send({ ...lobby, networkId })
+        .expect(201);
+      expect(controller.body.networkId).toBe(networkId);
+      const actuator = await auth(http().post(`${contract}/actuators`))
+        .send({ gateId: mainGate, ipAddress: '192.168.1.20', networkId })
+        .expect(201);
+      expect(actuator.body.networkId).toBe(networkId);
+
+      // Without a network, as before.
+      const bare = await auth(http().post(`${contract}/actuators`))
+        .send({ gateId: sideDoor, ipAddress: '10.9.9.9' })
+        .expect(201);
+      expect(bare.body.networkId).toBeNull();
+
+      for (const ipAddress of ['10.0.0.10', '192.168.1.1', '192.168.1.255']) {
+        const outside = await auth(http().post(`${contract}/controllers`))
+          .send({ ...lobby, name: `C ${ipAddress}`, ipAddress, networkId })
+          .expect(400);
+        expect(outside.body.code).toBe('IP_OUTSIDE_NETWORK');
+      }
+      const moved = await auth(
+        http().patch(`${contract}/actuators/${actuator.body.id}`),
+      )
+        .send({ ipAddress: '10.0.0.20' })
+        .expect(400);
+      expect(moved.body.code).toBe('IP_OUTSIDE_NETWORK');
+
+      const unknown = await auth(http().post(`${contract}/controllers`))
+        .send({
+          ...lobby,
+          name: 'Garage',
+          ipAddress: '192.168.1.11',
+          networkId: '00000000-0000-4000-8000-000000000000',
+        })
+        .expect(404);
+      expect(unknown.body.code).toBe('NETWORK_NOT_FOUND');
+      await auth(http().post(`${contract}/controllers`))
+        .send({ ...lobby, name: 'Garage', networkId: 'not-a-uuid' })
+        .expect(400);
+    });
+
+    it('links only devices on the same network, and keeps linked devices on it', async () => {
+      const buildingId = await newNetwork();
+      const entrance = await newNetwork({
+        name: 'Entrance',
+        gateway: '10.0.0.1',
+      });
+      const controller = await created(http().post(`${contract}/controllers`), {
+        ...lobby,
+        networkId: buildingId,
+      });
+      const near = await created(http().post(`${contract}/actuators`), {
+        gateId: mainGate,
+        ipAddress: '192.168.1.20',
+        networkId: buildingId,
+      });
+      const far = await created(http().post(`${contract}/actuators`), {
+        gateId: sideDoor,
+        ipAddress: '10.0.0.20',
+        networkId: entrance,
+      });
+
+      const different = await auth(
+        http().post(`${contract}/controllers/${controller}/actuators/${far}`),
+      ).expect(409);
+      expect(different.body.code).toBe('DIFFERENT_NETWORK');
+      await auth(
+        http().post(`${contract}/controllers/${controller}/actuators/${near}`),
+      ).expect(201);
+
+      const linked = await auth(
+        http().patch(`${contract}/controllers/${controller}`),
+      )
+        .send({ networkId: entrance, ipAddress: '10.0.0.10' })
+        .expect(409);
+      expect(linked.body.code).toBe('DEVICE_LINKED_IN_NETWORK');
+      const linkedActuator = await auth(
+        http().patch(`${contract}/actuators/${near}`),
+      )
+        .send({ networkId: null })
+        .expect(409);
+      expect(linkedActuator.body.code).toBe('DEVICE_LINKED_IN_NETWORK');
+
+      const unanchored = await created(http().post(`${contract}/controllers`), {
+        ...lobby,
+        name: 'Garage',
+        ipAddress: '192.168.1.11',
+      });
+      const without = await auth(
+        http().post(`${contract}/controllers/${unanchored}/actuators/${near}`),
+      ).expect(409);
+      expect(without.body.code).toBe('DEVICE_WITHOUT_NETWORK');
+      expect(await ctx.prisma.controllerActuator.count()).toBe(1);
+    });
+
+    describe('actuator provisioning data', () => {
+      const provisioning = (id: string, body: object) =>
+        auth(http().post(`${contract}/actuators/${id}/provisioning`)).send(
+          body,
+        );
+
+      it('with the password: its IP, network and linked controllers with their keys; not cached, audited without secrets', async () => {
+        const networkId = await newNetwork();
+        const actuator = await created(http().post(`${contract}/actuators`), {
+          gateId: mainGate,
+          ipAddress: '192.168.1.20',
+          networkId,
+        });
+        const controllers: {
+          controllerId: string;
+          ipAddress: string;
+          localKey: string;
+        }[] = [];
+        for (const [name, ipAddress] of [
+          ['Lobby', '192.168.1.10'],
+          ['Garage', '192.168.1.11'],
+        ]) {
+          const controller = await created(
+            http().post(`${contract}/controllers`),
+            { ...lobby, name, ipAddress, networkId },
+          );
+          const linked = await auth(
+            http().post(
+              `${contract}/controllers/${controller}/actuators/${actuator}`,
+            ),
+          ).expect(201);
+          controllers.push({
+            controllerId: controller,
+            ipAddress,
+            localKey: linked.body.localKey as string,
+          });
+        }
+
+        const response = await provisioning(actuator, {
+          currentPassword: adminPassword,
+        }).expect(200);
+
+        expect(response.headers['cache-control']).toBe('no-store');
+        expect(response.body).toEqual({
+          actuatorId: actuator,
+          ipAddress: '192.168.1.20',
+          network: {
+            ssid: 'bluty-building',
+            password: 'wifi-pass-123',
+            netmask: '255.255.255.0',
+            gateway: '192.168.1.1',
+          },
+          controllers: [...controllers].sort((a, b) =>
+            a.controllerId < b.controllerId ? -1 : 1,
+          ),
+        });
+        const entries = await ctx.prisma.auditLog.findMany({
+          where: { action: 'actuator.view_provisioning' },
+        });
+        expect(entries).toMatchObject([
+          { entityType: 'actuator', entityId: actuator },
+        ]);
+        const audited = JSON.stringify(await ctx.prisma.auditLog.findMany());
+        expect(audited).not.toContain('wifi-pass-123');
+        for (const { localKey } of controllers) {
+          expect(audited).not.toContain(localKey);
+        }
+      });
+
+      it('a wrong password: 400; without a network: 409; unknown: 404; nothing audited', async () => {
+        const actuator = await created(http().post(`${contract}/actuators`), {
+          gateId: mainGate,
+          ipAddress: '192.168.1.20',
+        });
+
+        const wrong = await provisioning(actuator, {
+          currentPassword: 'not-my-password',
+        }).expect(400);
+        expect(wrong.body.code).toBe('WRONG_CURRENT_PASSWORD');
+        await provisioning(actuator, {}).expect(400);
+        const without = await provisioning(actuator, {
+          currentPassword: adminPassword,
+        }).expect(409);
+        expect(without.body.code).toBe('DEVICE_WITHOUT_NETWORK');
+        await provisioning('00000000-0000-4000-8000-000000000000', {
+          currentPassword: adminPassword,
+        }).expect(404);
+        expect(
+          await ctx.prisma.auditLog.count({
+            where: { action: 'actuator.view_provisioning' },
+          }),
+        ).toBe(0);
+      });
+
+      it('limits password guesses per user', async () => {
+        const actuator = await created(http().post(`${contract}/actuators`), {
+          gateId: mainGate,
+          ipAddress: '192.168.1.20',
+        });
+        const wrong = () =>
+          provisioning(actuator, { currentPassword: 'not-my-password' });
+
+        for (let i = 0; i < 5; i++) await wrong().expect(400);
+        await wrong().expect(429);
+        await provisioning(actuator, { currentPassword: adminPassword }).expect(
+          429,
+        );
+      });
     });
   });
 

@@ -10,10 +10,16 @@ import { ContractNotFoundError } from '../../../contracts/domain/contract-errors
 import {
   ControllerNameTakenError,
   ControllerNotFoundError,
+  DeviceLinkedInNetworkError,
+  DeviceWithoutNetworkError,
   IpAddressTakenError,
+  IpOutsideNetworkError,
+  NetworkNotFoundError,
 } from '../../domain/device-errors.js';
+import type { DeviceNetwork } from '../../domain/device-network.js';
 import {
   createDevicesTestKit,
+  seedNetwork,
   type DevicesTestKit,
 } from '../testing/in-memory-devices.js';
 import {
@@ -90,6 +96,7 @@ describe('controller use cases', () => {
         contractId: kit.contract.id,
         gateId: kit.gate.main.id,
         ipAddress: '192.168.1.20',
+        networkId: null,
       });
 
       await expect(
@@ -222,6 +229,161 @@ describe('controller use cases', () => {
     });
   });
 
+  describe('anchored to a network (ADR-0014)', () => {
+    let building: DeviceNetwork;
+
+    beforeEach(async () => {
+      building = await seedNetwork(kit);
+    });
+
+    it('without a network, as before: stored and returned with networkId null', async () => {
+      const { controller } = await create.execute(
+        actor,
+        kit.contract.id,
+        lobby,
+      );
+
+      expect(controller.networkId).toBeNull();
+      expect(kit.audit.entries.at(-1)?.after).toMatchObject({
+        networkId: null,
+      });
+    });
+
+    it('creates a controller on a network of the contract, audited with it', async () => {
+      const { controller } = await create.execute(actor, kit.contract.id, {
+        ...lobby,
+        networkId: building.id,
+      });
+
+      expect(controller.networkId).toBe(building.id);
+      expect(kit.controllers.rows.get(controller.id)?.networkId).toBe(
+        building.id,
+      );
+      expect(kit.audit.entries.at(-1)?.after).toMatchObject({
+        networkId: building.id,
+      });
+    });
+
+    it("refuses another contract's or an unknown network", async () => {
+      const other = await seedContract(kit.contracts);
+      const foreign = await seedNetwork(kit, { contractId: other.id });
+
+      for (const networkId of [
+        foreign.id,
+        '00000000-0000-4000-8000-000000000000',
+      ]) {
+        await expect(
+          create.execute(actor, kit.contract.id, { ...lobby, networkId }),
+        ).rejects.toThrow(NetworkNotFoundError);
+      }
+      expect(kit.controllers.rows.size).toBe(0);
+    });
+
+    it('refuses an IP outside its network, on its network or broadcast address, or on its gateway', async () => {
+      for (const ipAddress of [
+        '192.168.2.10',
+        '192.168.1.0',
+        '192.168.1.255',
+        '192.168.1.1',
+      ]) {
+        await expect(
+          create.execute(actor, kit.contract.id, {
+            ...lobby,
+            ipAddress,
+            networkId: building.id,
+          }),
+        ).rejects.toThrow(IpOutsideNetworkError);
+      }
+      expect(kit.controllers.rows.size).toBe(0);
+      expect(kit.audit.entries).toHaveLength(0);
+    });
+
+    it("checks a new IP against the controller's network", async () => {
+      const { controller } = await create.execute(actor, kit.contract.id, {
+        ...lobby,
+        networkId: building.id,
+      });
+
+      await expect(
+        update.execute(actor, kit.contract.id, controller.id, {
+          ipAddress: '10.0.0.10',
+        }),
+      ).rejects.toThrow(IpOutsideNetworkError);
+      await expect(
+        update.execute(actor, kit.contract.id, controller.id, {
+          ipAddress: '192.168.1.11',
+        }),
+      ).resolves.toMatchObject({ ipAddress: '192.168.1.11' });
+    });
+
+    it('moves a controller without links to another network, or to none, checking its IP there', async () => {
+      const entrance = await seedNetwork(kit, {
+        name: 'Entrance',
+        gateway: '10.0.0.1',
+      });
+      const { controller } = await create.execute(actor, kit.contract.id, {
+        ...lobby,
+        networkId: building.id,
+      });
+
+      await expect(
+        update.execute(actor, kit.contract.id, controller.id, {
+          networkId: entrance.id,
+        }),
+      ).rejects.toThrow(IpOutsideNetworkError);
+      const moved = await update.execute(
+        actor,
+        kit.contract.id,
+        controller.id,
+        { networkId: entrance.id, ipAddress: '10.0.0.10' },
+      );
+      expect(moved).toMatchObject({
+        networkId: entrance.id,
+        ipAddress: '10.0.0.10',
+      });
+      expect(kit.audit.entries.at(-1)).toMatchObject({
+        action: 'controller.update',
+        before: expect.objectContaining({ networkId: building.id }),
+        after: expect.objectContaining({ networkId: entrance.id }),
+      });
+
+      await expect(
+        update.execute(actor, kit.contract.id, controller.id, {
+          networkId: null,
+        }),
+      ).resolves.toMatchObject({ networkId: null });
+    });
+
+    it('refuses to move a linked controller to another network or to none', async () => {
+      const entrance = await seedNetwork(kit, { name: 'Entrance' });
+      const { controller } = await create.execute(actor, kit.contract.id, {
+        ...lobby,
+        networkId: building.id,
+      });
+      await kit.links.create({
+        controllerId: controller.id,
+        actuatorId: 'actuator-1',
+        localKeyEncrypted: 'encrypted(k)',
+      });
+
+      for (const networkId of [entrance.id, null]) {
+        await expect(
+          update.execute(actor, kit.contract.id, controller.id, { networkId }),
+        ).rejects.toThrow(DeviceLinkedInNetworkError);
+      }
+      expect(kit.controllers.rows.get(controller.id)?.networkId).toBe(
+        building.id,
+      );
+      // Other changes, and sending its own network again, are fine.
+      await expect(
+        update.execute(actor, kit.contract.id, controller.id, {
+          name: 'Hall',
+          networkId: building.id,
+        }),
+      ).resolves.toMatchObject({ name: 'Hall', networkId: building.id });
+    });
+  });
+
   it('rotates the secret and audits it without the secret', async () => {
     const { controller, secret } = await create.execute(
       actor,
@@ -260,27 +422,51 @@ describe('controller use cases', () => {
       );
     });
 
-    async function linkGate(controllerId: string, gateId: string, ip: string) {
+    let building: DeviceNetwork;
+    const onBuilding = () => ({ ...lobby, networkId: building.id });
+
+    beforeEach(async () => {
+      building = await seedNetwork(kit);
+    });
+
+    async function linkGate(
+      controllerId: string,
+      gateId: string,
+      ip: string,
+      localKey: string,
+    ) {
       const actuator = await kit.actuators.create({
         contractId: kit.contract.id,
         gateId,
         ipAddress: ip,
+        networkId: building.id,
       });
       await kit.links.create({
         controllerId,
         actuatorId: actuator.id,
-        localKeyEncrypted: 'encrypted(k)',
+        localKeyEncrypted: kit.cipher.encrypt(localKey),
       });
+      return actuator;
     }
 
-    it('with the right password: the current secret (not rotated) and the gates of its linked actuators, audited without the secret', async () => {
+    it('with the right password: the current secret (not rotated), its gates, IP, network and linked actuators with their keys; audited without secrets', async () => {
       const { controller, secret } = await create.execute(
         actor,
         kit.contract.id,
-        lobby,
+        onBuilding(),
       );
-      await linkGate(controller.id, kit.gate.side.id, '192.168.1.21');
-      await linkGate(controller.id, kit.gate.main.id, '192.168.1.20');
+      const side = await linkGate(
+        controller.id,
+        kit.gate.side.id,
+        '192.168.1.21',
+        'side-key',
+      );
+      const main = await linkGate(
+        controller.id,
+        kit.gate.main.id,
+        '192.168.1.20',
+        'main-key',
+      );
 
       const data = await provisioning.execute(
         admin,
@@ -289,11 +475,37 @@ describe('controller use cases', () => {
         TEST_PASSWORD,
       );
 
+      const actuators = [
+        {
+          actuatorId: main.id,
+          gateId: kit.gate.main.id,
+          ipAddress: '192.168.1.20',
+          localKey: 'main-key',
+        },
+        {
+          actuatorId: side.id,
+          gateId: kit.gate.side.id,
+          ipAddress: '192.168.1.21',
+          localKey: 'side-key',
+        },
+      ].sort((a, b) => a.gateId.localeCompare(b.gateId));
       expect(data).toEqual({
         controllerId: controller.id,
         secret,
         gateIds: [kit.gate.main.id, kit.gate.side.id].sort(),
+        ipAddress: '192.168.1.10',
+        network: {
+          ssid: 'bluty-building',
+          password: 'wifi-pass-123',
+          netmask: '255.255.255.0',
+          gateway: '192.168.1.1',
+        },
+        actuators,
       });
+      const audited = JSON.stringify(kit.audit.entries);
+      for (const value of ['wifi-pass-123', 'main-key', 'side-key']) {
+        expect(audited).not.toContain(value);
+      }
       expect(kit.controllers.rows.get(controller.id)?.secretEncrypted).toBe(
         `encrypted(${secret})`,
       );
@@ -308,11 +520,11 @@ describe('controller use cases', () => {
       expect(JSON.stringify(entry)).not.toContain(secret);
     });
 
-    it('a controller with no linked actuators has no gates', async () => {
+    it('a controller with no linked actuators has no gates and no actuators', async () => {
       const { controller } = await create.execute(
         actor,
         kit.contract.id,
-        lobby,
+        onBuilding(),
       );
 
       const data = await provisioning.execute(
@@ -323,6 +535,29 @@ describe('controller use cases', () => {
       );
 
       expect(data.gateIds).toEqual([]);
+      expect(data.actuators).toEqual([]);
+    });
+
+    it('a controller without a network: DeviceWithoutNetworkError after the password check, nothing audited', async () => {
+      const { controller } = await create.execute(
+        actor,
+        kit.contract.id,
+        lobby,
+      );
+      const audited = kit.audit.entries.length;
+
+      await expect(
+        provisioning.execute(admin, kit.contract.id, controller.id, 'not it'),
+      ).rejects.toThrow(WrongCurrentPasswordError);
+      await expect(
+        provisioning.execute(
+          admin,
+          kit.contract.id,
+          controller.id,
+          TEST_PASSWORD,
+        ),
+      ).rejects.toThrow(DeviceWithoutNetworkError);
+      expect(kit.audit.entries).toHaveLength(audited);
     });
 
     it('with a wrong password: WrongCurrentPasswordError, nothing audited', async () => {

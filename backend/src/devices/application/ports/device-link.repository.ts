@@ -8,6 +8,13 @@ export abstract class DeviceLinkRepository {
   ): Promise<DeviceLink | null>;
   /** Ordered by creation. */
   abstract listForController(controllerId: string): Promise<DeviceLink[]>;
+  /** Ordered by creation. */
+  abstract listForActuator(actuatorId: string): Promise<DeviceLink[]>;
+  /** Only for provisioning both devices (ADR-0014); everything else stays without it. */
+  abstract findKeyEncrypted(
+    controllerId: string,
+    actuatorId: string,
+  ): Promise<string | null>;
   abstract create(link: {
     controllerId: string;
     actuatorId: string;

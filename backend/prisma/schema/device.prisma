@@ -10,6 +10,33 @@ enum DeviceConnectivity {
   ble_only
 }
 
+/// Wi-Fi network of a contract's site that its controllers and actuators join, e.g. one at
+/// the vehicle entrance and one in the building. Each device is anchored to one, and a
+/// controller only drives actuators on its own network. See ADR-0014.
+model DeviceNetwork {
+  id                String   @id @default(uuid()) @db.Uuid
+  contractId        String   @map("contract_id") @db.Uuid
+  /// Shown in the CMS, e.g. "Building". Unique within the contract.
+  name              String
+  ssid              String
+  /// WPA2 passphrase. Encrypted, not hashed: it's provisioned on the devices. See ADR-0014.
+  passwordEncrypted String   @map("password_encrypted")
+  netmask           String   @db.Inet
+  /// A host of the network; devices' IPs must be other hosts of the same network.
+  gateway           String   @db.Inet
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  contract    Contract     @relation(fields: [contractId], references: [id])
+  controllers Controller[]
+  actuators   Actuator[]
+
+  @@unique([contractId, name])
+  /// Target of the devices' (network_id, contract_id) foreign keys.
+  @@unique([id, contractId])
+  @@map("device_network")
+}
+
 /// ESP32 that receives open commands (BLE from the app, MQTT from the internet when online)
 /// and forwards them over the local network to its actuators. See ADR-0006.
 model Controller {
@@ -22,6 +49,9 @@ model Controller {
   /// Static IP on the site's local network, set in the firmware. Must not clash with any other
   /// controller or actuator of the contract (the cross-table check is done by the application).
   ipAddress       String             @map("ip_address") @db.Inet
+  /// Device network it joins (ADR-0014): its IP must be a host of it. Null for controllers
+  /// registered before networks existed; they can't be provisioned until one is set.
+  networkId       String?            @map("network_id") @db.Uuid
   firmwareVersion String?            @map("firmware_version")
   /// Name the controller advertises over BLE.
   bleName         String             @unique @map("ble_name")
@@ -37,6 +67,8 @@ model Controller {
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz
 
   contract  Contract             @relation(fields: [contractId], references: [id])
+  /// On (network_id, contract_id), so the network is always the controller's contract's.
+  network   DeviceNetwork?       @relation(fields: [networkId, contractId], references: [id, contractId], onDelete: Restrict)
   actuators ControllerActuator[]
 
   @@unique([contractId, name])
@@ -55,11 +87,15 @@ model Actuator {
   /// Static IP on the site's local network, set in the firmware. Must not clash with any other
   /// controller or actuator of the contract (the cross-table check is done by the application).
   ipAddress       String   @map("ip_address") @db.Inet
+  /// Device network it joins (ADR-0014), like Controller.networkId.
+  networkId       String?  @map("network_id") @db.Uuid
   firmwareVersion String?  @map("firmware_version")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   contract    Contract             @relation(fields: [contractId], references: [id])
   gate        Gate                 @relation(fields: [gateId, contractId], references: [id, contractId])
+  /// On (network_id, contract_id), so the network is always the actuator's contract's.
+  network     DeviceNetwork?       @relation(fields: [networkId, contractId], references: [id, contractId], onDelete: Restrict)
   controllers ControllerActuator[]
 
   @@unique([gateId, contractId])

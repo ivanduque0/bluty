@@ -26,6 +26,25 @@ export class PrismaDeviceLinkRepository extends DeviceLinkRepository {
     return rows.map(toLink);
   }
 
+  async listForActuator(actuatorId: string): Promise<DeviceLink[]> {
+    const rows = await this.db.controllerActuator.findMany({
+      where: { actuatorId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toLink);
+  }
+
+  async findKeyEncrypted(
+    controllerId: string,
+    actuatorId: string,
+  ): Promise<string | null> {
+    const row = await this.db.controllerActuator.findUnique({
+      where: { controllerId_actuatorId: { controllerId, actuatorId } },
+      select: { localKeyEncrypted: true },
+    });
+    return row?.localKeyEncrypted ?? null;
+  }
+
   async create(link: {
     controllerId: string;
     actuatorId: string;

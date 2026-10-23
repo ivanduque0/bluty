@@ -5,9 +5,13 @@ import {
   ActuatorNotFoundError,
   DeviceLinkExistsError,
   DeviceLinkNotFoundError,
+  DeviceWithoutNetworkError,
+  DifferentNetworkError,
 } from '../../domain/device-errors.js';
+import type { DeviceNetwork } from '../../domain/device-network.js';
 import {
   createDevicesTestKit,
+  seedNetwork,
   type DevicesTestKit,
 } from '../testing/in-memory-devices.js';
 import { CreateActuatorUseCase } from './actuator.use-cases.js';
@@ -26,9 +30,11 @@ describe('device link use cases', () => {
   let link: LinkActuatorUseCase;
   let controller: ControllerDevice;
   let actuator: Actuator;
+  let building: DeviceNetwork;
 
   beforeEach(async () => {
     kit = await createDevicesTestKit();
+    building = await seedNetwork(kit);
     link = new LinkActuatorUseCase(kit.unitOfWork, kit.cipher);
     ({ controller } = await new CreateControllerUseCase(
       kit.unitOfWork,
@@ -37,12 +43,17 @@ describe('device link use cases', () => {
       name: 'Lobby',
       description: null,
       ipAddress: '192.168.1.10',
+      networkId: building.id,
       connectivity: 'online',
     }));
     actuator = await new CreateActuatorUseCase(kit.unitOfWork).execute(
       actor,
       kit.contract.id,
-      { gateId: kit.gate.main.id, ipAddress: '192.168.1.20' },
+      {
+        gateId: kit.gate.main.id,
+        ipAddress: '192.168.1.20',
+        networkId: building.id,
+      },
     );
   });
 
@@ -85,6 +96,7 @@ describe('device link use cases', () => {
       contractId: other.id,
       gateId: foreignGate.id,
       ipAddress: '192.168.1.20',
+      networkId: null,
     });
 
     await expect(
@@ -134,5 +146,74 @@ describe('device link use cases', () => {
       'controller.rotate_link_key',
       'controller.unlink_actuator',
     ]);
+  });
+
+  describe('networks (ADR-0014)', () => {
+    it('refuses to link a controller and an actuator on different networks', async () => {
+      const entrance = await seedNetwork(kit, {
+        name: 'Entrance',
+        gateway: '10.0.0.1',
+      });
+      const gate = await kit.actuators.create({
+        contractId: kit.contract.id,
+        gateId: kit.gate.side.id,
+        ipAddress: '10.0.0.20',
+        networkId: entrance.id,
+      });
+      const audited = kit.audit.entries.length;
+
+      await expect(
+        link.execute(actor, kit.contract.id, controller.id, gate.id),
+      ).rejects.toThrow(DifferentNetworkError);
+      expect(kit.links.rows.size).toBe(0);
+      expect(kit.audit.entries).toHaveLength(audited);
+    });
+
+    it('refuses to link when either device has no network', async () => {
+      const unanchored = await kit.actuators.create({
+        contractId: kit.contract.id,
+        gateId: kit.gate.side.id,
+        ipAddress: '192.168.1.21',
+        networkId: null,
+      });
+      await expect(
+        link.execute(actor, kit.contract.id, controller.id, unanchored.id),
+      ).rejects.toThrow(DeviceWithoutNetworkError);
+
+      await kit.controllers.update(controller.id, { networkId: null });
+      await expect(
+        link.execute(actor, kit.contract.id, controller.id, actuator.id),
+      ).rejects.toThrow(DeviceWithoutNetworkError);
+      await expect(
+        link.execute(actor, kit.contract.id, controller.id, unanchored.id),
+      ).rejects.toThrow(DeviceWithoutNetworkError);
+      expect(kit.links.rows.size).toBe(0);
+    });
+
+    it('leaves links made before networks alone: their key can be rotated and they can be removed', async () => {
+      await kit.controllers.update(controller.id, { networkId: null });
+      await kit.actuators.update(actuator.id, { networkId: null });
+      await kit.links.create({
+        controllerId: controller.id,
+        actuatorId: actuator.id,
+        localKeyEncrypted: 'encrypted(old)',
+      });
+
+      const rotated = await new RotateDeviceLinkKeyUseCase(
+        kit.unitOfWork,
+        kit.cipher,
+      ).execute(actor, kit.contract.id, controller.id, actuator.id);
+      expect(
+        kit.links.rows.get(`${controller.id}/${actuator.id}`)
+          ?.localKeyEncrypted,
+      ).toBe(`encrypted(${rotated})`);
+      await new UnlinkActuatorUseCase(kit.unitOfWork).execute(
+        actor,
+        kit.contract.id,
+        controller.id,
+        actuator.id,
+      );
+      expect(kit.links.rows.size).toBe(0);
+    });
   });
 });

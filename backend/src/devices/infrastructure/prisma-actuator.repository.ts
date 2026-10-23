@@ -1,6 +1,9 @@
 import type { Actuator as ActuatorRow } from '../../generated/prisma/client.js';
 import type { PrismaExecutor } from '../../shared/infrastructure/prisma-executor.js';
-import { ActuatorRepository } from '../application/ports/actuator.repository.js';
+import {
+  ActuatorRepository,
+  type ActuatorChanges,
+} from '../application/ports/actuator.repository.js';
 import type { Actuator } from '../domain/actuator.js';
 
 /** IP uniqueness: see the note on PrismaControllerDeviceRepository. */
@@ -24,6 +27,11 @@ export class PrismaActuatorRepository extends ActuatorRepository {
     return rows.map(toActuator);
   }
 
+  async listByNetwork(networkId: string): Promise<Actuator[]> {
+    const rows = await this.db.actuator.findMany({ where: { networkId } });
+    return rows.map(toActuator);
+  }
+
   async existsIpAddress(
     contractId: string,
     ipAddress: string,
@@ -43,13 +51,14 @@ export class PrismaActuatorRepository extends ActuatorRepository {
     contractId: string;
     gateId: string;
     ipAddress: string;
+    networkId: string | null;
   }): Promise<Actuator> {
     return toActuator(await this.db.actuator.create({ data: actuator }));
   }
 
-  async updateIpAddress(id: string, ipAddress: string): Promise<Actuator> {
+  async update(id: string, changes: ActuatorChanges): Promise<Actuator> {
     return toActuator(
-      await this.db.actuator.update({ where: { id }, data: { ipAddress } }),
+      await this.db.actuator.update({ where: { id }, data: changes }),
     );
   }
 
@@ -65,6 +74,7 @@ function toActuator(row: ActuatorRow): Actuator {
     contractId: row.contractId,
     gateId: row.gateId,
     ipAddress: row.ipAddress,
+    networkId: row.networkId,
     firmwareVersion: row.firmwareVersion,
     createdAt: row.createdAt,
   };

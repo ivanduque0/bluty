@@ -78,7 +78,7 @@ const uuid = () => new ParseUUIDPipe();
 @ApiNotFoundResponse({
   type: DomainErrorResponseDto,
   description:
-    'CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND or DEVICE_LINK_NOT_FOUND',
+    'CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND',
 })
 @Controller('cms/contracts/:contractId/controllers')
 @UseGuards(CmsJwtGuard, CmsRolesGuard)
@@ -98,9 +98,16 @@ export class ControllerDevicesController {
     private readonly unlinkActuator: UnlinkActuatorUseCase,
   ) {}
 
-  /** Register a controller. Returns its generated secret, only this once. Audited. */
+  /**
+   * Register a controller, optionally on a device network. Returns its generated secret;
+   * later only through provisioning data. Audited.
+   */
   @Post()
   @Header('Cache-Control', 'no-store')
+  @ApiBadRequestResponse({
+    type: DomainErrorResponseDto,
+    description: 'Invalid body or IP_OUTSIDE_NETWORK',
+  })
   @ApiConflictResponse({
     type: DomainErrorResponseDto,
     description: 'CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN',
@@ -128,11 +135,19 @@ export class ControllerDevicesController {
     );
   }
 
-  /** Change name, description, IP address or connectivity. Audited with before/after. */
+  /**
+   * Change name, description, IP address, device network or connectivity. Audited with
+   * before/after.
+   */
   @Patch(':controllerId')
+  @ApiBadRequestResponse({
+    type: DomainErrorResponseDto,
+    description: 'Invalid body or IP_OUTSIDE_NETWORK',
+  })
   @ApiConflictResponse({
     type: DomainErrorResponseDto,
-    description: 'CONTROLLER_NAME_TAKEN or IP_ADDRESS_TAKEN',
+    description:
+      'CONTROLLER_NAME_TAKEN, IP_ADDRESS_TAKEN or DEVICE_LINKED_IN_NETWORK',
   })
   async update(
     @CurrentCmsPrincipal() actor: CmsPrincipal,
@@ -165,9 +180,10 @@ export class ControllerDevicesController {
   }
 
   /**
-   * The current secret and gates, to provision or replace the ESP32 without rotating the
-   * secret, so no phone has to sync again (ADR-0013). Confirms the caller's password and is
-   * rate-limited per user like logging in. Audited, without the secret.
+   * The current secret, gates, IP, network and linked actuators' keys, to provision or
+   * replace the ESP32 without rotating anything, so no phone has to sync again (ADR-0013,
+   * ADR-0014). Confirms the caller's password and is rate-limited per user like logging
+   * in. Audited, without secrets.
    */
   @Post(':controllerId/provisioning')
   @HttpCode(HttpStatus.OK)
@@ -177,6 +193,10 @@ export class ControllerDevicesController {
   @ApiBadRequestResponse({
     type: DomainErrorResponseDto,
     description: 'Invalid body or WRONG_CURRENT_PASSWORD',
+  })
+  @ApiConflictResponse({
+    type: DomainErrorResponseDto,
+    description: 'DEVICE_WITHOUT_NETWORK',
   })
   @ApiTooManyRequestsResponse({ description: 'Rate limit exceeded' })
   provisioning(
@@ -216,14 +236,15 @@ export class ControllerDevicesController {
   }
 
   /**
-   * Allow this controller to drive an actuator. Returns the pair's generated key, only
-   * this once. Audited.
+   * Allow this controller to drive an actuator on its own network. Returns the pair's
+   * generated key; later only through provisioning data. Audited.
    */
   @Post(':controllerId/actuators/:actuatorId')
   @Header('Cache-Control', 'no-store')
   @ApiConflictResponse({
     type: DomainErrorResponseDto,
-    description: 'DEVICE_LINK_EXISTS',
+    description:
+      'DEVICE_LINK_EXISTS, DIFFERENT_NETWORK or DEVICE_WITHOUT_NETWORK',
   })
   async link(
     @CurrentCmsPrincipal() actor: CmsPrincipal,

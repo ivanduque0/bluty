@@ -70,15 +70,25 @@ describe('App sync (e2e)', () => {
     membershipId = member.id;
     userId = member.user!.id;
 
+    // Links only join devices on the same network (ADR-0014).
+    const network = await created(http().post(`${contract}/device-networks`), {
+      name: 'Devices',
+      ssid: 'bluty-devices',
+      password: 'a-wifi-password',
+      netmask: '255.255.255.0',
+      gateway: '192.168.1.1',
+    });
     const controller = await created(http().post(`${contract}/controllers`), {
       name: 'Lobby',
       ipAddress: '192.168.1.10',
       connectivity: 'online',
+      networkId: network.id,
     });
     controllerSecret = controller.secret!;
     const actuator = await created(http().post(`${contract}/actuators`), {
       gateId: mainGate,
       ipAddress: '192.168.1.20',
+      networkId: network.id,
     });
     await cms(
       http().post(

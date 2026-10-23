@@ -209,6 +209,7 @@ sequenceDiagram
 - Suspending, restricting or editing a membership takes effect **immediately** for remote opens, and for BLE opens at the member's next app sync (at most 7 days, see 4.2).
 - Admins can **regenerate a device secret** (e.g. after a security incident). For `online` devices the new secret is pushed via MQTT; for `ble_only` devices it is configured on site.
 - To provision or replace a controller's board without changing its secret, a super admin reads its **provisioning data** (current secret and gates) in the CMS, confirming their password; every read is audited ([ADR-0013](adr/0013-provisioning-data-without-rotating.md)).
+- Each contract has one or more **device networks** (SSID, encrypted password, netmask, gateway); every controller and actuator is anchored to one, links only join devices on the same network, and provisioning data (controller and actuator) carries the network and the pair keys, under the same controls ([ADR-0014](adr/0014-actuator-http-api-and-local-provisioning.md)).
 - Every change is written to an **audit log** (who changed what, when).
 
 ### 4.4 Self-management by primary members (app)

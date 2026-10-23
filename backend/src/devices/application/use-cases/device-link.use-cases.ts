@@ -7,6 +7,8 @@ import {
   ControllerNotFoundError,
   DeviceLinkExistsError,
   DeviceLinkNotFoundError,
+  DeviceWithoutNetworkError,
+  DifferentNetworkError,
 } from '../../domain/device-errors.js';
 import { newDeviceKey } from '../../domain/device-key.js';
 import type { DeviceLink } from '../../domain/device-link.js';
@@ -28,6 +30,10 @@ export interface DeviceLinkWithKey {
   localKey: string;
 }
 
+/**
+ * A controller reaches its actuators over their shared network, so both must be on the
+ * same one (ADR-0014). Links made before networks existed are left as they are.
+ */
 @Injectable()
 export class LinkActuatorUseCase {
   constructor(
@@ -43,10 +49,16 @@ export class LinkActuatorUseCase {
   ): Promise<DeviceLinkWithKey> {
     return this.unitOfWork.run(async (tx) => {
       await lockActiveContract(tx, contractId);
-      await findController(tx, contractId, controllerId);
-      await findActuator(tx, contractId, actuatorId);
+      const controller = await findController(tx, contractId, controllerId);
+      const actuator = await findActuator(tx, contractId, actuatorId);
       if (await tx.links.find(controllerId, actuatorId)) {
         throw new DeviceLinkExistsError();
+      }
+      if (controller.networkId === null || actuator.networkId === null) {
+        throw new DeviceWithoutNetworkError();
+      }
+      if (controller.networkId !== actuator.networkId) {
+        throw new DifferentNetworkError();
       }
 
       const localKey = newDeviceKey();

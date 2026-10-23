@@ -12,6 +12,7 @@ import {
 import { PrismaActuatorRepository } from './prisma-actuator.repository.js';
 import { PrismaControllerDeviceRepository } from './prisma-controller-device.repository.js';
 import { PrismaDeviceLinkRepository } from './prisma-device-link.repository.js';
+import { PrismaDeviceNetworkRepository } from './prisma-device-network.repository.js';
 
 /**
  * Row lock on the contract (SELECT … FOR UPDATE) until the transaction ends: other device
@@ -44,6 +45,7 @@ export class PrismaDevicesUnitOfWork extends DevicesUnitOfWork {
         controllers: new PrismaControllerDeviceRepository(db),
         actuators: new PrismaActuatorRepository(db),
         links: new PrismaDeviceLinkRepository(db),
+        networks: new PrismaDeviceNetworkRepository(db),
         audit: new PrismaAuditTrail(db),
       }),
     );

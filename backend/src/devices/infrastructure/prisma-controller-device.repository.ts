@@ -34,6 +34,11 @@ export class PrismaControllerDeviceRepository extends ControllerDeviceRepository
     return rows.map(toController);
   }
 
+  async listByNetwork(networkId: string): Promise<ControllerDevice[]> {
+    const rows = await this.db.controller.findMany({ where: { networkId } });
+    return rows.map(toController);
+  }
+
   async existsName(
     contractId: string,
     name: string,
@@ -101,6 +106,7 @@ function toController(row: ControllerRow): ControllerDevice {
     name: row.name,
     description: row.description,
     ipAddress: row.ipAddress,
+    networkId: row.networkId,
     bleName: row.bleName,
     connectivity: row.connectivity,
     thingName: row.thingName,

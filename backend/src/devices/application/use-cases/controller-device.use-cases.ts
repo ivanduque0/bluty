@@ -6,6 +6,7 @@ import { PasswordHasher } from '../../../cms-auth/application/ports/password-has
 import { ContractRepository } from '../../../contracts/application/ports/contract.repository.js';
 import { ContractNotFoundError } from '../../../contracts/domain/contract-errors.js';
 import { SecretCipher } from '../../../shared/application/ports/secret-cipher.js';
+import type { NetworkSettings } from '../../domain/device-network.js';
 import {
   bleNameFor,
   controllerSnapshot,
@@ -13,10 +14,10 @@ import {
   type Connectivity,
   type ControllerDevice,
 } from '../../domain/controller-device.js';
-import { WrongCurrentPasswordError } from '../../../cms-users/domain/cms-user-errors.js';
 import {
   ControllerNameTakenError,
   ControllerNotFoundError,
+  DeviceWithoutNetworkError,
 } from '../../domain/device-errors.js';
 import { newDeviceKey } from '../../domain/device-key.js';
 import {
@@ -25,9 +26,13 @@ import {
 } from '../ports/controller-device.repository.js';
 import { DevicesUnitOfWork } from '../ports/devices-unit-of-work.js';
 import {
+  ensureCallerPassword,
+  ensureCanChangeNetwork,
+  ensureFitsNetwork,
   ensureIpAddressFree,
   findController,
   lockActiveContract,
+  networkSettings,
 } from './device-guards.js';
 
 const ENTITY = 'controller';
@@ -36,6 +41,8 @@ export interface ControllerInput {
   name: string;
   description: string | null;
   ipAddress: string;
+  /** Device network it joins (ADR-0014); optional so devices can still be added without. */
+  networkId?: string | null;
   connectivity: Connectivity;
 }
 
@@ -63,11 +70,14 @@ export class CreateControllerUseCase {
         throw new ControllerNameTakenError();
       }
       await ensureIpAddressFree(tx, contractId, input.ipAddress);
+      const networkId = input.networkId ?? null;
+      await ensureFitsNetwork(tx, contractId, networkId, input.ipAddress);
 
       const id = randomUUID();
       const secret = newDeviceKey();
       const controller = await tx.controllers.create({
         ...input,
+        networkId,
         id,
         contractId,
         bleName: bleNameFor(id),
@@ -125,6 +135,19 @@ export class UpdateControllerUseCase {
         await ensureIpAddressFree(tx, contractId, input.ipAddress, {
           controllerId,
         });
+      }
+      ensureCanChangeNetwork(
+        await tx.links.listForController(controllerId),
+        before.networkId,
+        input.networkId,
+      );
+      if (input.ipAddress !== undefined || input.networkId !== undefined) {
+        await ensureFitsNetwork(
+          tx,
+          contractId,
+          input.networkId === undefined ? before.networkId : input.networkId,
+          input.ipAddress ?? before.ipAddress,
+        );
       }
 
       const changes: ControllerChanges = { ...input };
@@ -184,17 +207,30 @@ export class RotateControllerSecretUseCase {
   }
 }
 
-/** What tools/provision.py needs to build the controller's NVS image (ADR-0012). */
+/** One actuator the controller drives, with their pair's key (ADR-0014). */
+export interface ProvisionedActuator {
+  actuatorId: string;
+  gateId: string;
+  ipAddress: string;
+  localKey: string;
+}
+
+/** What tools/provision.py needs to build the controller's NVS image (ADR-0012, ADR-0014). */
 export interface ControllerProvisioning {
   controllerId: string;
   secret: string;
   gateIds: string[];
+  ipAddress: string;
+  network: NetworkSettings;
+  /** Sorted by gate id. */
+  actuators: ProvisionedActuator[];
 }
 
 /**
- * The controller's current secret and gates, to (re)provision the device without rotating
- * the secret, so no phone has to sync again (ADR-0013). The caller confirms their password
- * first; audited, without the secret.
+ * The controller's current secret, gates, network and pair keys, to (re)provision the
+ * device without rotating anything, so no phone has to sync again and no actuator has to
+ * be reflashed (ADR-0013, ADR-0014). The caller confirms their password first; audited,
+ * without secrets. A controller without a network can't be provisioned.
  */
 @Injectable()
 export class GetControllerProvisioningUseCase {
@@ -211,32 +247,50 @@ export class GetControllerProvisioningUseCase {
     controllerId: string,
     currentPassword: string,
   ): Promise<ControllerProvisioning> {
-    // An account deleted after its token was issued has no hash: verify still takes its time.
-    const account = await this.accounts.findActiveById(actor.id);
-    if (
-      !(await this.passwords.verify(account?.passwordHash, currentPassword))
-    ) {
-      throw new WrongCurrentPasswordError();
-    }
+    await ensureCallerPassword(
+      this.accounts,
+      this.passwords,
+      actor,
+      currentPassword,
+    );
 
     return this.unitOfWork.run(async (tx) => {
       if (!(await tx.contracts.findActiveById(contractId))) {
         throw new ContractNotFoundError();
       }
-      await findController(tx, contractId, controllerId);
+      const controller = await findController(tx, contractId, controllerId);
       const secretEncrypted =
         await tx.controllers.findSecretEncrypted(controllerId);
       if (secretEncrypted === null) throw new ControllerNotFoundError();
+      if (controller.networkId === null) throw new DeviceWithoutNetworkError();
+      const network = await networkSettings(
+        tx,
+        contractId,
+        controller.networkId,
+        this.cipher,
+      );
 
       // The same gates /app/sync gives the phones: those of the actuators it's linked to.
-      const gateIds: string[] = [];
+      const actuators: ProvisionedActuator[] = [];
       for (const link of await tx.links.listForController(controllerId)) {
         const actuator = await tx.actuators.findById(
           contractId,
           link.actuatorId,
         );
-        if (actuator) gateIds.push(actuator.gateId);
+        const keyEncrypted = await tx.links.findKeyEncrypted(
+          controllerId,
+          link.actuatorId,
+        );
+        if (actuator && keyEncrypted !== null) {
+          actuators.push({
+            actuatorId: actuator.id,
+            gateId: actuator.gateId,
+            ipAddress: actuator.ipAddress,
+            localKey: this.cipher.decrypt(keyEncrypted),
+          });
+        }
       }
+      actuators.sort((a, b) => compare(a.gateId, b.gateId));
 
       await tx.audit.record({
         actorType: 'cms_user',
@@ -248,7 +302,10 @@ export class GetControllerProvisioningUseCase {
       return {
         controllerId,
         secret: this.cipher.decrypt(secretEncrypted),
-        gateIds: gateIds.sort(),
+        gateIds: actuators.map((a) => a.gateId),
+        ipAddress: controller.ipAddress,
+        network,
+        actuators,
       };
     });
   }
@@ -279,4 +336,9 @@ export class DeleteControllerUseCase {
       });
     });
   }
+}
+
+/** Code-unit order, like Array.prototype.sort's default. */
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
