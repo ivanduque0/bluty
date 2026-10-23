@@ -37,25 +37,28 @@ import { cn } from '@/lib/utils';
 import { deleteController, rotateSecret } from './actions';
 import { ControllerFormDialog } from './controller-form-dialog';
 import { LinksDialog, type ActuatorOption } from './links-dialog';
+import type { NetworkOption } from './network-field';
 import { ProvisioningDialog } from './provisioning-dialog';
 import { SecretDialog, type OneTimeSecret } from './secret-dialog';
 
 type Controller = components['schemas']['ControllerResponseDto'];
 
 /**
- * The contract's controllers (the ESP32 boards people open with): register, edit, link
- * to actuators, see the provisioning data (the current secret, with the password), rotate
- * the secret and delete. New secrets and pair keys are shown once.
+ * The contract's controllers (the ESP32 boards people open with): register, edit (its
+ * network included), link to actuators on its network, see the provisioning data (with
+ * the password), rotate the secret and delete. New secrets and pair keys are shown once.
  */
 export function ControllersSection({
   contractId,
   controllers,
   actuators,
+  networks,
   links,
 }: {
   contractId: string;
   controllers: Controller[];
   actuators: ActuatorOption[];
+  networks: NetworkOption[];
   /** Actuator ids linked to each controller. */
   links: Record<string, string[]>;
 }) {
@@ -76,6 +79,7 @@ export function ControllersSection({
         <CardAction>
           <ControllerFormDialog
             contractId={contractId}
+            networks={networks}
             onCreated={showSecret}
             trigger={
               <Button size="sm">
@@ -100,6 +104,7 @@ export function ControllersSection({
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead className="pl-4">{t('name')}</TableHead>
                   <TableHead>{t('ipAddress')}</TableHead>
+                  <TableHead>{t('network')}</TableHead>
                   <TableHead>{t('status')}</TableHead>
                   <TableHead>{t('firmware')}</TableHead>
                   <TableHead>{t('actuators')}</TableHead>
@@ -115,6 +120,7 @@ export function ControllersSection({
                     contractId={contractId}
                     controller={controller}
                     actuators={actuators}
+                    networks={networks}
                     linked={links[controller.id] ?? []}
                     onSecret={setSecret}
                     showSecret={showSecret}
@@ -134,6 +140,7 @@ function ControllerRow({
   contractId,
   controller,
   actuators,
+  networks,
   linked,
   onSecret,
   showSecret,
@@ -141,6 +148,7 @@ function ControllerRow({
   contractId: string;
   controller: Controller;
   actuators: ActuatorOption[];
+  networks: NetworkOption[];
   linked: string[];
   onSecret: (secret: OneTimeSecret) => void;
   showSecret: (name: string, value: string) => void;
@@ -152,6 +160,9 @@ function ControllerRow({
   >(null);
   const onOpenChange = (open: boolean) => !open && setDialog(null);
   const ids = { contractId, controllerId: controller.id };
+  const networkName = networks.find(
+    (network) => network.id === controller.networkId,
+  )?.name;
 
   return (
     <TableRow>
@@ -163,6 +174,9 @@ function ControllerRow({
       </TableCell>
       <TableCell className="font-mono text-sm">
         {controller.ipAddress}
+      </TableCell>
+      <TableCell className={networkName ? undefined : 'text-muted-foreground'}>
+        {networkName ?? t('noNetwork')}
       </TableCell>
       <TableCell>
         <Status controller={controller} />
@@ -206,6 +220,7 @@ function ControllerRow({
         <ControllerFormDialog
           contractId={contractId}
           controller={controller}
+          networks={networks}
           open={dialog === 'edit'}
           onOpenChange={onOpenChange}
         />
@@ -221,6 +236,9 @@ function ControllerRow({
         <ProvisioningDialog
           contractId={contractId}
           controller={controller}
+          actuatorNames={Object.fromEntries(
+            actuators.map((actuator) => [actuator.id, actuator.gateName]),
+          )}
           open={dialog === 'provisioning'}
           onOpenChange={onOpenChange}
         />

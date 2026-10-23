@@ -12,6 +12,7 @@ import { serverApi, unwrap } from '@/lib/api/server-api';
 import { isSuperAdmin } from '@/lib/auth/current-user';
 import { ActuatorsSection } from './actuators-section';
 import { ControllersSection } from './controllers-section';
+import { NetworksSection } from './networks-section';
 
 /** The contract picker and, once one is chosen, its devices. Reads the session: render inside <Suspense>. */
 export async function DevicesView({ contractId }: { contractId?: string }) {
@@ -76,10 +77,11 @@ export async function DevicesView({ contractId }: { contractId?: string }) {
 async function ContractDevices({ contractId }: { contractId: string }) {
   const api = await serverApi();
   const path = { params: { path: { contractId } } };
-  const [controllers, actuators, gates] = await Promise.all([
+  const [controllers, actuators, gates, networks] = await Promise.all([
     api.GET('/cms/contracts/{contractId}/controllers', path).then(unwrap),
     api.GET('/cms/contracts/{contractId}/actuators', path).then(unwrap),
     api.GET('/cms/contracts/{contractId}/gates', path).then(unwrap),
+    api.GET('/cms/contracts/{contractId}/device-networks', path).then(unwrap),
   ]);
   // One call per controller: a building has a handful of them.
   const linkLists = await Promise.all(
@@ -107,9 +109,19 @@ async function ContractDevices({ contractId }: { contractId: string }) {
   }
   const gateName = (id: string) =>
     gates.find((gate) => gate.id === id)?.name ?? '—';
+  const networkOptions = networks.map(({ id, name }) => ({ id, name }));
+  const networkName = (id: string | null) =>
+    networks.find((network) => network.id === id)?.name ?? null;
 
   return (
     <div className="space-y-4">
+      <NetworksSection
+        contractId={contractId}
+        networks={networks}
+        deviceNetworkIds={[...controllers, ...actuators].map(
+          (device) => device.networkId,
+        )}
+      />
       <ControllersSection
         contractId={contractId}
         controllers={controllers}
@@ -117,14 +129,21 @@ async function ContractDevices({ contractId }: { contractId: string }) {
           id: actuator.id,
           gateName: gateName(actuator.gateId),
           ipAddress: actuator.ipAddress,
+          networkId: actuator.networkId,
+          networkName: networkName(actuator.networkId),
         }))}
+        networks={networkOptions}
         links={links}
       />
       <ActuatorsSection
         contractId={contractId}
         actuators={actuators}
         gates={gates}
+        networks={networkOptions}
         controllerCount={controllerCount}
+        controllerNames={Object.fromEntries(
+          controllers.map((controller) => [controller.id, controller.name]),
+        )}
       />
     </div>
   );

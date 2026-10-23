@@ -24,6 +24,20 @@ test('registers a controller and links it to an actuator, showing each secret on
   await seed.gate(contractId, 'Portón principal');
   await page.goto(`/devices?contract=${contractId}`);
 
+  // Devices only link within one network (ADR-0014); with a single network, new devices
+  // start on it.
+  await page.getByRole('button', { name: 'Nueva red' }).click();
+  const networkForm = page.getByRole('dialog');
+  await networkForm.getByLabel('Nombre').fill('Edificio');
+  await networkForm.getByLabel('SSID').fill('bluty-devices');
+  await networkForm.getByLabel('Contraseña del Wi-Fi').fill('a-wifi-password');
+  await networkForm.getByLabel('Máscara de red').fill('255.255.255.0');
+  await networkForm.getByLabel('Puerta de enlace').fill('192.168.1.1');
+  await networkForm.getByRole('button', { name: 'Crear red' }).click();
+  await expect(
+    page.getByRole('cell', { name: 'Edificio', exact: true }),
+  ).toBeVisible();
+
   await page.getByRole('button', { name: 'Nuevo controlador' }).click();
   const form = page.getByRole('dialog');
   await form.getByLabel('Nombre').fill('Lobby');

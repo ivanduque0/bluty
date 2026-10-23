@@ -29,6 +29,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { components } from '@/lib/api/schema';
 import { saveController, type ControllerFormState } from './actions';
+import {
+  NetworkField,
+  networkError,
+  type NetworkOption,
+} from './network-field';
 
 type Controller = components['schemas']['ControllerResponseDto'];
 type Connectivity = Controller['connectivity'];
@@ -40,6 +45,7 @@ type Connectivity = Controller['connectivity'];
 export function ControllerFormDialog({
   contractId,
   controller,
+  networks = [],
   onCreated,
   trigger,
   open: openProp,
@@ -47,6 +53,8 @@ export function ControllerFormDialog({
 }: {
   contractId: string;
   controller?: Controller;
+  /** The contract's device networks, to anchor it to one. */
+  networks?: NetworkOption[];
   onCreated?: (name: string, secret: string) => void;
   trigger?: ReactNode;
   open?: boolean;
@@ -73,6 +81,7 @@ export function ControllerFormDialog({
         <ControllerForm
           contractId={contractId}
           controller={controller}
+          networks={networks}
           onSaved={(name, secret) => {
             setOpen(false);
             if (secret) onCreated?.(name, secret);
@@ -86,10 +95,12 @@ export function ControllerFormDialog({
 function ControllerForm({
   contractId,
   controller,
+  networks,
   onSaved,
 }: {
   contractId: string;
   controller?: Controller;
+  networks: NetworkOption[];
   onSaved: (name: string, secret?: string) => void;
 }) {
   const t = useTranslations('devices.controllerForm');
@@ -100,6 +111,13 @@ function ControllerForm({
     description: controller?.description ?? '',
     ipAddress: controller?.ipAddress ?? '',
     connectivity: controller?.connectivity ?? ('online' as Connectivity),
+    // A new controller starts on the contract's network when there is only one.
+    networkId:
+      (controller
+        ? controller.networkId
+        : networks.length === 1
+          ? networks[0]!.id
+          : null) ?? '',
   });
   const set = (name: keyof typeof values) => (value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
@@ -114,13 +132,17 @@ function ControllerForm({
     }
     return next;
   }, {});
+  const network = useTranslations('devices.networkField');
   const invalid = (name: 'name' | 'description' | 'ipAddress') =>
     !!state.invalid?.includes(name) ||
-    !!state.taken?.includes(name as 'name' | 'ipAddress');
+    !!state.taken?.includes(name as 'name' | 'ipAddress') ||
+    (name === 'ipAddress' && !!state.outside);
   const error = (name: 'name' | 'description' | 'ipAddress') =>
     state.taken?.includes(name as 'name' | 'ipAddress')
       ? t(`errors.${name}Taken`)
-      : t(`errors.${name}`);
+      : name === 'ipAddress' && state.outside
+        ? network('ipOutside')
+        : t(`errors.${name}`);
 
   return (
     <form action={action}>
@@ -171,6 +193,13 @@ function ControllerForm({
             <FieldDescription>{t('ipHint')}</FieldDescription>
           )}
         </Field>
+        <NetworkField
+          id="controller-network"
+          networks={networks}
+          value={values.networkId}
+          onChange={set('networkId')}
+          error={networkError(state)}
+        />
         <FieldSet>
           <FieldLegend variant="label">{t('connectivity')}</FieldLegend>
           <div className="grid gap-2 sm:grid-cols-2">

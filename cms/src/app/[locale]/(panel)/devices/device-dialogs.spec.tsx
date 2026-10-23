@@ -1,16 +1,27 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
 import { renderWithIntl } from '@/test/render';
-import { getProvisioning, linkActuator, saveController } from './actions';
+import {
+  getActuatorProvisioning,
+  getProvisioning,
+  linkActuator,
+  saveActuator,
+  saveController,
+} from './actions';
+import { ActuatorFormDialog } from './actuators-section';
+import { ActuatorProvisioningDialog } from './actuator-provisioning-dialog';
 import { ControllerFormDialog } from './controller-form-dialog';
-import { LinksDialog } from './links-dialog';
+import { LinksDialog, type ActuatorOption } from './links-dialog';
 import { ProvisioningDialog } from './provisioning-dialog';
 import { SecretDialog } from './secret-dialog';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('./actions', () => ({
   saveController: vi.fn(),
+  saveActuator: vi.fn(),
+  getActuatorProvisioning: vi.fn(),
   linkActuator: vi.fn(),
   rotateLinkKey: vi.fn(),
   unlinkActuator: vi.fn(),
@@ -18,6 +29,22 @@ vi.mock('./actions', () => ({
 }));
 
 beforeEach(() => vi.clearAllMocks());
+
+const networks = [
+  { id: 'net-1', name: 'Edificio' },
+  { id: 'net-2', name: 'Piscina' },
+];
+
+/** Picks an option of the network dropdown. */
+function chooseNetwork(name: string) {
+  fireEvent.click(screen.getByLabelText('Red'));
+  fireEvent.click(screen.getByRole('option', { name }));
+}
+
+/** The dialogs are portaled: their hidden inputs are outside the render container. */
+function networkInput() {
+  return document.querySelector('input[name="networkId"]');
+}
 
 describe('SecretDialog', () => {
   const secret = {
@@ -54,6 +81,7 @@ describe('ControllerFormDialog', () => {
     renderWithIntl(
       <ControllerFormDialog
         contractId="c1"
+        networks={networks}
         onCreated={onCreated}
         open
         onOpenChange={onOpenChange}
@@ -105,13 +133,233 @@ describe('ControllerFormDialog', () => {
     expect(screen.getByLabelText('Nombre')).toHaveValue('Lobby');
     expect(onCreated).not.toHaveBeenCalled();
   });
+
+  it('sends the chosen network, "Sin red" being empty', async () => {
+    vi.mocked(saveController).mockResolvedValue({ saved: true, secret: 's' });
+    renderForm();
+
+    expect(screen.getByLabelText('Red')).toHaveTextContent('Sin red');
+    chooseNetwork('Edificio');
+    fireEvent.click(screen.getByRole('button', { name: 'Crear controlador' }));
+
+    await waitFor(() => expect(saveController).toHaveBeenCalled());
+    const form = vi.mocked(saveController).mock.calls[0]![1];
+    expect(form.get('networkId')).toBe('net-1');
+  });
+
+  it("editing starts on the controller's network", () => {
+    renderWithIntl(
+      <ControllerFormDialog
+        contractId="c1"
+        networks={networks}
+        controller={{
+          id: 'ctl',
+          contractId: 'c1',
+          name: 'Lobby',
+          description: null,
+          ipAddress: '192.168.1.10',
+          networkId: 'net-2',
+          bleName: 'BLUTY-1',
+          connectivity: 'online',
+          thingName: null,
+          firmwareVersion: null,
+          status: 'offline',
+          lastSeenAt: null,
+          createdAt: '2026-10-22T00:00:00.000Z',
+        }}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Red')).toHaveTextContent('Piscina');
+    expect(networkInput()).toHaveValue('net-2');
+  });
+
+  it.each([
+    [
+      { outside: true as const },
+      'Dirección IP',
+      'Esa IP no está dentro de la red elegida, o es su puerta de enlace.',
+    ],
+    [
+      { network: 'linked' as const },
+      'Red',
+      'Está vinculado a otros dispositivos: desvincúlalo antes de cambiarlo de red.',
+    ],
+    [{ network: 'not_found' as const }, 'Red', 'Esa red ya no existe.'],
+  ])('shows %o under its field', async (state, label, message) => {
+    vi.mocked(saveController).mockResolvedValue(state);
+    renderForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear controlador' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByLabelText(label)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+  });
+});
+
+describe('ActuatorFormDialog', () => {
+  const gate = {
+    id: 'gate-1',
+    contractId: 'c1',
+    name: 'Portón principal',
+  } as never;
+
+  it('installs on a free gate, sending the chosen network', async () => {
+    vi.mocked(saveActuator).mockResolvedValue({ saved: true });
+    renderWithIntl(
+      <ActuatorFormDialog
+        contractId="c1"
+        freeGates={[gate]}
+        networks={networks}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Dirección IP'), {
+      target: { value: '192.168.1.20' },
+    });
+    chooseNetwork('Piscina');
+    fireEvent.click(screen.getByRole('button', { name: 'Instalar actuador' }));
+
+    await waitFor(() => expect(saveActuator).toHaveBeenCalled());
+    const form = vi.mocked(saveActuator).mock.calls[0]![1];
+    expect(Object.fromEntries(form)).toMatchObject({
+      contractId: 'c1',
+      gateId: 'gate-1',
+      ipAddress: '192.168.1.20',
+      networkId: 'net-2',
+    });
+  });
+
+  it('edits the IP and the network of an installed one; an IP outside it shows under the IP', async () => {
+    vi.mocked(saveActuator).mockResolvedValue({ outside: true });
+    renderWithIntl(
+      <ActuatorFormDialog
+        contractId="c1"
+        actuator={{
+          id: 'act',
+          contractId: 'c1',
+          gateId: 'gate-1',
+          ipAddress: '192.168.1.20',
+          networkId: 'net-1',
+          firmwareVersion: null,
+          createdAt: '2026-10-22T00:00:00.000Z',
+        }}
+        gateName="Portón principal"
+        networks={networks}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    expect(networkInput()).toHaveValue('net-1');
+    expect(screen.getByLabelText('Dirección IP')).toHaveValue('192.168.1.20');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(
+      await screen.findByText(
+        'Esa IP no está dentro de la red elegida, o es su puerta de enlace.',
+      ),
+    ).toBeInTheDocument();
+    const form = vi.mocked(saveActuator).mock.calls[0]![1];
+    expect(form.get('actuatorId')).toBe('act');
+  });
 });
 
 describe('LinksDialog', () => {
+  const onNet1 = { networkId: 'net-1', networkName: 'Edificio' };
   const actuators = [
-    { id: 'a1', gateName: 'Portón principal', ipAddress: '192.168.1.20' },
-    { id: 'a2', gateName: 'Piscina', ipAddress: '192.168.1.21' },
+    {
+      id: 'a1',
+      gateName: 'Portón principal',
+      ipAddress: '192.168.1.20',
+      ...onNet1,
+    },
+    { id: 'a2', gateName: 'Piscina', ipAddress: '192.168.1.21', ...onNet1 },
   ];
+
+  function renderLinks(
+    controllerNetworkId: string | null,
+    options: ActuatorOption[] = actuators,
+    onKey = vi.fn(),
+  ) {
+    return renderWithIntl(
+      <LinksDialog
+        contractId="c1"
+        controller={{
+          id: 'ctl',
+          name: 'Lobby',
+          networkId: controllerNetworkId,
+        }}
+        actuators={options}
+        linked={[]}
+        onKey={onKey}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+  }
+
+  it("only actuators on the controller's network can be linked; the others say why", () => {
+    renderLinks('net-1', [
+      actuators[0]!,
+      {
+        id: 'a3',
+        gateName: 'Garaje',
+        ipAddress: '10.0.0.5',
+        networkId: 'net-2',
+        networkName: 'Piscina',
+      },
+      {
+        id: 'a4',
+        gateName: 'Bodega',
+        ipAddress: '192.168.1.30',
+        networkId: null,
+        networkName: null,
+      },
+    ]);
+
+    const buttons = screen.getAllByRole('button', { name: /Vincular/ });
+    expect(buttons.map((button) => button.hasAttribute('disabled'))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(screen.getByText('En otra red: «Piscina»')).toBeInTheDocument();
+    expect(screen.getByText('Sin red')).toBeInTheDocument();
+  });
+
+  it('a controller without a network says so and links nothing', () => {
+    renderLinks(null);
+
+    expect(
+      screen.getByText(
+        'Este controlador no tiene red: edítalo y asígnale una para poder vincularlo.',
+      ),
+    ).toBeInTheDocument();
+    for (const button of screen.getAllByRole('button', { name: /Vincular/ })) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it('maps a link refused for being on different networks', async () => {
+    vi.mocked(linkActuator).mockResolvedValue({ error: 'different_network' });
+    renderLinks('net-1');
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Vincular/ })[0]!);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      'Están en redes distintas: solo se vinculan dispositivos de la misma red.',
+    );
+  });
 
   it('links an actuator and shows the pair key once', async () => {
     vi.mocked(linkActuator).mockResolvedValue({ localKey: 'k3y' });
@@ -119,7 +367,7 @@ describe('LinksDialog', () => {
     renderWithIntl(
       <LinksDialog
         contractId="c1"
-        controller={{ id: 'ctl', name: 'Lobby' }}
+        controller={{ id: 'ctl', name: 'Lobby', networkId: 'net-1' }}
         actuators={actuators}
         linked={['a1']}
         onKey={onKey}
@@ -151,6 +399,27 @@ describe('ProvisioningDialog', () => {
     controllerId: 'ctl-id',
     secret: 's3cr3t',
     gateIds: ['gate-1', 'gate-2'],
+    ipAddress: '192.168.1.10',
+    network: {
+      ssid: 'bluty-building',
+      password: 'wifi-pass',
+      netmask: '255.255.255.0',
+      gateway: '192.168.1.1',
+    },
+    actuators: [
+      {
+        actuatorId: 'act-1',
+        gateId: 'gate-1',
+        ipAddress: '192.168.1.20',
+        localKey: 'key-1',
+      },
+      {
+        actuatorId: 'act-2',
+        gateId: 'gate-2',
+        ipAddress: '192.168.1.21',
+        localKey: 'key-2',
+      },
+    ],
   };
   const command =
     'python tools/provision.py --controller-id ctl-id --secret=s3cr3t --gate gate-1 --gate gate-2 --output ~/nvs.bin';
@@ -160,6 +429,7 @@ describe('ProvisioningDialog', () => {
       <ProvisioningDialog
         contractId="c1"
         controller={{ id: 'ctl', name: 'Lobby' }}
+        actuatorNames={{ 'act-1': 'Portón principal' }}
         open
         onOpenChange={onOpenChange}
       />,
@@ -198,6 +468,55 @@ describe('ProvisioningDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copiar comando' }));
     });
     expect(writeText).toHaveBeenCalledWith(command);
+  });
+
+  it('also shows its IP, its network and each actuator with its pair key, every value copyable', async () => {
+    vi.mocked(getProvisioning).mockResolvedValue({ data });
+    const writeText = vi.fn(async () => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    renderDialog();
+
+    await submit('pw');
+
+    for (const value of [
+      '192.168.1.10',
+      'bluty-building',
+      'wifi-pass',
+      '255.255.255.0',
+      '192.168.1.1',
+      '192.168.1.20',
+      'key-1',
+      '192.168.1.21',
+      'key-2',
+    ]) {
+      expect(screen.getByText(value)).toBeInTheDocument();
+    }
+    // The gate's name when the page knows it; the actuator id otherwise.
+    expect(screen.getByText('Portón principal')).toBeInTheDocument();
+    expect(screen.getByText('act-2')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Copiar Contraseña del Wi-Fi' }),
+      );
+    });
+    expect(writeText).toHaveBeenCalledWith('wifi-pass');
+    await act(async () => {
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Copiar Clave del vínculo' })[1]!,
+      );
+    });
+    expect(writeText).toHaveBeenCalledWith('key-2');
+  });
+
+  it('a controller without a network: tells to assign one first', async () => {
+    vi.mocked(getProvisioning).mockResolvedValue({ error: 'without_network' });
+    renderDialog();
+
+    await submit('pw');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No tiene red asignada: edítalo y asígnale una antes de provisionarlo.',
+    );
   });
 
   it('a secret starting with "-" (base64url, 1 in 64) is passed as --secret=…, so argparse reads it as a value', async () => {
@@ -276,6 +595,18 @@ describe('ProvisioningDialog', () => {
     );
   });
 
+  it('an action that throws shows as unavailable instead of staying pending', async () => {
+    vi.mocked(getProvisioning).mockRejectedValue(new Error('offline'));
+    renderDialog();
+
+    await submit('pw');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No se pudo completar. Intenta de nuevo.',
+    );
+    expect(screen.getByRole('button', { name: 'Ver datos' })).toBeEnabled();
+  });
+
   it('without linked actuators it says so instead of giving a command the script would refuse', async () => {
     vi.mocked(getProvisioning).mockResolvedValue({
       data: { ...data, gateIds: [] },
@@ -326,5 +657,109 @@ describe('ProvisioningDialog', () => {
 
     expect(screen.queryByText('s3cr3t')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Tu contraseña')).toHaveValue('');
+  });
+});
+
+describe('ActuatorProvisioningDialog', () => {
+  const data = {
+    actuatorId: 'act-id',
+    ipAddress: '192.168.1.20',
+    network: {
+      ssid: 'bluty-building',
+      password: 'wifi-pass',
+      netmask: '255.255.255.0',
+      gateway: '192.168.1.1',
+    },
+    controllers: [
+      { controllerId: 'ctl-1', ipAddress: '192.168.1.10', localKey: 'key-1' },
+    ],
+  };
+
+  function Harness() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          reopen
+        </button>
+        <ActuatorProvisioningDialog
+          contractId="c1"
+          actuator={{ id: 'act', gateName: 'Portón principal' }}
+          controllerNames={{ 'ctl-1': 'Lobby' }}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      </>
+    );
+  }
+
+  async function submit(password: string) {
+    fireEvent.change(screen.getByLabelText('Tu contraseña'), {
+      target: { value: password },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ver datos' }));
+    });
+  }
+
+  it('asks for the password, then shows its id, IP, network and controllers with their keys', async () => {
+    vi.mocked(getActuatorProvisioning).mockResolvedValue({ data });
+    renderWithIntl(<Harness />);
+
+    expect(screen.queryByText('wifi-pass')).not.toBeInTheDocument();
+    await submit('my password');
+
+    expect(getActuatorProvisioning).toHaveBeenCalledWith(
+      { contractId: 'c1', actuatorId: 'act' },
+      'my password',
+      'es',
+    );
+    for (const value of [
+      'act-id',
+      '192.168.1.20',
+      'bluty-building',
+      'wifi-pass',
+      '255.255.255.0',
+      '192.168.1.1',
+      'Lobby',
+      '192.168.1.10',
+      'key-1',
+    ]) {
+      expect(screen.getByText(value)).toBeInTheDocument();
+    }
+    expect(screen.queryByText('Comando')).not.toBeInTheDocument();
+  });
+
+  it('closing forgets the data: opening again asks for the password', async () => {
+    vi.mocked(getActuatorProvisioning).mockResolvedValue({ data });
+    renderWithIntl(<Harness />);
+    await submit('pw');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() =>
+      expect(screen.queryByText('wifi-pass')).not.toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'reopen' }));
+
+    expect(screen.getByLabelText('Tu contraseña')).toHaveValue('');
+  });
+
+  it('a wrong password shows under the field; no network as an alert', async () => {
+    vi.mocked(getActuatorProvisioning).mockResolvedValue({
+      error: 'wrong_password',
+    });
+    renderWithIntl(<Harness />);
+    await submit('nope');
+    expect(
+      screen.getByText('La contraseña no es correcta.'),
+    ).toBeInTheDocument();
+
+    vi.mocked(getActuatorProvisioning).mockResolvedValue({
+      error: 'without_network',
+    });
+    await submit('pw');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No tiene red asignada: edítalo y asígnale una antes de provisionarlo.',
+    );
   });
 });

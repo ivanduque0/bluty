@@ -4,6 +4,7 @@ import { routing } from '@/i18n/routing';
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { actionApi, endSession } from '@/lib/api/action-api';
+import type { components } from '@/lib/api/schema';
 import type { Api } from '@/lib/api/server-api';
 
 type Result = { data?: unknown; error?: unknown; response: Response };
@@ -18,6 +19,32 @@ const errorCode = (result: Result) =>
 const ipv4 = z.ipv4();
 const field = (form: FormData, name: string) => String(form.get(name) ?? '');
 
+/**
+ * The device network chosen in the form: `undefined` when the form has no such field
+ * (nothing to change), `null` for "no network", `false` when it isn't an id.
+ */
+function networkField(form: FormData): string | null | undefined | false {
+  if (!form.has('networkId')) return undefined;
+  const value = field(form, 'networkId');
+  if (value === '') return null;
+  return z.uuid().safeParse(value).success ? value : false;
+}
+
+/** Errors about the device's network: under the IP (outside it) or the network field. */
+type NetworkFormError = { outside?: true; network?: 'not_found' | 'linked' };
+
+function networkFormError(result: Result): NetworkFormError | undefined {
+  switch (errorCode(result)) {
+    case 'IP_OUTSIDE_NETWORK':
+      return { outside: true };
+    case 'NETWORK_NOT_FOUND':
+      return { network: 'not_found' };
+    case 'DEVICE_LINKED_IN_NETWORK':
+      return { network: 'linked' };
+  }
+  return undefined;
+}
+
 /* ---------- Controllers ---------- */
 
 const controllerSchema = z.object({
@@ -27,9 +54,9 @@ const controllerSchema = z.object({
   connectivity: z.enum(['online', 'ble_only']),
 });
 
-type ControllerField = keyof typeof controllerSchema.shape;
+type ControllerField = keyof typeof controllerSchema.shape | 'networkId';
 
-export type ControllerFormState = {
+export type ControllerFormState = NetworkFormError & {
   saved?: boolean;
   /** Only when a controller is created: shown once, then it can only be rotated. */
   secret?: string;
@@ -53,14 +80,21 @@ export async function saveController(
     ipAddress: field(form, 'ipAddress').trim(),
     connectivity: field(form, 'connectivity'),
   });
-  if (!parsed.success) {
-    return {
-      invalid: [
-        ...new Set(parsed.error.issues.map((issue) => issue.path[0])),
-      ] as ControllerField[],
-    };
+  const networkId = networkField(form);
+  if (!parsed.success || networkId === false) {
+    const invalid = parsed.success
+      ? []
+      : (parsed.error.issues.map(
+          (issue) => issue.path[0],
+        ) as ControllerField[]);
+    if (networkId === false) invalid.push('networkId');
+    return { invalid: [...new Set(invalid)] };
   }
-  const body = { ...parsed.data, description: parsed.data.description || null };
+  const body = {
+    ...parsed.data,
+    description: parsed.data.description || null,
+    ...(networkId !== undefined && { networkId }),
+  };
 
   const api = await withApi(locale);
   const result = await (
@@ -85,7 +119,9 @@ export async function saveController(
 }
 
 /** Taken names and IPs go under their field; anything else above the form. */
-function deviceFormError(result: Result) {
+function deviceFormError(result: Result): ControllerFormState {
+  const network = networkFormError(result);
+  if (network) return network;
   switch (errorCode(result)) {
     case 'CONTROLLER_NAME_TAKEN':
       return { taken: ['name' as const] };
@@ -139,43 +175,75 @@ export async function rotateSecret(
   };
 }
 
-export type Provisioning = {
-  controllerId: string;
-  secret: string;
-  gateIds: string[];
-};
+export type Provisioning = components['schemas']['ProvisioningDto'];
+export type ActuatorProvisioning =
+  components['schemas']['ActuatorProvisioningDto'];
 
 export type ProvisioningFailure =
-  'wrong_password' | 'rate_limited' | 'not_found' | 'unavailable';
+  | 'wrong_password'
+  | 'rate_limited'
+  | 'without_network'
+  | 'not_found'
+  | 'unavailable';
 
-/**
- * The controller's current secret and gates, to provision its board without rotating the
- * secret (ADR-0013). Asks for the user's password; changes nothing.
- */
-export async function getProvisioning(
-  ids: ControllerIds,
-  currentPassword: string,
+/** What a call guarded by the user's password answers: its data, or why not. */
+export type Guarded<T> =
+  { data: T; error?: undefined } | { error: ProvisioningFailure };
+
+/** Maps a call that needs the user's password (ADR-0013); changes nothing, so no refresh. */
+async function guarded<T>(
   locale: string,
-): Promise<
-  { data: Provisioning; error?: undefined } | { error: ProvisioningFailure }
-> {
-  const api = await withApi(locale);
-  const result = await api
-    .POST(
-      '/cms/contracts/{contractId}/controllers/{controllerId}/provisioning',
-      { params: { path: ids }, body: { currentPassword } },
-    )
-    .catch(() => null);
+  request: Promise<Result & { data?: T }>,
+): Promise<Guarded<T>> {
+  const result = await request.catch(() => null);
   if (!result) return { error: 'unavailable' };
   if (result.response.status === 401) return endSession(locale);
   if (result.data) return { data: result.data };
-  if (errorCode(result) === 'WRONG_CURRENT_PASSWORD') {
-    return { error: 'wrong_password' };
+  switch (errorCode(result)) {
+    case 'WRONG_CURRENT_PASSWORD':
+      return { error: 'wrong_password' };
+    case 'DEVICE_WITHOUT_NETWORK':
+      return { error: 'without_network' };
   }
   if (result.response.status === 429) return { error: 'rate_limited' };
   return {
     error: result.response.status === 404 ? 'not_found' : 'unavailable',
   };
+}
+
+/**
+ * The controller's current secret, gates, network and pair keys, to provision its board
+ * without rotating anything (ADR-0013, ADR-0014). Asks for the user's password.
+ */
+export async function getProvisioning(
+  ids: ControllerIds,
+  currentPassword: string,
+  locale: string,
+): Promise<Guarded<Provisioning>> {
+  const api = await withApi(locale);
+  return guarded(
+    locale,
+    api.POST(
+      '/cms/contracts/{contractId}/controllers/{controllerId}/provisioning',
+      { params: { path: ids }, body: { currentPassword } },
+    ),
+  );
+}
+
+/** The actuator's IP, network and pair keys, to provision its board (ADR-0014). */
+export async function getActuatorProvisioning(
+  ids: { contractId: string; actuatorId: string },
+  currentPassword: string,
+  locale: string,
+): Promise<Guarded<ActuatorProvisioning>> {
+  const api = await withApi(locale);
+  return guarded(
+    locale,
+    api.POST(
+      '/cms/contracts/{contractId}/actuators/{actuatorId}/provisioning',
+      { params: { path: ids }, body: { currentPassword } },
+    ),
+  );
 }
 
 export async function deleteController(
@@ -195,7 +263,10 @@ export async function deleteController(
 
 export type KeyResult =
   | { localKey: string; error?: undefined }
-  | { error: Failure | 'already_linked' };
+  | {
+      error:
+        Failure | 'already_linked' | 'different_network' | 'without_network';
+    };
 
 /** Lets the controller drive the actuator. Returns the pair's key, shown only now. */
 export async function linkActuator(
@@ -242,6 +313,13 @@ async function keyResult(
     refresh();
     return { error: 'already_linked' };
   }
+  // Links only join devices on one network (ADR-0014).
+  if (errorCode(result) === 'DIFFERENT_NETWORK') {
+    return { error: 'different_network' };
+  }
+  if (errorCode(result) === 'DEVICE_WITHOUT_NETWORK') {
+    return { error: 'without_network' };
+  }
   return {
     error: result.response.status === 404 ? 'not_found' : 'unavailable',
   };
@@ -263,14 +341,14 @@ export async function unlinkActuator(
 
 /* ---------- Actuators ---------- */
 
-export type ActuatorFormState = {
+export type ActuatorFormState = NetworkFormError & {
   saved?: boolean;
   error?: 'not_found' | 'unavailable';
-  invalid?: ('gateId' | 'ipAddress')[];
+  invalid?: ('gateId' | 'ipAddress' | 'networkId')[];
   taken?: ('gateId' | 'ipAddress')[];
 };
 
-/** Installs an actuator on a gate (no `actuatorId` in the form) or changes its IP. */
+/** Installs an actuator on a gate (no `actuatorId` in the form) or changes its IP and network. */
 export async function saveActuator(
   _previous: ActuatorFormState,
   form: FormData,
@@ -285,18 +363,21 @@ export async function saveActuator(
   if (!ipv4.safeParse(ipAddress).success) invalid.push('ipAddress');
   if (!actuatorId && !z.uuid().safeParse(gateId).success)
     invalid.push('gateId');
-  if (invalid.length) return { invalid };
+  const networkId = networkField(form);
+  if (networkId === false) invalid.push('networkId');
+  if (invalid.length || networkId === false) return { invalid };
+  const network = networkId !== undefined ? { networkId } : {};
 
   const api = await withApi(locale);
   const result = await (
     actuatorId
       ? api.PATCH('/cms/contracts/{contractId}/actuators/{actuatorId}', {
           params: { path: { contractId, actuatorId } },
-          body: { ipAddress },
+          body: { ipAddress, ...network },
         })
       : api.POST('/cms/contracts/{contractId}/actuators', {
           params: { path: { contractId } },
-          body: { gateId, ipAddress },
+          body: { gateId, ipAddress, ...network },
         })
   ).catch(() => null);
   if (!result) return { error: 'unavailable' };
@@ -305,6 +386,8 @@ export async function saveActuator(
     refresh();
     return { saved: true };
   }
+  const networkError = networkFormError(result);
+  if (networkError) return networkError;
   switch (errorCode(result)) {
     case 'IP_ADDRESS_TAKEN':
       return { taken: ['ipAddress'] };
@@ -327,5 +410,125 @@ export async function deleteActuator(
     api.DELETE('/cms/contracts/{contractId}/actuators/{actuatorId}', {
       params: { path: ids },
     }),
+  );
+}
+
+/* ---------- Device networks (ADR-0014) ---------- */
+
+/** Printable ASCII, 8–63 characters: a WPA2 passphrase, as the API checks it. */
+const wifiPassword = z.string().regex(/^[\x20-\x7E]{8,63}$/);
+
+const networkSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  ssid: z.string().min(1).max(32),
+  password: wifiPassword.optional(),
+  netmask: ipv4,
+  gateway: ipv4,
+});
+
+type NetworkField = keyof typeof networkSchema.shape;
+
+export type NetworkFormState = {
+  saved?: boolean;
+  error?: 'not_found' | 'unavailable';
+  invalid?: NetworkField[];
+  /** Another network of the contract has that name. */
+  taken?: true;
+  /** The new netmask or gateway would leave some of its devices' IPs outside it. */
+  devicesOutside?: true;
+};
+
+/**
+ * Adds a network (no `networkId` in the form) or edits one. Editing with an empty
+ * password keeps the current one.
+ */
+export async function saveNetwork(
+  _previous: NetworkFormState,
+  form: FormData,
+): Promise<NetworkFormState> {
+  const locale = field(form, 'locale') || routing.defaultLocale;
+  const contractId = field(form, 'contractId');
+  const networkId = field(form, 'networkId') || undefined;
+  const password = field(form, 'password');
+  const parsed = networkSchema.safeParse({
+    name: field(form, 'name'),
+    ssid: field(form, 'ssid'),
+    password: password === '' && networkId ? undefined : password,
+    netmask: field(form, 'netmask').trim(),
+    gateway: field(form, 'gateway').trim(),
+  });
+  if (!parsed.success) {
+    return {
+      invalid: [
+        ...new Set(parsed.error.issues.map((issue) => issue.path[0])),
+      ] as NetworkField[],
+    };
+  }
+  const { password: newPassword, ...rest } = parsed.data;
+
+  const api = await withApi(locale);
+  const result = await (
+    networkId
+      ? api.PATCH('/cms/contracts/{contractId}/device-networks/{networkId}', {
+          params: { path: { contractId, networkId } },
+          body: newPassword ? { ...rest, password: newPassword } : rest,
+        })
+      : api.POST('/cms/contracts/{contractId}/device-networks', {
+          params: { path: { contractId } },
+          body: { ...rest, password: newPassword ?? '' },
+        })
+  ).catch(() => null);
+  if (!result) return { error: 'unavailable' };
+  if (result.response.status === 401) return endSession(locale);
+  if (result.response.ok) {
+    refresh();
+    return { saved: true };
+  }
+  switch (errorCode(result)) {
+    case 'NETWORK_NAME_TAKEN':
+      return { taken: true };
+    case 'INVALID_NETMASK':
+      return { invalid: ['netmask'] };
+    case 'INVALID_GATEWAY':
+      return { invalid: ['gateway'] };
+    case 'DEVICE_IP_OUTSIDE_NETWORK':
+      return { devicesOutside: true };
+  }
+  return {
+    error: result.response.status === 404 ? 'not_found' : 'unavailable',
+  };
+}
+
+type NetworkIds = { contractId: string; networkId: string };
+
+/** Deletes a network no device is anchored to. */
+export async function deleteNetwork(
+  ids: NetworkIds,
+  locale: string,
+): Promise<Failure | 'in_use' | undefined> {
+  const api = await withApi(locale);
+  const result = await api
+    .DELETE('/cms/contracts/{contractId}/device-networks/{networkId}', {
+      params: { path: ids },
+    })
+    .catch(() => null);
+  if (!result) return 'unavailable';
+  if (errorCode(result) === 'NETWORK_IN_USE') return 'in_use';
+  return settle(locale, Promise.resolve(result));
+}
+
+/** The network's Wi-Fi password, with the user's own password (ADR-0014). */
+export async function getNetworkPassword(
+  ids: NetworkIds,
+  currentPassword: string,
+  locale: string,
+): Promise<Guarded<{ password: string }>> {
+  const api = await withApi(locale);
+  return guarded(
+    locale,
+    api.POST(
+      '/cms/contracts/{contractId}/device-networks/{networkId}/password',
+      { params: { path: ids }, body: { currentPassword } },
+    ),
   );
 }

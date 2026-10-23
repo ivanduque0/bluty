@@ -2,6 +2,7 @@
 
 import {
   DoorOpenIcon,
+  FileKeyIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -56,26 +57,42 @@ import {
   saveActuator,
   type ActuatorFormState,
 } from './actions';
+import { ActuatorProvisioningDialog } from './actuator-provisioning-dialog';
+import {
+  NetworkField,
+  networkError,
+  type NetworkOption,
+} from './network-field';
 
 type Actuator = components['schemas']['ActuatorResponseDto'];
 type Gate = components['schemas']['GateResponseDto'];
 
-/** The contract's actuators, one per gate: install, change the IP, remove. */
+/**
+ * The contract's actuators, one per gate: install, change the IP and network, see the
+ * provisioning data (with the password), remove.
+ */
 export function ActuatorsSection({
   contractId,
   actuators,
   gates,
+  networks,
   controllerCount,
+  controllerNames,
 }: {
   contractId: string;
   actuators: Actuator[];
   gates: Gate[];
+  networks: NetworkOption[];
   /** How many controllers drive each actuator. */
   controllerCount: Record<string, number>;
+  /** Controller id → name, to label pair keys in the provisioning data. */
+  controllerNames: Record<string, string>;
 }) {
   const t = useTranslations('devices.actuators');
   const gateName = (id: string) =>
     gates.find((gate) => gate.id === id)?.name ?? '—';
+  const networkName = (id: string | null) =>
+    networks.find((network) => network.id === id)?.name ?? t('noNetwork');
   // A gate takes one actuator.
   const freeGates = gates.filter(
     (gate) => !actuators.some((actuator) => actuator.gateId === gate.id),
@@ -90,6 +107,7 @@ export function ActuatorsSection({
           <ActuatorFormDialog
             contractId={contractId}
             freeGates={freeGates}
+            networks={networks}
             trigger={
               <Button size="sm" disabled={freeGates.length === 0}>
                 <PlusIcon />
@@ -115,6 +133,7 @@ export function ActuatorsSection({
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead className="pl-4">{t('gate')}</TableHead>
                   <TableHead>{t('ipAddress')}</TableHead>
+                  <TableHead>{t('network')}</TableHead>
                   <TableHead>{t('firmware')}</TableHead>
                   <TableHead>{t('controllers')}</TableHead>
                   <TableHead className="w-12 pr-4">
@@ -128,7 +147,10 @@ export function ActuatorsSection({
                     key={actuator.id}
                     actuator={actuator}
                     gateName={gateName(actuator.gateId)}
+                    networkName={networkName(actuator.networkId)}
+                    networks={networks}
                     controllers={controllerCount[actuator.id] ?? 0}
+                    controllerNames={controllerNames}
                   />
                 ))}
               </TableBody>
@@ -143,15 +165,23 @@ export function ActuatorsSection({
 function ActuatorRow({
   actuator,
   gateName,
+  networkName,
+  networks,
   controllers,
+  controllerNames,
 }: {
   actuator: Actuator;
   gateName: string;
+  networkName: string;
+  networks: NetworkOption[];
   controllers: number;
+  controllerNames: Record<string, string>;
 }) {
   const t = useTranslations('devices.actuators');
   const locale = useLocale();
-  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<
+    'edit' | 'provisioning' | 'delete' | null
+  >(null);
   const onOpenChange = (open: boolean) => !open && setDialog(null);
 
   return (
@@ -163,6 +193,11 @@ function ActuatorRow({
         </div>
       </TableCell>
       <TableCell className="font-mono text-sm">{actuator.ipAddress}</TableCell>
+      <TableCell
+        className={actuator.networkId ? undefined : 'text-muted-foreground'}
+      >
+        {networkName}
+      </TableCell>
       <TableCell className="text-muted-foreground font-mono text-xs">
         {actuator.firmwareVersion ?? '—'}
       </TableCell>
@@ -172,9 +207,14 @@ function ActuatorRow({
           label={t('rowActions', { gate: gateName })}
           actions={[
             {
-              label: t('editIp'),
+              label: t('edit'),
               icon: PencilIcon,
               onSelect: () => setDialog('edit'),
+            },
+            {
+              label: t('provisioning'),
+              icon: FileKeyIcon,
+              onSelect: () => setDialog('provisioning'),
             },
             {
               label: t('delete'),
@@ -188,7 +228,15 @@ function ActuatorRow({
           contractId={actuator.contractId}
           actuator={actuator}
           gateName={gateName}
+          networks={networks}
           open={dialog === 'edit'}
+          onOpenChange={onOpenChange}
+        />
+        <ActuatorProvisioningDialog
+          contractId={actuator.contractId}
+          actuator={{ id: actuator.id, gateName }}
+          controllerNames={controllerNames}
+          open={dialog === 'provisioning'}
           onOpenChange={onOpenChange}
         />
         <ConfirmDialog
@@ -218,14 +266,15 @@ function ActuatorRow({
 }
 
 /**
- * Install an actuator on a free gate, or change an installed one's IP. To move one to
- * another gate, delete it and install it again (the API has no move).
+ * Install an actuator on a free gate, or change an installed one's IP and network. To
+ * move one to another gate, delete it and install it again (the API has no move).
  */
-function ActuatorFormDialog({
+export function ActuatorFormDialog({
   contractId,
   actuator,
   gateName,
   freeGates = [],
+  networks = [],
   trigger,
   open: openProp,
   onOpenChange,
@@ -234,6 +283,7 @@ function ActuatorFormDialog({
   actuator?: Actuator;
   gateName?: string;
   freeGates?: Gate[];
+  networks?: NetworkOption[];
   trigger?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -261,6 +311,7 @@ function ActuatorFormDialog({
           contractId={contractId}
           actuator={actuator}
           freeGates={freeGates}
+          networks={networks}
           onSaved={() => setOpen(false)}
         />
       </DialogContent>
@@ -272,17 +323,28 @@ function ActuatorForm({
   contractId,
   actuator,
   freeGates,
+  networks,
   onSaved,
 }: {
   contractId: string;
   actuator?: Actuator;
   freeGates: Gate[];
+  networks: NetworkOption[];
   onSaved: () => void;
 }) {
   const t = useTranslations('devices.actuators.form');
+  const network = useTranslations('devices.networkField');
   const locale = useLocale();
   const [gateId, setGateId] = useState(freeGates[0]?.id);
   const [ipAddress, setIpAddress] = useState(actuator?.ipAddress ?? '');
+  // A new actuator starts on the contract's network when there is only one.
+  const [networkId, setNetworkId] = useState(
+    (actuator
+      ? actuator.networkId
+      : networks.length === 1
+        ? networks[0]!.id
+        : null) ?? '',
+  );
   const [state, action, pending] = useActionState<ActuatorFormState, FormData>(
     async (previous, form) => {
       const next = await saveActuator(previous, form);
@@ -295,9 +357,13 @@ function ActuatorForm({
     {},
   );
   const invalid = (name: 'gateId' | 'ipAddress') =>
-    !!state.invalid?.includes(name) || !!state.taken?.includes(name);
+    !!state.invalid?.includes(name) ||
+    !!state.taken?.includes(name) ||
+    (name === 'ipAddress' && !!state.outside);
   const error = (name: 'gateId' | 'ipAddress') =>
-    t(`errors.${name}${state.taken?.includes(name) ? 'Taken' : ''}`);
+    name === 'ipAddress' && state.outside && !state.taken?.includes(name)
+      ? network('ipOutside')
+      : t(`errors.${name}${state.taken?.includes(name) ? 'Taken' : ''}`);
 
   return (
     <form action={action}>
@@ -357,6 +423,13 @@ function ActuatorForm({
             <FieldDescription>{t('ipHint')}</FieldDescription>
           )}
         </Field>
+        <NetworkField
+          id="actuator-network"
+          networks={networks}
+          value={networkId}
+          onChange={setNetworkId}
+          error={networkError(state)}
+        />
       </FieldGroup>
       <DialogFooter className="mt-6">
         <DialogClose asChild>

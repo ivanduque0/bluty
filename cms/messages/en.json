@@ -380,15 +380,36 @@
       "done": "I've saved it",
       "onlyOnce": "It's shown only this once. A controller's secret can be seen again under “Provisioning data”; a lost pair key has to be rotated."
     },
+    "passwordGate": {
+      "password": "Your password",
+      "passwordHint": "Viewing it is recorded in the audit log.",
+      "pending": "Checking…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "errors": {
+        "wrong_password": "That password isn't right.",
+        "rate_limited": "Too many attempts. Wait a minute and try again.",
+        "without_network": "It has no network: edit it and assign one before provisioning it.",
+        "unavailable": "It couldn't be done. Try again."
+      }
+    },
+    "deviceData": {
+      "ipAddress": "IP",
+      "network": "Wi-Fi network",
+      "ssid": "SSID",
+      "wifiPassword": "Wi-Fi password",
+      "netmask": "Netmask",
+      "gateway": "Gateway",
+      "localKey": "Link key",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyValue": "Copy {label}"
+    },
     "provisioning": {
       "title": "Provisioning data of {name}",
       "description": "To load the controller (or replace its board) with its current secret, without rotating it, so no app has to sync again. Confirm your password.",
       "shownDescription": "Use them with tools/provision.py, as firmware/FLASHING.md explains.",
-      "password": "Your password",
-      "passwordHint": "Viewing it is recorded in the audit log.",
       "submit": "Show data",
-      "pending": "Checking…",
-      "cancel": "Cancel",
       "controllerId": "Controller ID",
       "secret": "Secret",
       "gates": "Gates",
@@ -397,13 +418,107 @@
       "copied": "Copied",
       "copyCommand": "Copy command",
       "noGates": "It has no linked actuators: link at least one before provisioning it.",
-      "warning": "It holds the controller's secret: don't share it or paste it into chats or tickets.",
-      "close": "Close",
+      "warning": "It holds the controller's secret, the Wi-Fi password and the link keys: don't share it or paste it into chats or tickets.",
+      "actuators": "Linked actuators",
+      "notFound": "This controller no longer exists."
+    },
+    "actuatorProvisioning": {
+      "title": "Provisioning data of the actuator of “{gate}”",
+      "description": "Its IP, its network and the keys of the controllers that drive it, to load the actuator (or replace its board) without rotating anything. Confirm your password.",
+      "shownDescription": "Load them into the actuator when provisioning it.",
+      "submit": "Show data",
+      "actuatorId": "Actuator ID",
+      "controllers": "Controllers that drive it",
+      "controllerId": "Controller ID",
+      "noControllers": "No controller is linked to this actuator yet.",
+      "warning": "It holds the Wi-Fi password and the link keys: don't share it or paste it into chats or tickets.",
+      "notFound": "This actuator no longer exists."
+    },
+    "networks": {
+      "title": "Networks",
+      "description": "The Wi-Fi networks the contract's devices join. Each controller and actuator is anchored to one, and only devices on the same network can be linked.",
+      "new": "New network",
+      "empty": "No networks",
+      "emptyDescription": "Add the building's Wi-Fi network: without it, devices can't be linked or provisioned.",
+      "name": "Network",
+      "ssid": "SSID",
+      "netmask": "Netmask",
+      "gateway": "Gateway",
+      "devices": "Devices",
+      "actions": "Actions",
+      "rowActions": "Actions for “{name}”",
+      "edit": "Edit",
+      "viewPassword": "Show password",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "none": "No network",
+      "deleteConfirm": {
+        "title": "Delete the network “{name}”?",
+        "description": "It's deleted with its password, which can't be recovered. Only a network no device is anchored to can be deleted. It's recorded in the audit log.",
+        "confirm": "Delete network",
+        "pending": "Deleting…"
+      },
+      "deleted": "The network “{name}” was deleted.",
       "errors": {
-        "wrong_password": "That password isn't right.",
-        "rate_limited": "Too many attempts. Wait a minute and try again.",
-        "not_found": "This controller no longer exists.",
-        "unavailable": "It couldn't be done. Try again."
+        "in_use": "Some devices are anchored to this network: unlink them and move them to another network (or to “No network”) before deleting it.",
+        "not_found": "This network no longer exists.",
+        "unavailable": "Couldn't complete it. Please try again."
+      },
+      "form": {
+        "createTitle": "New network",
+        "createDescription": "The password is stored encrypted; afterwards it can only be viewed by confirming your password.",
+        "editTitle": "Edit network",
+        "editDescription": "Changes are recorded in the audit log, without the password.",
+        "name": "Name",
+        "namePlaceholder": "Building",
+        "ssid": "SSID",
+        "ssidHint": "The Wi-Fi network's name, as the devices will look for it.",
+        "password": "Wi-Fi password",
+        "passwordHint": "8 to 63 characters (WPA2).",
+        "passwordKeepHint": "Leave it empty to keep the current one.",
+        "netmask": "Netmask",
+        "gateway": "Gateway",
+        "gatewayHint": "The router's IP. Devices use other IPs of the same network.",
+        "cancel": "Cancel",
+        "create": "Create network",
+        "creating": "Creating…",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "created": "Network created.",
+        "saved": "Network updated.",
+        "errors": {
+          "name": "The name must be 2 to 60 characters long.",
+          "nameTaken": "There is already a network with that name in this contract.",
+          "ssid": "The SSID must be 1 to 32 characters long.",
+          "password": "Enter 8 to 63 characters: unaccented letters, numbers, spaces or symbols.",
+          "netmask": "Enter a valid netmask, e.g. 255.255.255.0.",
+          "gateway": "Enter an IPv4 of the network the netmask defines, e.g. 192.168.1.1.",
+          "devicesOutside": "With these values, some of the network's devices would have an IP outside it. Change their IPs first.",
+          "not_found": "The network or the contract no longer exists.",
+          "unavailable": "Couldn't save. Please try again."
+        }
+      },
+      "password": {
+        "title": "Password of “{name}”",
+        "description": "To set up the access point or remember it. Confirm your password.",
+        "shownDescription": "The password of the Wi-Fi network “{ssid}”.",
+        "submit": "Show password",
+        "warning": "Don't share it or paste it into chats or tickets.",
+        "notFound": "This network no longer exists."
+      }
+    },
+    "networkField": {
+      "network": "Network",
+      "networkPlaceholder": "Choose a network…",
+      "networkSearch": "Search network…",
+      "networkNoResults": "No network matches.",
+      "none": "No network",
+      "networkHint": "Its IP must be inside this network. Without a network it can't be linked or provisioned.",
+      "ipOutside": "That IP isn't inside the chosen network, or it's its gateway.",
+      "networkErrors": {
+        "not_found": "That network no longer exists.",
+        "linked": "It's linked to other devices: unlink it before moving it to another network.",
+        "invalid": "Choose a network from the list."
       }
     },
     "controllers": {
@@ -414,6 +529,8 @@
       "emptyDescription": "Register the building's controller to get the secret to install on it.",
       "name": "Controller",
       "ipAddress": "IP",
+      "network": "Network",
+      "noNetwork": "No network",
       "status": "Status",
       "firmware": "Firmware",
       "actuators": "Actuators",
@@ -491,6 +608,9 @@
       "title": "Actuators of {name}",
       "description": "Which gates this controller can drive. Each link has its own key, which you'll see only once.",
       "noActuators": "This contract has no actuators. Install one first.",
+      "noNetwork": "This controller has no network: edit it and assign one to link it.",
+      "otherNetwork": "On another network: “{network}”",
+      "withoutNetwork": "No network",
       "linked": "Linked",
       "link": "Link",
       "rotate": "Rotate key",
@@ -507,6 +627,8 @@
       },
       "errors": {
         "already_linked": "It was already linked. Use “Rotate key” to get a new key.",
+        "different_network": "They're on different networks: only devices on the same network can be linked.",
+        "without_network": "One of them has no network: assign it one before linking them.",
         "not_found": "The controller or the actuator no longer exists.",
         "unavailable": "Couldn't complete it. Please try again."
       }
@@ -520,11 +642,14 @@
       "noGates": "Create the contract's gates first.",
       "gate": "Gate",
       "ipAddress": "IP",
+      "network": "Network",
+      "noNetwork": "No network",
       "firmware": "Firmware",
       "controllers": "Controllers",
       "actions": "Actions",
       "rowActions": "Actions for the actuator of “{gate}”",
-      "editIp": "Change IP",
+      "edit": "Edit",
+      "provisioning": "Provisioning data",
       "delete": "Delete",
       "cancel": "Cancel",
       "deleteConfirm": {
@@ -541,8 +666,8 @@
       "form": {
         "createTitle": "New actuator",
         "createDescription": "It's installed on a gate that doesn't have one yet.",
-        "editTitle": "IP of the actuator of “{gate}”",
-        "editDescription": "To move it to another gate, delete it and install it again.",
+        "editTitle": "Edit the actuator of “{gate}”",
+        "editDescription": "Its IP and network. To move it to another gate, delete it and install it again.",
         "gate": "Gate",
         "gatePlaceholder": "Choose a gate…",
         "gateSearch": "Search gate…",
@@ -556,7 +681,7 @@
         "save": "Save",
         "saving": "Saving…",
         "created": "Actuator installed.",
-        "saved": "IP updated.",
+        "saved": "Actuator updated.",
         "errors": {
           "gateId": "Choose a gate.",
           "gateIdTaken": "That gate already has an actuator.",
