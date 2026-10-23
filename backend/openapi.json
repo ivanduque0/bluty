@@ -7866,9 +7866,7 @@
           "ssid": {
             "type": "string",
             "description": "The Wi-Fi network's name, as the devices will look for it.",
-            "example": "bluty-building",
-            "minLength": 1,
-            "maxLength": 32
+            "example": "bluty-building"
           },
           "password": {
             "type": "string",
@@ -7952,9 +7950,7 @@
           },
           "ssid": {
             "type": "string",
-            "example": "bluty-building",
-            "minLength": 1,
-            "maxLength": 32
+            "example": "bluty-building"
           },
           "password": {
             "type": "string",

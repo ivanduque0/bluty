@@ -5,9 +5,10 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateBy,
   ValidateIf,
 } from 'class-validator';
-import type { DeviceNetwork } from '../../domain/device-network.js';
+import { isSsid, type DeviceNetwork } from '../../domain/device-network.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -15,6 +16,17 @@ const trim = ({ value }: { value: unknown }) =>
 /** A WPA2-PSK passphrase: 8 to 63 printable ASCII characters. */
 const WPA2_PASSPHRASE = /^[\x20-\x7E]{8,63}$/;
 const WPA2_MESSAGE = 'password must be 8 to 63 printable ASCII characters';
+
+/** 1 to 32 bytes in UTF-8, no control characters (see `isSsid`). */
+const IsSsid = () =>
+  ValidateBy({
+    name: 'isSsid',
+    validator: {
+      validate: (value: unknown) => typeof value === 'string' && isSsid(value),
+      defaultMessage: () =>
+        'ssid must be 1 to 32 bytes in UTF-8, without control characters',
+    },
+  });
 
 export class CreateDeviceNetworkDto {
   /**
@@ -32,8 +44,7 @@ export class CreateDeviceNetworkDto {
    * @example "bluty-building"
    */
   @IsString()
-  @MinLength(1)
-  @MaxLength(32)
+  @IsSsid()
   ssid: string;
 
   /**
@@ -77,8 +88,7 @@ export class UpdateDeviceNetworkDto {
   /** @example "bluty-building" */
   @ValidateIf((dto: UpdateDeviceNetworkDto) => dto.ssid !== undefined)
   @IsString()
-  @MinLength(1)
-  @MaxLength(32)
+  @IsSsid()
   ssid?: string;
 
   /** @example "correct-horse-battery" */

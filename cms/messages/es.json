@@ -490,7 +490,7 @@
         "errors": {
           "name": "El nombre debe tener entre 2 y 60 caracteres.",
           "nameTaken": "Ya hay una red con ese nombre en este contrato.",
-          "ssid": "El SSID debe tener entre 1 y 32 caracteres.",
+          "ssid": "El SSID debe ocupar entre 1 y 32 bytes (la ñ y las letras con tilde cuentan doble) y no llevar tabulaciones ni saltos de línea.",
           "password": "Escribe entre 8 y 63 caracteres: letras sin tildes ni eñes, números, espacios o símbolos.",
           "netmask": "Escribe una máscara válida, por ejemplo 255.255.255.0.",
           "gateway": "Escribe una IPv4 de la red que define la máscara, por ejemplo 192.168.1.1.",

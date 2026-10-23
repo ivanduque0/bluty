@@ -522,6 +522,21 @@ describe('saveNetwork', () => {
     expect(api.POST).not.toHaveBeenCalled();
   });
 
+  it('counts the SSID in bytes and refuses control characters, like the API and the devices', async () => {
+    const api = apiAnswering(reply(201, {}));
+
+    // 17 characters but 34 bytes; then a tab.
+    for (const ssid of ['ñ'.repeat(17), 'a\tb']) {
+      await expect(
+        saveNetwork({}, formData({ ...fields, ssid })),
+      ).resolves.toEqual({ invalid: ['ssid'] });
+    }
+    expect(api.POST).not.toHaveBeenCalled();
+
+    await saveNetwork({}, formData({ ...fields, ssid: 'ñ'.repeat(16) }));
+    expect(api.POST).toHaveBeenCalled();
+  });
+
   it('validates like the API without calling it', async () => {
     const api = apiAnswering(reply(201, {}));
 

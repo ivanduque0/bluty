@@ -418,9 +418,16 @@ export async function deleteActuator(
 /** Printable ASCII, 8–63 characters: a WPA2 passphrase, as the API checks it. */
 const wifiPassword = z.string().regex(/^[\x20-\x7E]{8,63}$/);
 
+/** 1–32 bytes in UTF-8 (802.11 counts bytes) and no control characters, as the API checks it. */
+const ssid = z.string().refine((value) => {
+  const bytes = new TextEncoder().encode(value).length;
+  // eslint-disable-next-line no-control-regex
+  return bytes >= 1 && bytes <= 32 && !/[\u0000-\u001f\u007f]/.test(value);
+});
+
 const networkSchema = z.object({
   name: z.string().trim().min(2).max(60),
-  ssid: z.string().min(1).max(32),
+  ssid,
   password: wifiPassword.optional(),
   netmask: ipv4,
   gateway: ipv4,

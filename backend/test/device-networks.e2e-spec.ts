@@ -140,6 +140,9 @@ describe('Device networks (e2e)', () => {
     await send({ name: 'X' }).expect(400);
     await send({ ssid: '' }).expect(400);
     await send({ ssid: 'x'.repeat(33) }).expect(400);
+    // 17 characters but 34 bytes, and a control character: the devices can't take them.
+    await send({ ssid: 'ñ'.repeat(17) }).expect(400);
+    await send({ ssid: 'a\tb' }).expect(400);
     await send({ password: 'short' }).expect(400);
     await send({ password: 'x'.repeat(64) }).expect(400);
     await send({ password: 'contraseña-wifi' }).expect(400);

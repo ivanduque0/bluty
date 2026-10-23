@@ -28,6 +28,16 @@ export interface NetworkSettings {
 }
 
 /** Never includes the password. */
+/**
+ * 1 to 32 bytes in UTF-8 (802.11's limit, in bytes, not characters) and no control
+ * characters, as the devices' provisioning scripts accept it (ADR-0014).
+ */
+export function isSsid(ssid: string): boolean {
+  const bytes = Buffer.byteLength(ssid, 'utf8');
+  // eslint-disable-next-line no-control-regex
+  return bytes >= 1 && bytes <= 32 && !/[\u0000-\u001f\u007f]/.test(ssid);
+}
+
 export function deviceNetworkSnapshot(network: DeviceNetwork): AuditSnapshot {
   return {
     id: network.id,
