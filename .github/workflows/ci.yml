@@ -269,6 +269,14 @@ jobs:
           . "$IDF_PATH/export.sh" > /dev/null
           python -m unittest
 
+      # The actuator's image is built with ESP-IDF's generator too: ESP8266_RTOS_SDK v3.4 reads
+      # the same NVS format (ADR-0014), so its script is tested here without that SDK.
+      - name: Actuator provisioning script tests
+        working-directory: firmware/actuator/tools
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          python -m unittest
+
       - name: Build the controller firmware
         working-directory: firmware/controller
         run: |

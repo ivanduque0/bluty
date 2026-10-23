@@ -39,12 +39,13 @@ Both devices are provisioned from NVS images built by scripts, like the controll
 - **A network's password can be looked up on its own** ("Ver contraseña" in the CMS, e.g. to set up the access point or connect a laptop): `POST …/device-networks/:id/password` with the caller's password returns `{password}`, under ADR-0013's controls (`super_admin`, 5 per minute per user, `no-store`), audited as `device_network.view_password` without the value.
 
 - **Controller image** (namespace `bluty`) gains: `wifi_ssid`, `wifi_pass`, `ip`, `netmask`, `gateway`, and per gate `gate{i}_ip` (its actuator's IP) and `gate{i}_key` (32-byte blob, that pair's key).
-- **Actuator image** (namespace `bluty`): `actuator_id`, `wifi_ssid`, `wifi_pass`, `ip`, `netmask`, `gateway`, `ctrl_count` (1–8), per controller `ctrl{i}_ip` and `ctrl{i}_key`, `pulse_ms`, `relay_active_low`. An actuator missing any of it doesn't connect and never drives the relay.
+- **Actuator image** (namespace `bluty`): `actuator_id`, `wifi_ssid`, `wifi_pass`, `ip`, `netmask`, `gateway` (strings), `ctrl_count` (u8, 1–8), per controller `ctrl{i}_ip` (string) and `ctrl{i}_key` (32-byte blob), `pulse_ms` (u16, 100–10000, default 1000) and `relay_act_low` (u8, default 1: `relay_active_low` is 16 characters and NVS keys are at most 15). An actuator missing any of it doesn't connect and never drives the relay. It goes to the `nvs` partition of ESP8266_RTOS_SDK v3.4's default table (0x9000, 0x6000 bytes) and is built with ESP-IDF v6.1's `nvs_partition_gen`: the SDK's `nvs_flash` uses the same format (version 2, 4096-byte pages of 126 32-byte entries, same item types), and its own `nvs_flash`, built on the computer, read every key of such an image (T5d). The only difference from the SDK's generator is that ESP-IDF's leaves the unused pages blank instead of writing their headers, a state `nvs_flash` writes itself.
+- **Both scripts read the provisioning data as JSON:** the CMS copies it ("Copiar datos") and `pbpaste | python tools/provision.py --output ~/nvs.bin` (or `--data <file>`) builds the image, so no key or password goes through the command line or the shell's history, and the whole block is checked before anything is written. The actuator's script takes `--pulse-ms` and `--relay-active-high`.
 - **Reading the data without rotating** ([ADR-0013](0013-provisioning-data-without-rotating.md)'s controls: `super_admin`, the caller's password, 5 per minute per user, audited, `no-store`):
   - The controller's `POST …/controllers/:id/provisioning` adds its `ipAddress`, its `network` (`{ssid, password, netmask, gateway}`) and, per linked actuator, `{actuatorId, gateId, ipAddress, localKey}`.
   - New `POST …/actuators/:id/provisioning` returns `{actuatorId, ipAddress, network, controllers: [{controllerId, ipAddress, localKey}]}`, audited as `actuator.view_provisioning`.
   - A device without a network: `409 DEVICE_WITHOUT_NETWORK`, after the password check, and nothing is audited.
-  - The CMS shows both, with the commands for both scripts.
+  - The CMS shows both, each with a button that copies the data as JSON and the command that reads it.
 
 ## Why
 

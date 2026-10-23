@@ -1,20 +1,10 @@
 'use client';
 
-import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { getProvisioning, type Provisioning } from './actions';
-import { CopyValue, NetworkValues } from './copy-value';
+import { CopyValue, NetworkValues, ProvisionSteps } from './copy-value';
 import { PasswordGateDialog } from './password-gate-dialog';
-
-/** The command firmware/FLASHING.md runs to build the controller's NVS image. */
-function provisionCommand({ controllerId, secret, gateIds }: Provisioning) {
-  const gates = gateIds.map((gateId) => ` --gate ${gateId}`).join('');
-  // "=": a base64url secret may start with "-", which argparse would read as an option.
-  return `python tools/provision.py --controller-id ${controllerId} --secret=${secret}${gates} --output ~/nvs.bin`;
-}
 
 /**
  * The controller's current secret, gates, IP, network and pair keys, to provision its
@@ -69,13 +59,6 @@ function ProvisioningData({
 }) {
   const t = useTranslations('devices.provisioning');
   const values = useTranslations('devices.deviceData');
-  const [copied, setCopied] = useState(false);
-  const command = data.gateIds.length > 0 ? provisionCommand(data) : null;
-  const copy = async () => {
-    if (!command) return;
-    await navigator.clipboard.writeText(command);
-    setCopied(true);
-  };
 
   return (
     <>
@@ -89,25 +72,8 @@ function ProvisioningData({
           </code>
         ))}
       </div>
-      {command ? (
-        <div>
-          <p className="text-sm font-medium">{t('command')}</p>
-          <div className="bg-muted flex items-start gap-2 rounded-lg p-3">
-            <code className="min-w-0 flex-1 font-mono text-xs break-all select-all">
-              {command}
-            </code>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={copy}
-              aria-label={t('copyCommand')}
-            >
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              {copied ? t('copied') : t('copy')}
-            </Button>
-          </div>
-        </div>
+      {data.gateIds.length > 0 ? (
+        <ProvisionSteps data={data} folder="firmware/controller" />
       ) : (
         <Alert variant="destructive">
           <AlertDescription>{t('noGates')}</AlertDescription>
@@ -126,6 +92,7 @@ function ProvisioningData({
               <p className="text-sm font-semibold">
                 {actuatorNames[actuator.actuatorId] ?? actuator.actuatorId}
               </p>
+              <CopyValue label={t('gateId')} value={actuator.gateId} />
               <CopyValue
                 label={values('ipAddress')}
                 value={actuator.ipAddress}

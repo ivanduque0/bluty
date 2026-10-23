@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getActuatorProvisioning } from './actions';
-import { CopyValue, NetworkValues } from './copy-value';
+import { CopyValue, NetworkValues, ProvisionSteps } from './copy-value';
 import { PasswordGateDialog } from './password-gate-dialog';
 
 /**
@@ -48,6 +48,9 @@ export function ActuatorProvisioningDialog({
       {(data) => (
         <>
           <CopyValue label={t('actuatorId')} value={data.actuatorId} />
+          {data.controllers.length > 0 && (
+            <ProvisionSteps data={data} folder="firmware/actuator" />
+          )}
           <CopyValue label={values('ipAddress')} value={data.ipAddress} />
           <NetworkValues network={data.network} />
           <section className="flex flex-col gap-2">

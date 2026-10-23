@@ -7,7 +7,8 @@
 #include "nvs_flash.h"
 #include "unity.h"
 
-// tools/provision.py's output for these values (tools/test_provision.py checks it's current).
+// fixtures/nvs_fixture.bin is tools/provision.py's output for fixtures/nvs_fixture.json, which holds these values
+// (tools/test_provision.py checks it's current).
 static const char CONTROLLER_ID[] = "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab";
 static const char GATE_0[] = "6f1c0000-0000-4000-8000-000000000001";
 static const char GATE_1[] = "6f1c0000-0000-4000-8000-000000000002";

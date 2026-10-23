@@ -207,7 +207,7 @@ export class ProvisioningDto {
   controllerId: string;
 
   /**
-   * The current secret (not rotated), as `tools/provision.py --secret` takes it.
+   * The current secret (not rotated): unpadded base64url, as `tools/provision.py` reads it from this JSON.
    * @example "q9Vf0r3T1wX5yZb8cD2eF4gH6iJ7kL0mN1oP3qR5sT8"
    */
   secret: string;

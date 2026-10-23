@@ -421,8 +421,7 @@ describe('ProvisioningDialog', () => {
       },
     ],
   };
-  const command =
-    'python tools/provision.py --controller-id ctl-id --secret=s3cr3t --gate gate-1 --gate gate-2 --output ~/nvs.bin';
+  const command = 'pbpaste | python tools/provision.py --output ~/nvs.bin';
 
   function renderDialog(onOpenChange = vi.fn()) {
     return renderWithIntl(
@@ -445,7 +444,7 @@ describe('ProvisioningDialog', () => {
     });
   }
 
-  it('asks for the password, then shows the id, the secret, the gates and the command to copy', async () => {
+  it('asks for the password, then shows the id, the secret, the gates and copies the data as JSON for the script', async () => {
     vi.mocked(getProvisioning).mockResolvedValue({ data });
     const writeText = vi.fn(async () => {});
     Object.assign(navigator, { clipboard: { writeText } });
@@ -461,13 +460,25 @@ describe('ProvisioningDialog', () => {
     );
     expect(screen.getByText('ctl-id')).toBeInTheDocument();
     expect(screen.getByText('s3cr3t')).toBeInTheDocument();
-    expect(screen.getByText('gate-1')).toBeInTheDocument();
-    expect(screen.getByText('gate-2')).toBeInTheDocument();
+    expect(screen.getAllByText('gate-1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('gate-2').length).toBeGreaterThan(0);
     expect(screen.getByText(command)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Copia los datos y luego, en firmware/controller, ejecuta:',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/xclip -selection clipboard -o/),
+    ).toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Copiar comando' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar datos' }));
     });
-    expect(writeText).toHaveBeenCalledWith(command);
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).toHaveBeenCalledWith(JSON.stringify(data, null, 2));
+    expect(
+      screen.getByRole('button', { name: 'Datos copiados' }),
+    ).toBeInTheDocument();
   });
 
   it('also shows its IP, its network and each actuator with its pair key, every value copyable', async () => {
@@ -494,6 +505,9 @@ describe('ProvisioningDialog', () => {
     // The gate's name when the page knows it; the actuator id otherwise.
     expect(screen.getByText('Portón principal')).toBeInTheDocument();
     expect(screen.getByText('act-2')).toBeInTheDocument();
+    // Each actuator's gate id, besides the gates list.
+    expect(screen.getAllByText('gate-1')).toHaveLength(2);
+    expect(screen.getAllByText('gate-2')).toHaveLength(2);
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: 'Copiar Contraseña del Wi-Fi' }),
@@ -517,21 +531,6 @@ describe('ProvisioningDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'No tiene red asignada: edítalo y asígnale una antes de provisionarlo.',
     );
-  });
-
-  it('a secret starting with "-" (base64url, 1 in 64) is passed as --secret=…, so argparse reads it as a value', async () => {
-    vi.mocked(getProvisioning).mockResolvedValue({
-      data: { ...data, secret: '-q9Vf' },
-    });
-    renderDialog();
-
-    await submit('pw');
-
-    expect(
-      screen.getByText(
-        'python tools/provision.py --controller-id ctl-id --secret=-q9Vf --gate gate-1 --gate gate-2 --output ~/nvs.bin',
-      ),
-    ).toBeInTheDocument();
   });
 
   it('closed while the request is in flight: the answer is dropped, opening again asks for the password', async () => {
@@ -581,7 +580,7 @@ describe('ProvisioningDialog', () => {
       'aria-invalid',
       'true',
     );
-    expect(screen.queryByText('Comando')).not.toBeInTheDocument();
+    expect(screen.queryByText(command)).not.toBeInTheDocument();
   });
 
   it('other failures show as an alert', async () => {
@@ -607,7 +606,7 @@ describe('ProvisioningDialog', () => {
     expect(screen.getByRole('button', { name: 'Ver datos' })).toBeEnabled();
   });
 
-  it('without linked actuators it says so instead of giving a command the script would refuse', async () => {
+  it('without linked actuators it says so instead of giving data the script would refuse', async () => {
     vi.mocked(getProvisioning).mockResolvedValue({
       data: { ...data, gateIds: [] },
     });
@@ -621,9 +620,9 @@ describe('ProvisioningDialog', () => {
         'No tiene actuadores vinculados: vincula al menos uno antes de provisionarlo.',
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Comando')).not.toBeInTheDocument();
+    expect(screen.queryByText(command)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Copiar comando' }),
+      screen.queryByRole('button', { name: 'Copiar datos' }),
     ).not.toBeInTheDocument();
   });
 
@@ -704,6 +703,8 @@ describe('ActuatorProvisioningDialog', () => {
 
   it('asks for the password, then shows its id, IP, network and controllers with their keys', async () => {
     vi.mocked(getActuatorProvisioning).mockResolvedValue({ data });
+    const writeText = vi.fn(async () => {});
+    Object.assign(navigator, { clipboard: { writeText } });
     renderWithIntl(<Harness />);
 
     expect(screen.queryByText('wifi-pass')).not.toBeInTheDocument();
@@ -727,7 +728,51 @@ describe('ActuatorProvisioningDialog', () => {
     ]) {
       expect(screen.getByText(value)).toBeInTheDocument();
     }
-    expect(screen.queryByText('Comando')).not.toBeInTheDocument();
+  });
+
+  it('copies the data as JSON for the actuator script and shows the command to run after it', async () => {
+    vi.mocked(getActuatorProvisioning).mockResolvedValue({ data });
+    const writeText = vi.fn(async () => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    renderWithIntl(<Harness />);
+    await submit('pw');
+
+    expect(
+      screen.getByText(
+        'pbpaste | python tools/provision.py --output ~/nvs.bin',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Copia los datos y luego, en firmware/actuator, ejecuta:',
+      ),
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar datos' }));
+    });
+    expect(writeText).toHaveBeenCalledWith(JSON.stringify(data, null, 2));
+  });
+
+  it('without linked controllers it says so instead of giving data the script would refuse', async () => {
+    vi.mocked(getActuatorProvisioning).mockResolvedValue({
+      data: { ...data, controllers: [] },
+    });
+    renderWithIntl(<Harness />);
+    await submit('pw');
+
+    expect(
+      screen.getByText(
+        'Ningún controlador está vinculado a este actuador todavía.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Copiar datos' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'pbpaste | python tools/provision.py --output ~/nvs.bin',
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it('closing forgets the data: opening again asks for the password', async () => {

@@ -1,6 +1,6 @@
 # Building, flashing and provisioning the boards
 
-Step-by-step commands for doing it by hand. Setting up the two SDKs is in [README.md](README.md); why things are this way is in ADR-0011 (BLE protocol) and ADR-0012 (stack and provisioning).
+Step-by-step commands for doing it by hand. Setting up the two SDKs is in [README.md](README.md); why things are this way is in ADR-0011 (BLE protocol), ADR-0012 (stack and provisioning) and ADR-0014 (actuator API, networks and provisioning).
 
 ## Before anything
 
@@ -60,20 +60,18 @@ What to expect:
 | `Host task stack left: N bytes` | Free stack after each answer: it must never get near 0 |
 | `W spi_flash: Detected size(4096k) larger than … (2048k)` | Harmless: the board has 4 MB, the firmware uses less than 2 |
 
-### 4. Provision it (once per controller, or after a new secret)
+### 4. Provision it (once per controller, or after a new secret, a new link or a network change)
 
-1. In the CMS, the controller must exist and be linked to the actuators of its gates. In its row's actions, open **Provisioning data** and confirm your password. It shows the id, the current secret and the gates, plus the command below ready to copy. Nothing is rotated, so no phone has to sync again (ADR-0013).
-2. Build the image. Write it outside the repo, because it holds the secret:
+1. In the CMS, the controller must exist, be anchored to a network and be linked to the actuators of its gates. In its row's actions, open **Provisioning data** and confirm your password. It shows the id, the current secret, the gates, its IP, its network and each actuator (gate id, IP, link key). Nothing is rotated, so no phone has to sync again (ADR-0013).
+2. Click **Copiar datos**: it copies all of it as JSON. Then, without copying anything else, build the image in `firmware/controller/` (ESP-IDF activated). Write it outside the repo, because it holds the secret, the Wi-Fi password and the link keys:
 
    ```bash
-   python tools/provision.py \
-     --controller-id <controller id> \
-     --secret=<secret> \
-     --gate <gate id> --gate <another gate id> \
-     --output ~/nvs.bin
+   pbpaste | python tools/provision.py --output ~/nvs.bin
    ```
 
-   It checks everything first: UUIDs, a 32-byte secret, and 1 to 8 gates with none repeated. It exits with an error and writes nothing if something is wrong. Keep the `=` in `--secret=`: about 1 secret in 64 starts with `-`, which would otherwise be read as an option.
+   `pbpaste` is macOS; on Linux, `xclip -selection clipboard -o | python tools/provision.py --output ~/nvs.bin`. Or paste the data into a file outside the repo and run `python tools/provision.py --data ~/controller.json --output ~/nvs.bin` (delete the file afterwards). The data never goes through the command line, so nothing secret ends up in the shell's history.
+
+   It checks everything first: UUIDs, a 32-byte secret and link keys, 1 to 8 gates with none repeated, exactly one actuator per gate, an SSID of 1 to 32 bytes, a Wi-Fi password of 8 to 63 printable ASCII characters, a contiguous netmask of at least /8, and every IP (its own and its actuators') a host of the network that isn't the gateway. If anything is wrong it prints one line, exits with 2 and writes nothing.
 3. Flash it to the `nvs` partition, then delete it:
 
    ```bash
@@ -83,7 +81,7 @@ What to expect:
 
 4. Check the log (step 3): `Advertising as BLUTY-…`, with the name the CMS shows for that controller.
 
-Changing a gate or regenerating the secret means building and flashing a new image the same way.
+Changing a gate, a link, the network or regenerating the secret means building and flashing a new image the same way. (The firmware reads the Wi-Fi settings and the actuators' IPs and keys from T5f on; until then it ignores them.)
 
 ### Starting over
 
@@ -102,7 +100,7 @@ cd ../../tools && python -m unittest
 
 ## ESP-01 actuator
 
-> Its firmware and its flashing are still being built (T5). These steps build today's skeleton; flashing hasn't been tried on a board yet.
+> Its firmware is still being built (T5e). These steps build today's skeleton; neither the firmware nor the provisioning image has been flashed to a board yet.
 
 In `firmware/actuator/`, in a terminal with `get_esp8266`:
 
@@ -114,3 +112,28 @@ make monitor ESPPORT=<port> HOSTCC="cc -Wno-implicit-int"   # Ctrl+] leaves
 ```
 
 The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To flash, it must boot with **GPIO0 low**, which many adapters do with a switch or button. For a normal run, boot it with GPIO0 high.
+
+### Provision it (not yet tried on a board)
+
+1. In the CMS, the actuator must be anchored to a network and linked to at least one controller. In its row's actions, open **Provisioning data** and confirm your password: it shows its id, IP, network and each controller that drives it (id, IP, link key).
+2. Click **Copiar datos**, then, without copying anything else, build the image in `firmware/actuator/` in an **ESP-IDF v6.1** terminal (`. ~/.espressif/tools/activate_idf_v6.1.sh`: the generator is ESP-IDF's, and ESP8266_RTOS_SDK v3.4 reads its images, see ADR-0014):
+
+   ```bash
+   pbpaste | python tools/provision.py --output ~/nvs.bin
+   ```
+
+   Linux and `--data <file>` work as for the controller. Options: `--pulse-ms 1000` (how long the relay closes, 100 to 10000 ms) and `--relay-active-high` for a relay module that closes with GPIO0 high (the default is active low). The checks are the controller's: a UUID id, 1 to 8 controllers with none repeated, 32-byte link keys, the same network rules, and every IP a host of the network that isn't the gateway.
+3. Flash it to the `nvs` partition (0x9000, 0x6000 bytes in the SDK's default `partitions_singleapp.csv`) from the `get_esp8266` terminal, with GPIO0 low, then delete it:
+
+   ```bash
+   python $IDF_PATH/components/esptool_py/esptool/esptool.py --chip esp8266 --port <port> --baud 115200 write_flash 0x9000 ~/nvs.bin
+   rm ~/nvs.bin
+   ```
+
+   `make flash` doesn't touch that partition, so the provisioning survives a firmware update.
+
+### Unit tests (no board needed)
+
+```bash
+cd tools && python -m unittest   # with ESP-IDF v6.1 activated
+```

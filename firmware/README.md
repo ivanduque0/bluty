@@ -7,7 +7,7 @@ The two devices at a site ([ADR-0006](../docs/adr/0006-controller-and-actuator-d
 | [`controller/`](controller) | ESP32-WROOM-32U: talks to the app over BLE ([ADR-0011](../docs/adr/0011-ble-opening-protocol.md)) and tells the gate's actuator to open | ESP-IDF v6.1 (CMake, `idf.py`), NimBLE |
 | [`actuator/`](actuator) | ESP-01 (ESP8266) on its relay module: one per gate | ESP8266_RTOS_SDK v3.4 (GNU Make) |
 
-🚧 In progress: both are skeletons that build and log a line at boot. The BLE service, provisioning and the relay come next.
+🚧 In progress: the controller serves the BLE opening service and loads its provisioning; both provisioning scripts are done. The actuator's firmware (still a skeleton that logs a line at boot) and the controller's Wi-Fi link to it come next.
 
 ## Setup (macOS)
 
@@ -58,11 +58,11 @@ alias get_esp8266='export IDF_PATH=$HOME/esp/ESP8266_RTOS_SDK; export PATH="$HOM
 |---|---|---|
 | Controller firmware | `controller/` | `idf.py build` (flash with `idf.py -p <port> flash monitor`) |
 | Controller unit tests, on the computer | `controller/test/host/` | `idf.py --preview build && ./build/bluty-controller-host-tests.elf` |
-| Provisioning script tests | `controller/tools/` | `python -m unittest` (with ESP-IDF activated) |
+| Provisioning script tests | `controller/tools/`, `actuator/tools/` | `python -m unittest` (with ESP-IDF v6.1 activated, both) |
 | C formatting (both firmwares) | `firmware/` | `git ls-files -z '*.c' '*.h' \| xargs -0 clang-format -i` to fix, `--dry-run -Werror` to check |
 | Actuator firmware | `actuator/` | `make defconfig HOSTCC="cc -Wno-implicit-int"`, then `make -j8 HOSTCC="cc -Wno-implicit-int"` |
 
-CI (`.github/workflows/ci.yml`, job `firmware`) runs the format check, both unit test suites and `idf.py build` in the `espressif/idf:v6.1` image. The style is in [`.clang-format`](.clang-format); install the same clang-format CI uses, in any Python environment: `pip install clang-format==23.1.3`. The actuator isn't built in CI yet (its SDK isn't in that image).
+CI (`.github/workflows/ci.yml`, job `firmware`) runs the format check, the controller's unit tests, both provisioning script suites and `idf.py build` in the `espressif/idf:v6.1` image. The style is in [`.clang-format`](.clang-format); install the same clang-format CI uses, in any Python environment: `pip install clang-format==23.1.3`. The actuator isn't built in CI yet (its SDK isn't in that image).
 
 `HOSTCC` lets today's clang build the SDK's configuration tool, whose ncurses check is written in old C. The unit tests run on ESP-IDF's `linux` target and exit with the number of failures.
 
@@ -75,16 +75,16 @@ Settings live in each project's `sdkconfig.defaults` (`sdkconfig` is generated a
 
 The opening service (ADR-0011) is `controller/main/gatt_server.c`: it advertises the service UUID with the `bleName` in the scan response, takes one phone at a time, drops the link 15 s after connecting without an answer or 1 s after the first answer (later writes are still answered but don't extend it), and logs `Open gate <id>` for an accepted command (driving the actuator comes with ADR-0006's HTTP API).
 
-## Provisioning a controller
+## Provisioning
 
-Every controller runs the same firmware; its id, secret and gates come from an NVS image (ADR-0012). With ESP-IDF activated, in `controller/`, using the values the CMS shows (the secret only once, when the controller is created or its secret regenerated):
+Every controller runs the same firmware, and so does every actuator; each one's identity, keys and Wi-Fi settings come from an NVS image (ADR-0012, ADR-0014) built by its `tools/provision.py` from the provisioning data the CMS copies as JSON ("Copiar datos" in the device's **Provisioning data**). The script reads it from stdin or from `--data <file>`, so nothing secret goes through the command line. Step by step, flashing included: [FLASHING.md](FLASHING.md).
 
 ```bash
-python tools/provision.py --controller-id <id> --secret=<secret> --gate <gate id> [--gate <gate id> ...] --output ~/nvs.bin
-python -m esptool --port <port> write-flash 0x9000 ~/nvs.bin
+pbpaste | python tools/provision.py --output ~/nvs.bin   # in controller/ or actuator/, with ESP-IDF v6.1 activated
 ```
 
-- The script checks the input (UUIDs, a secret of 32 bytes once decoded, 1 to 8 gates, none repeated) and sizes the image to the `nvs` partition in `partitions.csv` (0x9000, 0x6000 bytes).
-- The image holds the secret unencrypted: write it outside the repo and delete it once flashed (`nvs.bin` is ignored, just in case).
-- Without a valid image the controller logs `Unprovisioned: …` naming the missing or invalid key, and doesn't advertise. It never erases the partition by itself.
-- The image is read as written: changing a gate or regenerating the secret means a new image.
+- Both scripts check everything before writing anything (UUIDs, 32-byte keys, 1 to 8 gates or controllers, the network's SSID, password, netmask and gateway, every IP a host of the network that isn't the gateway); on bad input they print one line, exit with 2 and write nothing. Unknown JSON fields are ignored.
+- **Controller image** (`partitions.csv`: `nvs` at 0x9000, 0x6000 bytes), namespace `bluty`: `controller_id`, `secret`, `wifi_ssid`, `wifi_pass`, `ip`, `netmask`, `gateway`, `gate_count`, and per gate `gate{i}`, `gate{i}_ip` (its actuator's IP), `gate{i}_key` (that pair's key). Its unit tests load `controller/test/host/main/fixtures/nvs_fixture.bin`, the script's output for `nvs_fixture.json` next to it (a script test checks it's current).
+- **Actuator image** (the SDK's default `partitions_singleapp.csv`: `nvs` at 0x9000, 0x6000 bytes), namespace `bluty`: `actuator_id`, `wifi_ssid`, `wifi_pass`, `ip`, `netmask`, `gateway`, `ctrl_count`, per controller `ctrl{i}_ip` and `ctrl{i}_key`, `pulse_ms` (`--pulse-ms`, default 1000) and `relay_act_low` (1 unless `--relay-active-high`). It's built with ESP-IDF v6.1's generator: ESP8266_RTOS_SDK v3.4's `nvs_flash` uses the same format (version 2) and reads its images (ADR-0014).
+- The images hold keys and the Wi-Fi password unencrypted: write them outside the repo and delete them once flashed (`nvs.bin` is ignored, just in case).
+- Without a valid image the controller logs `Unprovisioned: …` naming the missing or invalid key, and doesn't advertise. It never erases the partition by itself. The image is read as written: changing a gate, a link, the network or a key means a new image.
