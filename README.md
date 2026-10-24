@@ -2,7 +2,7 @@
 
 > End-to-end access control system for residential buildings: a **Flutter** mobile app, a **web CMS**, a **NestJS** backend, **ESP32** controllers, and **MQTT** messaging — designed to keep working when the network doesn't.
 
-🚧 **Status:** design phase. See [docs/architecture.md](docs/architecture.md) and the [Architecture Decision Records](docs/adr/).
+🚧 **Status:** the backend, the CMS and offline opening work end to end: the app opens a gate over Bluetooth with no internet, the ESP32 controller checks the signed command and tells the gate's ESP-01 actuator to pulse its relay, tried on the real boards. Next: the device link over MQTT (opening over the internet). See [the roadmap](#roadmap), [docs/architecture.md](docs/architecture.md) and the [Architecture Decision Records](docs/adr/).
 
 ---
 
@@ -68,18 +68,18 @@ bluty/
 ├── mobile/      # Flutter app                 (in progress)
 ├── cms/         # Web admin CMS (Next.js)
 ├── firmware/    # ESP32 + ESP-01 firmware     (in progress)
-├── infra/       # Docker Compose, IaC         (planned)
+├── docker/      # PostgreSQL container config (the Compose files are at the root)
 └── docs/        # Architecture and ADRs
 ```
 
 ## Roadmap
 
-- [ ] **M1 — Core backend:** contracts, units, gates, members, roles and schedules, access decision, access events (idempotent), Docker Compose, CI.
-- [ ] **M2 — Device link:** MQTT commands and events, simulated device, heartbeats.
-- [ ] **M3 — Web CMS:** admin login, contracts/units/members management, schedule editor, access log, audit log.
-- [ ] **M3b — Mobile app:** login, remote open, event history, offline event queue.
-- [ ] **M4 — Firmware:** ESP32 controller with BLE opening, MQTT over TLS (online mode), OTA updates.
-- [ ] **M5 — Offline access:** BLE opening from the app with local access rules, 7-day sync window and event upload.
+- [x] **M1 — Core backend:** contracts, units, gates, members, roles and schedules, access decision, access events (idempotent), Docker Compose, CI.
+- [ ] **M2 — Device link:** MQTT commands and events, simulated device, heartbeats. *Next.*
+- [ ] **M3 — Web CMS:** ✅ admin login, contracts/units/members management, schedule editor, access log, devices with their networks and provisioning data. Pending: the audit log viewer (every change is already audited in the backend).
+- [ ] **M3b — Mobile app:** ✅ login bound to the phone, offline sync, *My unit* (members, schedules, the unit's access log), opening over Bluetooth with the offline event queue. Pending: opening over the internet (needs M2); the person's own history is on hold.
+- [ ] **M4 — Firmware:** ✅ ESP32 controller with BLE opening (NimBLE, HMAC challenge–response) and ESP-01 actuators driving the relay over the local network, provisioned from NVS images, unit tests in CI. Pending: MQTT over TLS (online mode), OTA updates and flash encryption on the controller.
+- [x] **M5 — Offline access:** BLE opening from the app with local access rules, 7-day sync window and event upload.
 - [ ] **M6 — Cloud & observability:** AWS deployment, AWS IoT Core, metrics dashboards.
 - [ ] **M7 — AI features:** natural-language assistant over access events, anomaly detection.
 
@@ -127,5 +127,5 @@ For the git hooks, run `npm install` once at the repository root.
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(backend): …`, `fix: …`, `docs: …`), enforced by commitlint.
 - **Pre-commit hook** (fast, staged files only, via lint-staged): Prettier, then oxlint and a typecheck of the backend, or ESLint and a typecheck of the CMS.
 - **Pre-push hook:** backend unit tests, end-to-end tests and build; CMS unit tests, build and end-to-end tests in a browser (Playwright).
-- **CI** ([GitHub Actions](.github/workflows/ci.yml)) runs everything on every push and pull request. Backend, against a real PostgreSQL: migrations, formatting, lint, typecheck, unit tests with coverage, end-to-end tests, build, and that `openapi.json` is up to date. CMS: formatting, lint, typecheck, unit tests, build, and that its API types match `openapi.json`; and Playwright end-to-end tests against the real API and database. Mobile app: that the generated code (API client from `openapi.json`, build_runner, translations) is up to date, formatting, analysis, tests and an Android prod build. Hooks can be skipped locally; CI can't.
+- **CI** ([GitHub Actions](.github/workflows/ci.yml)) runs everything on every push and pull request. Backend, against a real PostgreSQL: migrations, formatting, lint, typecheck, unit tests with coverage, end-to-end tests, build, and that `openapi.json` is up to date. CMS: formatting, lint, typecheck, unit tests, build, and that its API types match `openapi.json`; and Playwright end-to-end tests against the real API and database. Mobile app: that the generated code (API client from `openapi.json`, build_runner, translations) is up to date, formatting, analysis, tests and an Android prod build. Firmware: C formatting, both firmwares' unit tests on the computer, both provisioning scripts' tests and the controller's build ([firmware/README.md](firmware/README.md)). Hooks can be skipped locally; CI can't.
 - Editor settings are shared through `.editorconfig`.
