@@ -293,6 +293,17 @@ TEST_CASE("when the MAC can't be computed it's 500 and the relay stays still", "
     TEST_ASSERT_EQUAL(ACTUATOR_OPENED, open_as(CONTROLLER_B, signed_body(CONTROLLER_B, key_b, EVENT_ID, 0), 0));
 }
 
+TEST_CASE("it tells its controllers' IPs from any other, without touching their nonces", "[api]")
+{
+    start();
+    char *body = signed_body(CONTROLLER_A, key_a, EVENT_ID, 0);
+    TEST_ASSERT_TRUE(actuator_api_is_controller(&api, CONTROLLER_A));
+    TEST_ASSERT_TRUE(actuator_api_is_controller(&api, CONTROLLER_B));
+    TEST_ASSERT_FALSE(actuator_api_is_controller(&api, STRANGER));
+    TEST_ASSERT_FALSE(actuator_api_is_controller(&api, 0));
+    TEST_ASSERT_EQUAL(ACTUATOR_OPENED, open_as(CONTROLLER_A, body, 0));
+}
+
 TEST_CASE("it takes at most 8 controllers", "[api]")
 {
     start();

@@ -139,6 +139,8 @@ The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To f
 | `Unprovisioned: <key> is missing` (or invalid, or `not provisioned (no bluty namespace)`) | No valid image: it doesn't join the network and leaves GPIO0 alone |
 | `Actuator <id>: <n> controller(s), <ms> ms pulse` | Provisioned; it joins the network and serves on port 80 |
 | `Joined <ssid>` | Connected to the device network, with its static IP |
+| `Not connected to <ssid> (reason <n>); retrying` | It can't join (or lost) the network and keeps trying; logged once per reason and then once a minute. The reason is ESP8266_RTOS_SDK's `wifi_err_reason_t` (`esp_wifi_types.h`): e.g. 201 no access point with that SSID in range, 15 or 204 wrong password |
+| `Relay timer failed (…); not opening` | The relay's release couldn't be armed, so it wasn't closed; the controller got `500` |
 | `POST /open from <ip>: 204` | The relay pulses; other codes say why not (ADR-0014: 403 not one of its controllers, 400 bad body, 409 no valid nonce, 401 wrong MAC, 423 relay already pulsing) |
 | `GET /nonce from <ip>: 403` | A request from an IP that isn't one of its controllers |
 

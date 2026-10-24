@@ -48,11 +48,17 @@ static void start_relay(void)
     ESP_ERROR_CHECK(esp_timer_create(&timer, &relay_timer));
 }
 
-static void pulse_relay(void)
+// Arms the release first: a relay closed without its timer would hold the gate until a reboot.
+static bool pulse_relay(void)
 {
     esp_timer_stop(relay_timer);
+    esp_err_t armed = esp_timer_start_once(relay_timer, (uint64_t)config.pulse_ms * 1000);
+    if (armed != ESP_OK) {
+        ESP_LOGE(TAG, "Relay timer failed (%s); not opening", esp_err_to_name(armed));
+        return false;
+    }
     set_relay(true);
-    esp_timer_start_once(relay_timer, (uint64_t)config.pulse_ms * 1000);
+    return true;
 }
 
 static int64_t now_ms(void)
@@ -139,20 +145,80 @@ static bool read_body(httpd_req_t *req, char body[MAX_BODY_SIZE + 1])
 static esp_err_t handle_open(httpd_req_t *req)
 {
     uint32_t ip = source_ip(req);
-    char body[MAX_BODY_SIZE + 1];
-    bool readable = read_body(req, body);
-    actuator_status_t status = actuator_api_open(&api, ip, readable ? body : NULL, now_ms());
-    if (status == ACTUATOR_OPENED) {
-        pulse_relay();
+    actuator_status_t status;
+    if (!actuator_api_is_controller(&api, ip)) {
+        // Refused before reading its body; what it still sends is discarded within the connection's lifetime.
+        status = ACTUATOR_FORBIDDEN;
+    } else {
+        char body[MAX_BODY_SIZE + 1];
+        bool readable = read_body(req, body);
+        status = actuator_api_open(&api, ip, readable ? body : NULL, now_ms());
+        if (status == ACTUATOR_OPENED && !pulse_relay()) {
+            status = ACTUATOR_FAILED;
+        }
     }
     log_request("POST /open", ip, status);
     return answer(req, status, NULL);
 }
 
+// Each connection lives at most as long as a nonce (ADR-0014). Past that its reads fail and the server drops it, so no
+// client, however slowly it sends its headers or body (which the server reads to the end even after answering),
+// holds the server's only task for longer.
+#define MAX_SESSIONS 7
+#define SESSION_LIFETIME_MS ACTUATOR_NONCE_TTL_MS
+
+static struct {
+    int fd;
+    int64_t deadline_ms;
+} sessions[MAX_SESSIONS];
+
+// ESP8266_RTOS_SDK v3.4's own socket read (esp_httpd_priv.h), which maps the socket's errors to HTTPD_SOCK_ERR_*.
+int httpd_default_recv(httpd_handle_t hd, int sockfd, char *buf, size_t buf_len, int flags);
+
+static int bounded_recv(httpd_handle_t hd, int sockfd, char *buf, size_t buf_len, int flags)
+{
+    for (int i = 0; i < MAX_SESSIONS; i++) {
+        if (sessions[i].fd == sockfd) {
+            return now_ms() < sessions[i].deadline_ms ? httpd_default_recv(hd, sockfd, buf, buf_len, flags)
+                                                      : HTTPD_SOCK_ERR_FAIL;
+        }
+    }
+    return HTTPD_SOCK_ERR_FAIL;
+}
+
+static esp_err_t on_session_open(httpd_handle_t hd, int sockfd)
+{
+    for (int i = 0; i < MAX_SESSIONS; i++) {
+        if (sessions[i].fd == -1) {
+            sessions[i].fd = sockfd;
+            sessions[i].deadline_ms = now_ms() + SESSION_LIFETIME_MS;
+            return httpd_sess_set_recv_override(hd, sockfd, bounded_recv);
+        }
+    }
+    return ESP_FAIL;
+}
+
+static void on_session_close(httpd_handle_t hd, int sockfd)
+{
+    for (int i = 0; i < MAX_SESSIONS; i++) {
+        if (sessions[i].fd == sockfd) {
+            sessions[i].fd = -1;
+        }
+    }
+}
+
 static void start_server(void)
 {
+    for (int i = 0; i < MAX_SESSIONS; i++) {
+        sessions[i].fd = -1;
+    }
     httpd_config_t server = HTTPD_DEFAULT_CONFIG();
-    // The controller waits 2 s per request (ADR-0014); a slower client holds the server no longer than that.
+    server.max_open_sockets = MAX_SESSIONS;
+    server.open_fn = on_session_open;
+    server.close_fn = on_session_close;
+    // When every connection is taken, a new one replaces the oldest instead of being refused.
+    server.lru_purge_enable = true;
+    // The controller waits 2 s per request (ADR-0014): no single read waits longer.
     server.recv_wait_timeout = 2;
     server.send_wait_timeout = 2;
     httpd_handle_t handle = NULL;
@@ -163,13 +229,27 @@ static void start_server(void)
     ESP_ERROR_CHECK(httpd_register_uri_handler(handle, &open));
 }
 
+#define DISCONNECT_LOG_INTERVAL_MS 60000
+
 static void on_wifi_event(void *argument, esp_event_base_t base, int32_t id, void *data)
 {
+    // The last disconnection logged, so a failure that repeats (a wrong password) is logged once a minute, not
+    // on every retry.
+    static uint8_t logged_reason;
+    static int64_t logged_at_ms;
+
     if (id == WIFI_EVENT_STA_START) {
         esp_wifi_connect();
     } else if (id == WIFI_EVENT_STA_CONNECTED) {
         ESP_LOGI(TAG, "Joined %s", config.wifi_ssid);
+        logged_reason = 0;
     } else if (id == WIFI_EVENT_STA_DISCONNECTED) {
+        const wifi_event_sta_disconnected_t *event = data;
+        if (event->reason != logged_reason || now_ms() - logged_at_ms >= DISCONNECT_LOG_INTERVAL_MS) {
+            ESP_LOGW(TAG, "Not connected to %s (reason %u); retrying", config.wifi_ssid, (unsigned)event->reason);
+            logged_reason = event->reason;
+            logged_at_ms = now_ms();
+        }
         // The network comes back sooner or later: keep trying.
         esp_wifi_connect();
     }

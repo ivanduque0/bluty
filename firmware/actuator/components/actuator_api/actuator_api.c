@@ -35,6 +35,16 @@ static actuator_controller_t *find_controller(actuator_api_t *api, uint32_t ip)
     return NULL;
 }
 
+bool actuator_api_is_controller(const actuator_api_t *api, uint32_t ip)
+{
+    for (size_t i = 0; i < api->controller_count; i++) {
+        if (api->controllers[i].ip == ip) {
+            return true;
+        }
+    }
+    return false;
+}
+
 actuator_status_t actuator_api_nonce(actuator_api_t *api, uint32_t source_ip, int64_t now_ms,
                                      char out[ACTUATOR_NONCE_TEXT_SIZE])
 {

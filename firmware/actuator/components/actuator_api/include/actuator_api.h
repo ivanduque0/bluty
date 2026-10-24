@@ -65,6 +65,9 @@ void actuator_api_init(actuator_api_t *api, const actuator_ports_t *ports, uint3
 // Adds one of its controllers; false when there are already ACTUATOR_MAX_CONTROLLERS.
 bool actuator_api_add_controller(actuator_api_t *api, uint32_t ip, const uint8_t key[ACTUATOR_KEY_SIZE]);
 
+// Whether `ip` is one of its controllers, so a request from anyone else can be refused before its body is read.
+bool actuator_api_is_controller(const actuator_api_t *api, uint32_t ip);
+
 // GET /nonce: ACTUATOR_NONCE_ISSUED with the nonce as hex in `out`, replacing that controller's previous one;
 // ACTUATOR_FORBIDDEN for an IP that isn't one of its controllers.
 actuator_status_t actuator_api_nonce(actuator_api_t *api, uint32_t source_ip, int64_t now_ms,
