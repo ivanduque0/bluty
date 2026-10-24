@@ -1,7 +1,8 @@
 """Builds an actuator's NVS image (ADR-0014) from the provisioning data the CMS copies as JSON.
 
-Run with ESP-IDF v6.1's Python (it has nvs_partition_gen, whose images ESP8266_RTOS_SDK v3.4's
-nvs_flash reads: same format, version 2), after "Copiar datos" in the CMS:
+Run with a Python that has ESP-IDF's NVS generator (esp-idf-nvs-partition-gen 0.1.9: ESP-IDF v6.1's, also
+installed in the ESP8266 SDK's venv; ESP8266_RTOS_SDK v3.4's nvs_flash reads its images: same format,
+version 2), after "Copiar datos" in the CMS:
 
     pbpaste | python tools/provision.py --output ~/nvs.bin [--pulse-ms 1000] [--relay-active-high]
 

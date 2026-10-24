@@ -7,7 +7,7 @@ The two devices at a site ([ADR-0006](../docs/adr/0006-controller-and-actuator-d
 | [`controller/`](controller) | ESP32-WROOM-32U: talks to the app over BLE ([ADR-0011](../docs/adr/0011-ble-opening-protocol.md)) and tells the gate's actuator to open | ESP-IDF v6.1 (CMake, `idf.py`), NimBLE |
 | [`actuator/`](actuator) | ESP-01 (ESP8266) on its relay module: one per gate | ESP8266_RTOS_SDK v3.4 (GNU Make) |
 
-🚧 In progress: the controller serves the BLE opening service and, for an accepted command, calls the gate's actuator over the device network; the actuator serves its opening API and drives the relay; both provisioning scripts are done. The BLE part was tried on the board; the controller–actuator link not yet (T7).
+🚧 In progress: the controller serves the BLE opening service and, for an accepted command, calls the gate's actuator over the device network; the actuator serves its opening API and drives the relay; both provisioning scripts are done. The whole chain works on the boards: the app opens over BLE, the controller calls the actuator over Wi-Fi and the relay pulses. Still to do before an installation: the relay's click at power-on (below), MQTT, OTA and flash encryption.
 
 ## Setup (macOS)
 
@@ -44,7 +44,11 @@ uv venv --python 3.9 ~/esp/esp8266-venv
 source ~/esp/esp8266-venv/bin/activate
 uv pip install -r ~/esp/ESP8266_RTOS_SDK/requirements.txt
 uv pip install pip "setuptools<70"
+# ESP-IDF v6.1's NVS generator (same version), for the actuator's provisioning image
+uv pip install esp-idf-nvs-partition-gen==0.1.9
 ```
+
+With the generator there too, everything for the actuator (build, flash, provisioning image) is done in its own terminal. It's the version ESP-IDF v6.1 ships, so both give the same image byte for byte.
 
 Recent `setuptools` releases (82 here) no longer ship `pkg_resources`, which the SDK needs. An alias in `~/.zshrc` activates it in a terminal:
 
@@ -76,14 +80,16 @@ Settings live in each project's `sdkconfig.defaults` (`sdkconfig` is generated a
 
 The opening service (ADR-0011) is `controller/main/gatt_server.c`: it advertises the service UUID with the `bleName` in the scan response, takes one phone at a time, drops the link 15 s after connecting without an answer or 1 s after the first answer (later writes are still answered but don't extend it), and logs `Open gate <id>` for an accepted command. It then hands the open to `controller/main/actuator_link.c`, off the NimBLE task: the controller joins its device network with its static IP and calls that gate's actuator (ADR-0014): `GET /nonce`, then `POST /open` with the body `controller/components/bluty_actuator` signs with the pair's key, 2 s per request, no retry, one HTTP client per open, closed afterwards. It only logs the outcome: the app already got `granted` (ADR-0011).
 
-The actuator (ADR-0014) joins its device network with its static IP and serves `GET /nonce` and `POST /open` on port 80; an accepted open pulses the relay on GPIO0 for `pulse_ms`. Its logic is in two plain C components that both SDKs build: `actuator/components/actuator_api` (a nonce per controller IP, 5 s and single use; the checks in the ADR's order; the relay's busy time) and `actuator/components/actuator_config` (the NVS image). The HMAC and the random bytes come through ports (`actuator_ports_t`): mbedTLS 2 and the hardware RNG on the ESP-01 (`actuator/main/ports.c`), PSA in the unit tests, which build both components on ESP-IDF v6.1's `linux` target (each has a `CMakeLists.txt` for that and a `component.mk` for the firmware). Without a valid image it logs `Unprovisioned: …`, doesn't join the network and leaves GPIO0 alone. The HTTP server has a single task, so no client may hold it: a `POST /open` from an IP that isn't one of its controllers gets `403` before its body is read, each read waits at most 2 s, and a connection lives at most 5 s (a nonce's lifetime) before the server drops it, however slowly the client sends (so the controller opens a new connection for each open).
+The actuator (ADR-0014) joins its device network with its static IP and serves `GET /nonce` and `POST /open` on port 80; an accepted open pulses the relay on GPIO0 for `pulse_ms`. Its logic is in two plain C components that both SDKs build: `actuator/components/actuator_api` (a nonce per controller IP, 5 s and single use; the checks in the ADR's order; the relay's busy time) and `actuator/components/actuator_config` (the NVS image). The HMAC and the random bytes come through ports (`actuator_ports_t`): mbedTLS 2 and the hardware RNG on the ESP-01 (`actuator/main/ports.c`), PSA in the unit tests, which build both components on ESP-IDF v6.1's `linux` target (each has a `CMakeLists.txt` for that and a `component.mk` for the firmware). Without a valid image it logs `Unprovisioned: …`, doesn't join the network and leaves GPIO0 alone. The HTTP server has a single task, so no client may hold it: a `POST /open` from an IP that isn't one of its controllers gets `403` before its body is read, each read waits at most 2 s, and a connection lives at most 5 s (a nonce's lifetime) before the server drops it, however slowly the client sends (so the controller doesn't keep a connection for the next open).
+
+On the board (ESP-01S relay module: GPIO0 through an optocoupler, active low), the relay clicks for an instant at power-on, before any code runs: a power-up transient of the module, which the firmware can't prevent. Wired to a gate motor, that could be an opening every time power comes back. Test it with the real motor before an installation; the likely fix is a capacitor at the module's input.
 
 ## Provisioning
 
 Every controller runs the same firmware, and so does every actuator; each one's identity, keys and Wi-Fi settings come from an NVS image (ADR-0012, ADR-0014) built by its `tools/provision.py` from the provisioning data the CMS copies as JSON ("Copiar datos" in the device's **Provisioning data**). The script reads it from stdin or from `--data <file>`, so nothing secret goes through the command line. Step by step, flashing included: [FLASHING.md](FLASHING.md).
 
 ```bash
-pbpaste | python tools/provision.py --output ~/nvs.bin   # in controller/ or actuator/, with ESP-IDF v6.1 activated
+pbpaste | python tools/provision.py --output ~/nvs.bin   # controller/: ESP-IDF v6.1 terminal; actuator/: get_esp8266
 ```
 
 - Both scripts check everything before writing anything (UUIDs, 32-byte keys, 1 to 8 gates or controllers, the network's SSID, password, netmask and gateway, every IP a host of the network that isn't the gateway); on bad input they print one line, exit with 2 and write nothing. Unknown JSON fields are ignored.

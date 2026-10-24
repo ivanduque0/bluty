@@ -108,9 +108,9 @@ cd ../../tools && python -m unittest
 
 ## ESP-01 actuator
 
-> Its firmware is done (T5e) but hasn't been flashed to a board yet: the relay's level on GPIO0 and the boot behavior are still to be checked on the module (ADR-0014). The controller calls it from T5f on; until then, try it with `curl` (below).
+Tried on an ESP-01S relay module (relay on GPIO0 through an optocoupler, active low, the script's default). Its relay clicks for an instant at power-on, before any code runs: test that with the real gate motor before an installation (README.md).
 
-In `firmware/actuator/`, in a terminal with `get_esp8266`:
+Everything for the actuator is done in `firmware/actuator/`, in a terminal with `get_esp8266` (the generator for its image is installed there too, README.md):
 
 ```bash
 make defconfig HOSTCC="cc -Wno-implicit-int"   # once, or after changing sdkconfig.defaults
@@ -121,17 +121,19 @@ make monitor ESPPORT=<port> HOSTCC="cc -Wno-implicit-int"   # Ctrl+] leaves
 
 The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To flash, it must boot with **GPIO0 low**, which many adapters do with a switch or button. For a normal run, boot it with GPIO0 high.
 
-### Provision it (not yet tried on a board)
+### Provision it
+
+`make flash` writes the bootloader (0x0), the partition table (0x8000) and the firmware (0x10000), never the `nvs` partition: until the image below is flashed, it logs `Unprovisioned: not provisioned (no bluty namespace)`.
 
 1. In the CMS, the actuator must be anchored to a network and linked to at least one controller. In its row's actions, open **Provisioning data** and confirm your password: it shows its id, IP, network and each controller that drives it (id, IP, link key).
-2. Click **Copiar datos**, then, without copying anything else, build the image in `firmware/actuator/` in an **ESP-IDF v6.1** terminal (`. ~/.espressif/tools/activate_idf_v6.1.sh`: the generator is ESP-IDF's, and ESP8266_RTOS_SDK v3.4 reads its images, see ADR-0014):
+2. Click **Copiar datos**, then, without copying anything else, build the image in the same terminal (the generator is ESP-IDF's, installed in `esp8266-venv`; ESP8266_RTOS_SDK v3.4 reads its images, see ADR-0014). If it says `couldn't write the image`, that terminal doesn't have the generator: `pip install esp-idf-nvs-partition-gen==0.1.9`.
 
    ```bash
    pbpaste | python tools/provision.py --output ~/nvs.bin
    ```
 
    Linux and `--data <file>` work as for the controller. Options: `--pulse-ms 1000` (how long the relay closes, 100 to 10000 ms) and `--relay-active-high` for a relay module that closes with GPIO0 high (the default is active low). The checks are the controller's: a UUID id, 1 to 8 controllers with none repeated, 32-byte link keys, the same network rules, and every IP a host of the network that isn't the gateway.
-3. Flash it to the `nvs` partition (0x9000, 0x6000 bytes in the SDK's default `partitions_singleapp.csv`) from the `get_esp8266` terminal, with GPIO0 low, then delete it:
+3. Flash it to the `nvs` partition (0x9000, 0x6000 bytes in the SDK's default `partitions_singleapp.csv`), with GPIO0 low, then delete it (the output says `Wrote 24576 bytes … at 0x00009000`):
 
    ```bash
    python $IDF_PATH/components/esptool_py/esptool/esptool.py --chip esp8266 --port <port> --baud 115200 write_flash 0x9000 ~/nvs.bin
