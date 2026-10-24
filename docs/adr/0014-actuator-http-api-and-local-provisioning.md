@@ -63,7 +63,8 @@ Both devices are provisioned from NVS images built by scripts, like the controll
 | The site's router or access points go down | No gate opens over BLE, even with the phone next to the controller | Dedicated network on its own equipment (ADR-0006); a UPS for it is an installation guideline |
 | Plain HTTP on the devices' network (as ADR-0006) | An eavesdropper sees that a gate opened, never a key | Dedicated Wi-Fi network |
 | A peer on that network floods `GET /nonce` with a spoofed controller IP | That controller's nonce keeps being replaced, so its opens fail while it lasts | Dedicated Wi-Fi network; the source IP filter |
-| Keys and Wi-Fi password unencrypted in both devices' flash (as ADR-0012) | Someone holding a device can read them | Flash encryption before real installations (planned); rotate on loss |
+| Keys and Wi-Fi password unencrypted in the controller's flash (as ADR-0012) | Someone holding a controller can read them | Flash encryption on the controller before real installations (planned); rotate on loss |
+| The actuator's pair keys and the Wi-Fi password always readable from its flash: the ESP8266 has no flash encryption nor secure boot (update, 2026-10-24) | Someone holding an actuator can read its pair keys and the network's password, and sign opens for that gate from a controller's IP | The actuator inside the gate motor's enclosure, out of reach; rotate its pair keys (and change the network's password) when one is lost or stolen; dedicated Wi-Fi network |
 | A super admin's password and session are both compromised | The attacker can read every contract's network password, besides the device keys (ADR-0013) | Every read is audited; change the network password and reprovision |
 
 ## Consequences
