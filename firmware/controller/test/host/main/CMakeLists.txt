@@ -1,5 +1,5 @@
-idf_component_register(SRCS "test_main.c" "test_hmac.c" "test_protocol.c" "test_config.c"
-                       PRIV_REQUIRES unity mbedtls bluty_protocol bluty_config nvs_flash esp_partition
+idf_component_register(SRCS "test_main.c" "test_hmac.c" "test_protocol.c" "test_config.c" "test_actuator.c"
+                       PRIV_REQUIRES unity mbedtls bluty_protocol bluty_config bluty_actuator nvs_flash esp_partition
                        WHOLE_ARCHIVE)
 
 # The image tools/provision.py builds, read by the tests on the computer.

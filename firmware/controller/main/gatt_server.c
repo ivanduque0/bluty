@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "actuator_link.h"
 #include "bluty_protocol.h"
 #include "esp_log.h"
 #include "esp_random.h"
@@ -128,9 +129,14 @@ static int command_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_c
         return 0;
     }
     if (result[0] == BLUTY_STATUS_OK) {
-        // Driving the gate's actuator comes with T5 (ADR-0006).
         ESP_LOGI(TAG, "Open gate %s (%s, event %s)", fields.gate_id,
                  fields.direction == BLUTY_DIRECTION_ENTRY ? "entry" : "exit", fields.event_id);
+        // `ok` means one of its gates, so the index is always found. The actuator is called off this task.
+        for (size_t i = 0; i < config->gate_count; i++) {
+            if (strcmp(fields.gate_id, config->gate_ids[i]) == 0) {
+                actuator_link_open(i, fields.event_id);
+            }
+        }
     } else {
         ESP_LOGW(TAG, "Command rejected, status 0x%02x", result[0]);
     }

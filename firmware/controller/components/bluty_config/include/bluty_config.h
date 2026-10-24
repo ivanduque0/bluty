@@ -1,6 +1,6 @@
-// The controller's provisioning (ADR-0012): its id, secret and gates, read from the NVS image that
-// tools/provision.py builds. A controller missing any of it, or with something invalid, is unprovisioned:
-// it doesn't advertise.
+// The controller's provisioning (ADR-0012, ADR-0014): its id, secret, Wi-Fi settings and gates, each with its
+// actuator's IP and pair key, read from the NVS image that tools/provision.py builds. A controller missing any of
+// it, or with something invalid, is unprovisioned: it doesn't advertise.
 #pragma once
 
 #include <stddef.h>
@@ -19,13 +19,25 @@ extern "C" {
 #define BLUTY_ID_SIZE 37
 // "BLUTY-" and 12 hex characters, and its NUL.
 #define BLUTY_BLE_NAME_SIZE 19
+// Wi-Fi's limits (32-byte SSID, 8 to 63 character passphrase) and their NUL.
+#define BLUTY_SSID_SIZE 33
+#define BLUTY_PASSWORD_SIZE 64
 
 typedef struct {
     char controller_id[BLUTY_ID_SIZE];
     char ble_name[BLUTY_BLE_NAME_SIZE];
     uint8_t key[BLUTY_KEY_SIZE];
+    char wifi_ssid[BLUTY_SSID_SIZE];
+    char wifi_pass[BLUTY_PASSWORD_SIZE];
+    // IPv4 addresses as numbers: 192.168.10.10 is 0xC0A80A0A.
+    uint32_t ip;
+    uint32_t netmask;
+    uint32_t gateway;
     size_t gate_count;
     char gate_ids[BLUTY_MAX_GATES][BLUTY_ID_SIZE];
+    // Per gate, its actuator's IP and that controller–actuator pair's key.
+    uint32_t actuator_ips[BLUTY_MAX_GATES];
+    uint8_t actuator_keys[BLUTY_MAX_GATES][BLUTY_KEY_SIZE];
 } bluty_config_t;
 
 // The advertised name, as the backend's bleNameFor makes it: "BLUTY-" and the id's first 12 hex

@@ -36,19 +36,35 @@ static void start_empty(void)
     problem = NULL;
 }
 
-// A valid provisioning with two gates, written key by key.
+static void fill_key(uint8_t key[BLUTY_KEY_SIZE], int first)
+{
+    for (int i = 0; i < BLUTY_KEY_SIZE; i++) {
+        key[i] = first + i;
+    }
+}
+
+// A valid provisioning with two gates (the fixture's values), written key by key.
 static void start_provisioned(void)
 {
     uint8_t key[BLUTY_KEY_SIZE];
-    for (int i = 0; i < BLUTY_KEY_SIZE; i++) {
-        key[i] = i;
-    }
     start_empty();
     TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "controller_id", CONTROLLER_ID));
+    fill_key(key, 0);
     TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "secret", key, sizeof(key)));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "wifi_ssid", "bluty-test"));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "wifi_pass", "test-password"));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "ip", "192.168.10.10"));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "netmask", "255.255.255.0"));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "gateway", "192.168.10.1"));
     TEST_ASSERT_EQUAL(ESP_OK, nvs_set_u8(handle, "gate_count", 2));
     TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "gate0", GATE_0));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "gate0_ip", "192.168.10.20"));
+    fill_key(key, 32);
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "gate0_key", key, sizeof(key)));
     TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "gate1", GATE_1));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "gate1_ip", "192.168.10.21"));
+    fill_key(key, 64);
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "gate1_key", key, sizeof(key)));
 }
 
 static esp_err_t load(void)
@@ -69,15 +85,24 @@ static void assert_unprovisioned(esp_err_t expected, const char *problem_part)
 static void assert_loaded(void)
 {
     uint8_t key[BLUTY_KEY_SIZE];
-    for (int i = 0; i < BLUTY_KEY_SIZE; i++) {
-        key[i] = i;
-    }
+    fill_key(key, 0);
     TEST_ASSERT_EQUAL_STRING(CONTROLLER_ID, config.controller_id);
     TEST_ASSERT_EQUAL_STRING("BLUTY-3F2A9C1D4E5B", config.ble_name);
     TEST_ASSERT_EQUAL_HEX8_ARRAY(key, config.key, BLUTY_KEY_SIZE);
+    TEST_ASSERT_EQUAL_STRING("bluty-test", config.wifi_ssid);
+    TEST_ASSERT_EQUAL_STRING("test-password", config.wifi_pass);
+    TEST_ASSERT_EQUAL_HEX32(0xC0A80A0A, config.ip);
+    TEST_ASSERT_EQUAL_HEX32(0xFFFFFF00, config.netmask);
+    TEST_ASSERT_EQUAL_HEX32(0xC0A80A01, config.gateway);
     TEST_ASSERT_EQUAL(2, config.gate_count);
     TEST_ASSERT_EQUAL_STRING(GATE_0, config.gate_ids[0]);
+    TEST_ASSERT_EQUAL_HEX32(0xC0A80A14, config.actuator_ips[0]);
+    fill_key(key, 32);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(key, config.actuator_keys[0], BLUTY_KEY_SIZE);
     TEST_ASSERT_EQUAL_STRING(GATE_1, config.gate_ids[1]);
+    TEST_ASSERT_EQUAL_HEX32(0xC0A80A15, config.actuator_ips[1]);
+    fill_key(key, 64);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(key, config.actuator_keys[1], BLUTY_KEY_SIZE);
 }
 
 TEST_CASE("the image provision.py builds, flashed to the nvs partition, loads", "[config]")
@@ -141,7 +166,8 @@ TEST_CASE("an unprovisioned load leaves nothing half-loaded, the key least of al
 
 TEST_CASE("each key is required: without one, unprovisioned, naming it", "[config]")
 {
-    const char *keys[] = {"controller_id", "secret", "gate_count", "gate0", "gate1"};
+    const char *keys[] = {"controller_id", "secret", "wifi_ssid", "wifi_pass", "ip",    "netmask",  "gateway",
+                          "gate_count",    "gate0",  "gate0_ip",  "gate0_key", "gate1", "gate1_ip", "gate1_key"};
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         start_provisioned();
         TEST_ASSERT_EQUAL(ESP_OK, nvs_erase_key(handle, keys[i]));
@@ -195,18 +221,97 @@ TEST_CASE("one to eight gates: zero or more than eight is unprovisioned", "[conf
 
 TEST_CASE("eight gates load", "[config]")
 {
-    char key[8];
+    char name[NVS_KEY_NAME_MAX_SIZE];
     char id[BLUTY_ID_SIZE];
+    char ip[16];
+    uint8_t key[BLUTY_KEY_SIZE];
     start_provisioned();
     TEST_ASSERT_EQUAL(ESP_OK, nvs_set_u8(handle, "gate_count", 8));
     for (int i = 0; i < 8; i++) {
-        snprintf(key, sizeof(key), "gate%d", i);
+        snprintf(name, sizeof(name), "gate%d", i);
         snprintf(id, sizeof(id), "6f1c0000-0000-4000-8000-00000000000%d", i);
-        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, key, id));
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, name, id));
+        snprintf(name, sizeof(name), "gate%d_ip", i);
+        snprintf(ip, sizeof(ip), "192.168.10.%d", 20 + i);
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, name, ip));
+        snprintf(name, sizeof(name), "gate%d_key", i);
+        fill_key(key, i);
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, name, key, sizeof(key)));
     }
     TEST_ASSERT_EQUAL(ESP_OK, load());
     TEST_ASSERT_EQUAL(8, config.gate_count);
     TEST_ASSERT_EQUAL_STRING("6f1c0000-0000-4000-8000-000000000007", config.gate_ids[7]);
+    TEST_ASSERT_EQUAL_HEX32(0xC0A80A1B, config.actuator_ips[7]);
+    fill_key(key, 7);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(key, config.actuator_keys[7], BLUTY_KEY_SIZE);
+}
+
+TEST_CASE("an SSID of 1 to 32 bytes loads; empty or longer is unprovisioned", "[config]")
+{
+    start_provisioned();
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "wifi_ssid", "abcdefghijklmnopqrstuvwxyz012345"));
+    TEST_ASSERT_EQUAL(ESP_OK, load());
+
+    const char *bad[] = {"", "abcdefghijklmnopqrstuvwxyz0123456"};
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        start_provisioned();
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "wifi_ssid", bad[i]));
+        assert_unprovisioned(ESP_ERR_INVALID_STATE, "wifi_ssid");
+    }
+}
+
+TEST_CASE("a Wi-Fi password of 8 to 63 printable characters loads; anything else is unprovisioned", "[config]")
+{
+    const char *good[] = {"12345678", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0"};
+    for (size_t i = 0; i < sizeof(good) / sizeof(good[0]); i++) {
+        start_provisioned();
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "wifi_pass", good[i]));
+        TEST_ASSERT_EQUAL(ESP_OK, load());
+        TEST_ASSERT_EQUAL_STRING(good[i], config.wifi_pass);
+    }
+
+    const char *bad[] = {"1234567", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ01", "tab\tinside"};
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        start_provisioned();
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "wifi_pass", bad[i]));
+        assert_unprovisioned(ESP_ERR_INVALID_STATE, "wifi_pass");
+        TEST_ASSERT_NULL(strstr(problem, bad[i]));
+    }
+}
+
+TEST_CASE("addresses must be dotted IPv4: unprovisioned otherwise, naming the key", "[config]")
+{
+    const char *keys[] = {"ip", "gateway", "gate1_ip"};
+    const char *bad[] = {"192.168.10",   "192.168.10.256", "192.168.10.1.5", "192.168.010.1",
+                         "192.168.10.a", "192.168..1",     " 192.168.10.1",  ""};
+    for (size_t k = 0; k < sizeof(keys) / sizeof(keys[0]); k++) {
+        for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+            start_provisioned();
+            TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, keys[k], bad[i]));
+            assert_unprovisioned(ESP_ERR_INVALID_STATE, keys[k]);
+        }
+    }
+}
+
+TEST_CASE("the netmask must be contiguous ones: unprovisioned otherwise", "[config]")
+{
+    const char *bad[] = {"255.0.255.0", "0.0.0.0", "255.255.255.1"};
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        start_provisioned();
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "netmask", bad[i]));
+        assert_unprovisioned(ESP_ERR_INVALID_STATE, "netmask");
+    }
+}
+
+TEST_CASE("a pair key that isn't 32 bytes: unprovisioned", "[config]")
+{
+    uint8_t key[BLUTY_KEY_SIZE + 1] = {0};
+    const size_t sizes[] = {BLUTY_KEY_SIZE - 1, BLUTY_KEY_SIZE + 1};
+    for (size_t i = 0; i < 2; i++) {
+        start_provisioned();
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "gate1_key", key, sizes[i]));
+        assert_unprovisioned(ESP_ERR_INVALID_STATE, "gate1_key");
+    }
 }
 
 TEST_CASE("a gate id that isn't a lower-case UUID, or a repeated one: unprovisioned", "[config]")

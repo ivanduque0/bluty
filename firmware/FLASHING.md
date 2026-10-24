@@ -55,7 +55,15 @@ What to expect:
 | `Unprovisioned: <key> is missing` / `is not …` | The image is incomplete or wrong: build it again |
 | `Controller <id> (BLUTY-…), N gate(s)` then `Advertising as BLUTY-…` | Provisioned and waiting for a phone |
 | `Phone connected` / `Phone disconnected (reason …)` | A phone came and went |
-| `Open gate <id> (entry, event …)` | An accepted command (the relay comes with the actuator) |
+| `Joined <ssid>` | Connected to the device network, with its static IP |
+| `Not connected to <ssid> (reason <n>); retrying` | It can't join (or lost) the network and keeps trying; logged once per reason and then once a minute (the reasons are ESP-IDF's `wifi_err_reason_t`: e.g. 201 no access point with that SSID in range, 15 or 204 wrong password). BLE keeps working, but no gate opens meanwhile |
+| `Open gate <id> (entry, event …)` | An accepted command; the gate's actuator is called next |
+| `Gate <id>: actuator <ip> opened` | The actuator answered `204`: its relay pulsed |
+| `Gate <id>: actuator <ip> answered <code> to …` | The actuator refused (ADR-0014: `403` this controller's IP isn't one of its controllers, `400` bad body, `409` nonce expired, `401` wrong link key, `423` relay already pulsing) |
+| `Gate <id>: actuator <ip> sent a nonce that isn't 32 hex characters …` | The answer to `GET /nonce` was empty, cut short or not a nonce (something else at that IP?) |
+| `Gate <id>: not opened, the link to the actuators is busy or down` | Wi-Fi or the link didn't start (see the line at boot), or opens are piling up because the network doesn't answer |
+| `Gate <id>: no memory for the HTTP client` | Out of memory: restart the controller and report it |
+| `Gate <id>: actuator <ip> unreachable (…)` | No answer within 2 s: the actuator is off, out of the network, or at another IP. There is no retry; the phone already showed the gate as opened |
 | `Command rejected, status 0x0N` | `01` bad HMAC, `02` nonce missing, used or expired, `03` gate not on this controller, `04` bad request |
 | `Host task stack left: N bytes` | Free stack after each answer: it must never get near 0 |
 | `W spi_flash: Detected size(4096k) larger than … (2048k)` | Harmless: the board has 4 MB, the firmware uses less than 2 |
@@ -81,7 +89,7 @@ What to expect:
 
 4. Check the log (step 3): `Advertising as BLUTY-…`, with the name the CMS shows for that controller.
 
-Changing a gate, a link, the network or regenerating the secret means building and flashing a new image the same way. (The firmware reads the Wi-Fi settings and the actuators' IPs and keys from T5f on; until then it ignores them.)
+Changing a gate, a link, the network or regenerating the secret means building and flashing a new image the same way. An image from before the networks (no Wi-Fi settings or actuators' IPs and keys) is now unprovisioned: build it again from the CMS.
 
 ### Starting over
 
