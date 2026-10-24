@@ -263,6 +263,15 @@ jobs:
           idf.py --preview build
           ./build/bluty-controller-host-tests.elf
 
+      # The actuator's components are plain C over what both SDKs share (NVS, cJSON), with crypto
+      # through ports, so they're tested here on the linux target without ESP8266_RTOS_SDK.
+      - name: Actuator unit tests
+        working-directory: firmware/actuator/test/host
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          idf.py --preview build
+          ./build/bluty-actuator-host-tests.elf
+
       - name: Provisioning script tests
         working-directory: firmware/controller/tools
         run: |
