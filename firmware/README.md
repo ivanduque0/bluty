@@ -7,7 +7,7 @@ The two devices at a site ([ADR-0006](../docs/adr/0006-controller-and-actuator-d
 | [`controller/`](controller) | ESP32-WROOM-32U: talks to the app over BLE ([ADR-0011](../docs/adr/0011-ble-opening-protocol.md)) and tells the gate's actuator to open | ESP-IDF v6.1 (CMake, `idf.py`), NimBLE |
 | [`actuator/`](actuator) | ESP-01 (ESP8266) on its relay module: one per gate | ESP8266_RTOS_SDK v3.4 (GNU Make) |
 
-🚧 In progress: the controller serves the BLE opening service and loads its provisioning; both provisioning scripts are done. The actuator's firmware (still a skeleton that logs a line at boot) and the controller's Wi-Fi link to it come next.
+🚧 In progress: the controller serves the BLE opening service and loads its provisioning; both provisioning scripts are done; the actuator serves its opening API and drives the relay (not yet tried on a board). The controller's Wi-Fi link to it comes next.
 
 ## Setup (macOS)
 
@@ -58,6 +58,7 @@ alias get_esp8266='export IDF_PATH=$HOME/esp/ESP8266_RTOS_SDK; export PATH="$HOM
 |---|---|---|
 | Controller firmware | `controller/` | `idf.py build` (flash with `idf.py -p <port> flash monitor`) |
 | Controller unit tests, on the computer | `controller/test/host/` | `idf.py --preview build && ./build/bluty-controller-host-tests.elf` |
+| Actuator unit tests, on the computer | `actuator/test/host/` | `idf.py --preview build && ./build/bluty-actuator-host-tests.elf` (ESP-IDF v6.1, not the ESP8266 SDK) |
 | Provisioning script tests | `controller/tools/`, `actuator/tools/` | `python -m unittest` (with ESP-IDF v6.1 activated, both) |
 | C formatting (both firmwares) | `firmware/` | `git ls-files -z '*.c' '*.h' \| xargs -0 clang-format -i` to fix, `--dry-run -Werror` to check |
 | Actuator firmware | `actuator/` | `make defconfig HOSTCC="cc -Wno-implicit-int"`, then `make -j8 HOSTCC="cc -Wno-implicit-int"` |
@@ -74,6 +75,8 @@ Settings live in each project's `sdkconfig.defaults` (`sdkconfig` is generated a
 - **Actuator:** 1 MB of flash in DOUT mode, as on the ESP-01.
 
 The opening service (ADR-0011) is `controller/main/gatt_server.c`: it advertises the service UUID with the `bleName` in the scan response, takes one phone at a time, drops the link 15 s after connecting without an answer or 1 s after the first answer (later writes are still answered but don't extend it), and logs `Open gate <id>` for an accepted command (driving the actuator comes with ADR-0006's HTTP API).
+
+The actuator (ADR-0014) joins its device network with its static IP and serves `GET /nonce` and `POST /open` on port 80; an accepted open pulses the relay on GPIO0 for `pulse_ms`. Its logic is in two plain C components that both SDKs build: `actuator/components/actuator_api` (a nonce per controller IP, 5 s and single use; the checks in the ADR's order; the relay's busy time) and `actuator/components/actuator_config` (the NVS image). The HMAC and the random bytes come through ports (`actuator_ports_t`): mbedTLS 2 and the hardware RNG on the ESP-01 (`actuator/main/ports.c`), PSA in the unit tests, which build both components on ESP-IDF v6.1's `linux` target (each has a `CMakeLists.txt` for that and a `component.mk` for the firmware). Without a valid image it logs `Unprovisioned: …`, doesn't join the network and leaves GPIO0 alone.
 
 ## Provisioning
 

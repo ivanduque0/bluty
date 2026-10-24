@@ -100,7 +100,7 @@ cd ../../tools && python -m unittest
 
 ## ESP-01 actuator
 
-> Its firmware is still being built (T5e). These steps build today's skeleton; neither the firmware nor the provisioning image has been flashed to a board yet.
+> Its firmware is done (T5e) but hasn't been flashed to a board yet: the relay's level on GPIO0 and the boot behavior are still to be checked on the module (ADR-0014). The controller calls it from T5f on; until then, try it with `curl` (below).
 
 In `firmware/actuator/`, in a terminal with `get_esp8266`:
 
@@ -132,8 +132,30 @@ The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To f
 
    `make flash` doesn't touch that partition, so the provisioning survives a firmware update.
 
+### What it logs
+
+| Line | Meaning |
+|---|---|
+| `Unprovisioned: <key> is missing` (or invalid, or `not provisioned (no bluty namespace)`) | No valid image: it doesn't join the network and leaves GPIO0 alone |
+| `Actuator <id>: <n> controller(s), <ms> ms pulse` | Provisioned; it joins the network and serves on port 80 |
+| `Joined <ssid>` | Connected to the device network, with its static IP |
+| `POST /open from <ip>: 204` | The relay pulses; other codes say why not (ADR-0014: 403 not one of its controllers, 400 bad body, 409 no valid nonce, 401 wrong MAC, 423 relay already pulsing) |
+| `GET /nonce from <ip>: 403` | A request from an IP that isn't one of its controllers |
+
+### Try it without the controller
+
+From a computer on the device network, with the IP of one of its controllers (a static IP on that computer, for a test):
+
+```bash
+curl -i http://<actuator-ip>/nonce            # 200 and 32 hex characters, valid for 5 seconds
+curl -i -X POST http://<actuator-ip>/open -d '{"eventId":"<uuid>","mac":"<hex>"}'
+```
+
+The MAC is `HMAC-SHA256(link key, nonce bytes ‖ eventId)` in hex; from any other IP both requests get `403`.
+
 ### Unit tests (no board needed)
 
 ```bash
 cd tools && python -m unittest   # with ESP-IDF v6.1 activated
+cd test/host && idf.py --preview build && ./build/bluty-actuator-host-tests.elf   # also ESP-IDF v6.1
 ```

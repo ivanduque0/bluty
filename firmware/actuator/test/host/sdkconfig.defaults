@@ -1,0 +1,4 @@
+CONFIG_IDF_TARGET="linux"
+# ESP8266_RTOS_SDK v3.4's default partition table, so the nvs partition the tests use is the actuator's.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"

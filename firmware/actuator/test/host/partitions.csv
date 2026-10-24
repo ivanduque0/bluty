@@ -1,0 +1,5 @@
+# Name,   Type, SubType, Offset,  Size
+# ESP8266_RTOS_SDK v3.4's partitions_singleapp.csv, which the actuator uses: nvs holds its provisioning (ADR-0014)
+nvs,      data, nvs,     0x9000,  0x6000,
+phy_init, data, phy,     0xf000,  0x1000,
+factory,  app,  factory, 0x10000, 0xF0000,

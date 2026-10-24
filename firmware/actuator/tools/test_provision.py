@@ -11,6 +11,8 @@ from pathlib import Path
 
 import provision
 
+# The firmware's host tests load nvs_fixture.bin, this script's output for nvs_fixture.json (default relay options).
+FIXTURES = Path(__file__).parent.parent / "test" / "host" / "main" / "fixtures"
 ACTUATOR_ID = "7d1e0000-0000-4000-8000-000000000001"
 CONTROLLERS = ["3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab", "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ac"]
 # Bytes 32..63 and 96..127 as the CMS sends pair keys: base64url, unpadded (43 characters).
@@ -302,6 +304,16 @@ class CommandLineTest(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("pbpaste | python tools/provision.py", stderr)
             self.assertFalse(output.exists())
+
+    def test_the_host_tests_fixture_is_this_script_output(self):
+        """The firmware's tests load this image: regenerating it from its JSON gives the same bytes."""
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "nvs.bin"
+            code, _ = run("--data", str(FIXTURES / "nvs_fixture.json"), "--output", str(output),
+                          stdin=FakeStdin(tty=True))
+
+            self.assertEqual(code, 0)
+            self.assertEqual(output.read_bytes(), (FIXTURES / "nvs_fixture.bin").read_bytes())
 
 
 if __name__ == "__main__":
