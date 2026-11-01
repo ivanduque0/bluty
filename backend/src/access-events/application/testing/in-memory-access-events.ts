@@ -1,15 +1,18 @@
 import { InMemoryUserDeviceRepository } from '../../../app-auth/application/testing/in-memory-app-auth.js';
 import { FixedClock } from '../../../shared/testing/fixed-clock.js';
-import type { AccessEvent } from '../../domain/access-event.js';
+import type { AccessEvent, EventSnapshot } from '../../domain/access-event.js';
 import {
   AccessEventRepository,
+  type ControllerEventContext,
   type EventFilters,
   type EventPage,
   type IngestOutcome,
   type NewAppEvent,
+  type NewControllerEvent,
   type PageRequest,
 } from '../ports/access-event.repository.js';
 import { ReportAppEventsUseCase } from '../use-cases/report-app-events.use-case.js';
+import { ReportControllerEventUseCase } from '../use-cases/report-controller-event.use-case.js';
 import { personSearch } from '../../../shared/domain/person-search.js';
 import { normalizeText } from '../../../shared/domain/normalize-text.js';
 
@@ -24,6 +27,12 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
   >();
   /** gateId → contract. */
   readonly gates = new Map<string, string>();
+  /** gateId → name. */
+  readonly gateNames = new Map<string, string>();
+  /** controllerId → the gates it drives (through its linked actuators). */
+  readonly controllerGates = new Map<string, Set<string>>();
+  /** membershipId → the names the backend has for it. */
+  readonly membershipNames = new Map<string, Omit<EventSnapshot, 'gateName'>>();
 
   constructor(private readonly clock: FixedClock) {
     super();
@@ -84,8 +93,71 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
       reportedByApp: true,
       snapshotFromApp: true,
       direction: existing.direction ?? event.direction,
+      // The app wins over the controller; between two app reports the first one stays.
+      ...(!existing.reportedByApp && {
+        result: event.result,
+        reason: event.reason,
+      }),
       snapshot: event.snapshot,
     });
+    return Promise.resolve({
+      status: 'duplicate',
+      storedOccurredAt: existing.occurredAt,
+    });
+  }
+
+  findControllerEventContext(
+    controllerId: string,
+    gateId: string,
+    membershipId: string,
+  ): Promise<ControllerEventContext> {
+    const drives = this.controllerGates.get(controllerId)?.has(gateId);
+    const membership = this.memberships.get(membershipId);
+    return Promise.resolve({
+      gate: drives
+        ? {
+            contractId: this.gates.get(gateId)!,
+            name: this.gateNames.get(gateId)!,
+          }
+        : null,
+      membership: membership
+        ? {
+            contractId: membership.contractId,
+            ...this.membershipNames.get(membershipId)!,
+          }
+        : null,
+    });
+  }
+
+  /** Same merge rules as the SQL statement (ADR-0003). */
+  ingestFromController(event: NewControllerEvent): Promise<IngestOutcome> {
+    const existing = this.rows.get(event.id);
+    if (!existing) {
+      this.rows.set(event.id, {
+        id: event.id,
+        gateId: event.gateId,
+        membershipId: event.membershipId,
+        channel: 'ble',
+        direction: event.direction,
+        result: event.result,
+        reason: event.reason,
+        occurredAt: event.occurredAt,
+        receivedAt: this.clock.now(),
+        reportedByApp: false,
+        reportedByDevice: true,
+        snapshotFromApp: false,
+        snapshot: event.snapshot,
+        userId: this.memberships.get(event.membershipId)!.userId,
+      });
+      return Promise.resolve({ status: 'stored' });
+    }
+    if (
+      existing.membershipId !== event.membershipId ||
+      existing.gateId !== event.gateId
+    ) {
+      return Promise.resolve({ status: 'conflict' });
+    }
+    this.rows.set(event.id, { ...existing, reportedByDevice: true });
     return Promise.resolve({
       status: 'duplicate',
       storedOccurredAt: existing.occurredAt,
@@ -148,7 +220,8 @@ export function createAccessEventsTestKit() {
   const events = new InMemoryAccessEventRepository(clock);
   const devices = new InMemoryUserDeviceRepository(clock);
   const report = new ReportAppEventsUseCase(events, devices, clock);
-  return { clock, events, devices, report };
+  const reportFromController = new ReportControllerEventUseCase(events, clock);
+  return { clock, events, devices, report, reportFromController };
 }
 
 /** Same matching as the Prisma repository: name without accents contains, or phone digits contain. */

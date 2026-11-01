@@ -200,7 +200,7 @@ sequenceDiagram
 - **The app makes the decision and says which gate to open**; the ESP32 only checks that the app knows its secret, through a challenge–response that never sends the secret over BLE. The `gateId` is part of the HMAC, so a captured answer can't be altered to open a different gate. Details and accepted risks: [ADR-0004](adr/0004-ble-challenge-response.md); the wire format (GATT UUIDs, framing, key encoding, the controller's answers, timeouts): [ADR-0011](adr/0011-ble-opening-protocol.md).
 - **Sync window:** if the app hasn't synced for more than **7 days**, it refuses BLE opens until it syncs again. This is how removals and suspensions reach users who stop connecting.
 - **Entry or exit:** the person chooses *Enter* or *Leave* in the app before opening. The app sends that `direction` to the controller with the open request (covered by the HMAC, so it can't be altered on the way) and in its own event report; the controller forwards it in its report too. The gate opens the same way in both directions: the direction is only recorded. Both reports carry the same value; the first one stored wins.
-- **Access log:** BLE opens are reported by the app. `online` devices also report them via MQTT; the shared `eventId` avoids duplicates ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app queues every attempt (granted, denied by its own checks, failed) on the phone and uploads it when it can; an attempt stays queued until the API answers `stored`, `duplicate` or `rejected`.
+- **Access log:** BLE opens are reported by the app. `online` devices also report them via MQTT, as a backup: the app's report wins whenever it arrives, and the shared `eventId` avoids duplicates ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app queues every attempt (granted, denied by its own checks, failed) on the phone and uploads it when it can; an attempt stays queued until the API answers `stored`, `duplicate` or `rejected`.
 
 ### 4.3 Administration (CMS)
 
@@ -473,7 +473,7 @@ Notes:
 |---|---|---|---|
 | `bluty/{deviceId}/cmd/open` | backend → controller | Open command with `eventId`, `gateId`, `expiresAt` | 1 |
 | `bluty/{deviceId}/cmd/config` | backend → controller | Secret regeneration; actuator list (`gateId`, IP, local key) | 1 |
-| `bluty/{deviceId}/events/access` | device → backend | Access events (remote and BLE opens) | 1 |
+| `bluty/{deviceId}/events/access` | device → backend | Access events. BLE opens: `{"eventId", "gateId", "membershipId", "deviceIdentifier", "direction", "occurredAt", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the fields of the app's signed BLE command (ADR-0011) plus what happened at the gate; the app's report of the same event wins (ADR-0003). Remote opens: pending (S5) | 1 |
 | `bluty/{deviceId}/status` | device → backend | Heartbeat every 60 s `{"online": true, "firmware": "1.2.0", "rssi": -61}` (`firmware` up to 32 printable characters and `rssi` an integer from -127 to 0, both optional); Last Will `{"online": false}` | 1 |
 
 Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.

@@ -11,14 +11,17 @@ import {
   ListUnitEventsUseCase,
 } from './application/use-cases/list-events.use-cases.js';
 import { ReportAppEventsUseCase } from './application/use-cases/report-app-events.use-case.js';
+import { ReportControllerEventUseCase } from './application/use-cases/report-controller-event.use-case.js';
 import { AppEventsController } from './http/app-events.controller.js';
 import { AppUnitEventsController } from './http/app-unit-events.controller.js';
 import { CmsEventsController } from './http/cms-events.controller.js';
+import { ControllerEventsListener } from './infrastructure/controller-events.listener.js';
 import { PrismaAccessEventRepository } from './infrastructure/prisma-access-event.repository.js';
 
 /**
- * The access log: attempts reported by the app (and, later, by controllers over MQTT),
- * each stored exactly once (ADR-0003). Exports the repository for remote opening.
+ * The access log: attempts reported by the app and by controllers over MQTT, each stored
+ * exactly once, the app's report winning (ADR-0003). Exports the repository for remote
+ * opening.
  */
 @Module({
   imports: [AppAuthModule, CmsAuthModule, ContractsModule, MembershipsModule],
@@ -40,6 +43,9 @@ import { PrismaAccessEventRepository } from './infrastructure/prisma-access-even
     ListContractEventsUseCase,
     ListMyEventsUseCase,
     ListUnitEventsUseCase,
+    ReportControllerEventUseCase,
+    // MQTT
+    ControllerEventsListener,
   ],
   exports: [AccessEventRepository],
 })

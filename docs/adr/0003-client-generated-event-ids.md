@@ -19,12 +19,13 @@ If the database generated IDs, each copy would become a separate row and the aud
   - BLE open: the app generates it and sends it to the device in the BLE request; it is included in the challenge–response HMAC (see ADR-0004).
 - Every report of that event (app, device, retries) carries the same `eventId`.
 - Two ingestion paths: the **controller** reports over MQTT with IDs only; the **app** reports over HTTP (`POST /app/events/batch`) with IDs **plus a snapshot** of the names it showed the user (user name and phone, unit, contract, gate).
-- Ingestion uses `INSERT ... ON CONFLICT (id) DO UPDATE` with these merge rules:
+- Ingestion uses `INSERT ... ON CONFLICT (id) DO UPDATE` with these merge rules. **The app's report always wins; the controller's is the backup** for when the app never reports (a broken phone, an uninstalled app) (update, 2026-11-01):
   - `reported_by_app` / `reported_by_device` flags are OR-ed.
-  - **Controller first:** the backend matches the IDs against its data and fills the snapshot texts (`snapshot_from_app = false`).
-  - **App report for an existing event:** it replaces **only the snapshot texts** (if different) and sets `snapshot_from_app = true`. Every other field (`result`, `occurred_at`, IDs) keeps its stored value; the device's `result` is authoritative since it actually drove the relay.
+  - **Controller first:** stored with the controller's `result` and `reason`; the backend matches the IDs against its data and fills the snapshot texts (`snapshot_from_app = false`).
+  - **App report for an existing event:** it replaces the snapshot texts and sets `snapshot_from_app = true`. If only the controller had reported, it also replaces `result` and `reason`. Between two app reports, the first `result` stays.
+  - **App first, controller later:** the controller's report only sets `reported_by_device`; nothing the app sent is overwritten.
   - **`occurred_at`** is never replaced: both reports carry the same phone timestamp (the controller forwards the value the app sent over BLE, covered by the HMAC). If they ever differ, the stored value is kept and the backend logs a warning, since it points to a bug or a modified app.
-  - **App first, controller later:** the controller's report only sets `reported_by_device`; texts already sent by the app are never overwritten.
+- A controller may only report gates it drives (the gate's actuator is linked to it), for members of the gate's contract, within the same time window as the app's reports. Anything else is logged and ignored. Unlike the app's, a late controller report for a gate whose actuator was unlinked or removed after the opening is ignored too: the app's report, if any, still records it.
 - The backend still validates that the `membershipId` belongs to the authenticated user and the `deviceIdentifier` is their bound device, so nobody can upload events on behalf of someone else.
 
 ## Consequences
@@ -34,3 +35,4 @@ If the database generated IDs, each copy would become a separate row and the aud
 - ✅ The `eventId` doubles as a correlation ID across app, API, broker and device logs.
 - ❌ The backend must validate that the event's `gateId`/`userId` match a plausible attempt, so a client can't forge events with arbitrary IDs.
 - ❌ The snapshot texts are client-provided: a modified app could send altered names. Accepted, since the IDs are validated and the texts only affect how the log is displayed.
+- ❌ When the app reports, the log shows what the phone saw, even if the controller knows better: an actuator that didn't answer after the controller said `ok` is logged `granted`, and an opening whose answer never reached the phone is logged `timeout`. The controller's report only marks that it reported too. Accepted (the user's decision): the app's view is the record, the controller's is the backup.

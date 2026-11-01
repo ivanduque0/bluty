@@ -2,10 +2,12 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaExecutor } from '../../shared/infrastructure/prisma-executor.js';
 import {
   AccessEventRepository,
+  type ControllerEventContext,
   type EventFilters,
   type EventPage,
   type IngestOutcome,
   type NewAppEvent,
+  type NewControllerEvent,
   type PageRequest,
 } from '../application/ports/access-event.repository.js';
 import type { AccessEvent } from '../domain/access-event.js';
@@ -40,11 +42,12 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
   }
 
   /**
-   * ADR-0003 merge rules in one statement. On an existing id for the same member and gate,
-   * only the snapshot texts are replaced (the app's names win), reported_by_app is set and
-   * the direction is filled in if missing (only the app knows it); result, direction and
-   * occurred_at keep their stored values. On an id that belongs to another member
-   * or gate, the WHERE skips the update and nothing is returned.
+   * ADR-0003 merge rules in one statement: the app always wins over the controller. On an
+   * existing id for the same member and gate, the snapshot texts are replaced (the app's
+   * names win), reported_by_app is set and the direction is filled in if missing. Result and
+   * reason are the app's if only the controller had reported; between two app reports the
+   * first one stays. occurred_at keeps its stored value. On an id that belongs to another
+   * member or gate, the WHERE skips the update and nothing is returned.
    */
   async ingestFromApp(event: NewAppEvent): Promise<IngestOutcome> {
     const { snapshot } = event;
@@ -70,12 +73,96 @@ export class PrismaAccessEventRepository extends AccessEventRepository {
         "reported_by_app" = true,
         "snapshot_from_app" = true,
         "direction" = COALESCE("access_event"."direction", EXCLUDED."direction"),
+        "result" = CASE WHEN "access_event"."reported_by_app"
+          THEN "access_event"."result" ELSE EXCLUDED."result" END,
+        "reason" = CASE WHEN "access_event"."reported_by_app"
+          THEN "access_event"."reason" ELSE EXCLUDED."reason" END,
         "user_full_name" = EXCLUDED."user_full_name",
         "user_full_name_normalized" = EXCLUDED."user_full_name_normalized",
         "user_phone" = EXCLUDED."user_phone",
         "unit_label" = EXCLUDED."unit_label",
         "contract_name" = EXCLUDED."contract_name",
         "gate_name" = EXCLUDED."gate_name"
+      WHERE "access_event"."membership_id" = EXCLUDED."membership_id"
+        AND "access_event"."gate_id" = EXCLUDED."gate_id"
+      RETURNING (xmax = 0) AS "inserted", "occurred_at" AS "occurredAt"`;
+
+    const [row] = rows;
+    if (!row) return { status: 'conflict' };
+    return row.inserted
+      ? { status: 'stored' }
+      : { status: 'duplicate', storedOccurredAt: row.occurredAt };
+  }
+
+  async findControllerEventContext(
+    controllerId: string,
+    gateId: string,
+    membershipId: string,
+  ): Promise<ControllerEventContext> {
+    const [gate, membership] = await Promise.all([
+      // Driven by this controller: the gate's actuator is linked to it.
+      this.db.gate.findFirst({
+        where: {
+          id: gateId,
+          actuator: { is: { controllers: { some: { controllerId } } } },
+        },
+        select: { contractId: true, name: true },
+      }),
+      this.db.membership.findUnique({
+        where: { id: membershipId },
+        select: {
+          user: { select: { fullName: true, phone: true } },
+          unit: {
+            select: {
+              label: true,
+              contractId: true,
+              contract: { select: { name: true } },
+            },
+          },
+        },
+      }),
+    ]);
+    return {
+      gate,
+      membership: membership && {
+        contractId: membership.unit.contractId,
+        userFullName: membership.user.fullName,
+        userPhone: membership.user.phone,
+        unitLabel: membership.unit.label,
+        contractName: membership.unit.contract.name,
+      },
+    };
+  }
+
+  /**
+   * ADR-0003: a controller's report never changes what's stored, the app's always wins. A
+   * new id is inserted with the backend's names (snapshot_from_app = false); an existing one
+   * for the same member and gate only gets reported_by_device. On an id of another member
+   * or gate, nothing is returned.
+   */
+  async ingestFromController(
+    event: NewControllerEvent,
+  ): Promise<IngestOutcome> {
+    const { snapshot } = event;
+    const rows = await this.db.$queryRaw<
+      { inserted: boolean; occurredAt: Date }[]
+    >`
+      INSERT INTO "access_event" (
+        "id", "gate_id", "membership_id", "channel", "direction", "result", "reason",
+        "occurred_at",
+        "reported_by_device", "snapshot_from_app", "device_identifier",
+        "user_full_name", "user_full_name_normalized", "user_phone", "unit_label",
+        "contract_name", "gate_name"
+      ) VALUES (
+        ${event.id}::uuid, ${event.gateId}::uuid, ${event.membershipId}::uuid,
+        'ble'::"AccessChannel", ${event.direction}::"AccessDirection",
+        ${event.result}::"AccessResult", ${event.reason},
+        ${event.occurredAt}, true, false, ${event.deviceIdentifier},
+        ${snapshot.userFullName}, ${normalizeText(snapshot.userFullName)},
+        ${snapshot.userPhone}, ${snapshot.unitLabel}, ${snapshot.contractName},
+        ${snapshot.gateName}
+      )
+      ON CONFLICT ("id") DO UPDATE SET "reported_by_device" = true
       WHERE "access_event"."membership_id" = EXCLUDED."membership_id"
         AND "access_event"."gate_id" = EXCLUDED."gate_id"
       RETURNING (xmax = 0) AS "inserted", "occurred_at" AS "occurredAt"`;

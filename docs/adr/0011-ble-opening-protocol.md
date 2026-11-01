@@ -129,7 +129,7 @@ It authenticates (3) before it parses (4), so an unauthenticated peer never reac
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| A relay between phone and controller forwards the signed command within 10 s and drops or delays the answer | The gate the person asked for opens while the app logs `timeout` | The command's HMAC covers `gateId`, so a relay can't open another gate or attribute the opening to someone else; the controller's own event report (M2) records the opening |
+| A relay between phone and controller forwards the signed command within 10 s and drops or delays the answer | The gate the person asked for opens while the app logs `timeout` | The command's HMAC covers `gateId`, so a relay can't open another gate or attribute the opening to someone else. The controller's own event report (M2) records the opening only if the app never reports it: the app's report wins ([ADR-0003](0003-client-generated-event-ids.md), update 2026-11-01), so the log keeps `timeout` |
 
 ## Consequences
 

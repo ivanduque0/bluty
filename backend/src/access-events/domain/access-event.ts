@@ -114,7 +114,15 @@ export function checkReportedEvent(
   now: Date,
 ): RejectionReason | null {
   if (!reasonFits(event.result, event.reason)) return 'invalid_reason';
-  const age = now.getTime() - event.occurredAt.getTime();
+  return checkOccurredAt(event.occurredAt, now);
+}
+
+/** The phone's time is plausible: not in the future beyond some skew, nor too old. */
+export function checkOccurredAt(
+  occurredAt: Date,
+  now: Date,
+): 'occurred_in_future' | 'too_old' | null {
+  const age = now.getTime() - occurredAt.getTime();
   if (age < -FUTURE_TOLERANCE_MS) return 'occurred_in_future';
   if (age > MAX_EVENT_AGE_DAYS * DAY_MS) return 'too_old';
   return null;

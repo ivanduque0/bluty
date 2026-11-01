@@ -126,6 +126,21 @@ describe('Access events (e2e)', () => {
       });
     });
 
+    it('keeps the first result when the app sends the same event again', async () => {
+      const first = event({ result: 'failed', reason: 'timeout' });
+      await upload([first]).expect(200);
+
+      await upload([{ ...first, result: 'granted', reason: undefined }]).expect(
+        200,
+      );
+
+      expect(
+        await ctx.prisma.accessEvent.findUniqueOrThrow({
+          where: { id: first.eventId },
+        }),
+      ).toMatchObject({ result: 'failed', reason: 'timeout' });
+    });
+
     it('keeps valid events and reports each rejection', async () => {
       const valid = event();
       const results = (
