@@ -26,6 +26,7 @@ If the database generated IDs, each copy would become a separate row and the aud
   - **App first, controller later:** the controller's report only sets `reported_by_device`; nothing the app sent is overwritten.
   - **`occurred_at`** is never replaced: both reports carry the same phone timestamp (the controller forwards the value the app sent over BLE, covered by the HMAC). If they ever differ, the stored value is kept and the backend logs a warning, since it points to a bug or a modified app.
 - A controller may only report gates it drives (the gate's actuator is linked to it), for members of the gate's contract, within the same time window as the app's reports. Anything else is logged and ignored. Unlike the app's, a late controller report for a gate whose actuator was unlinked or removed after the opening is ignored too: the app's report, if any, still records it.
+- **Remote opens are recorded by the backend**, not by the app: it stores each attempt when the request arrives and updates it with the controller's reply; the controller's later report follows its own rules ([ADR-0015](0015-remote-opening.md)) (update, 2026-11-01). The BLE ingestion paths never touch a remote event: an app upload or a BLE controller report with its id, even for the same member and gate, is a conflict (`event_id_conflict`).
 - The backend still validates that the `membershipId` belongs to the authenticated user and the `deviceIdentifier` is their bound device, so nobody can upload events on behalf of someone else.
 
 ## Consequences

@@ -201,4 +201,25 @@ describe('ReportControllerEventUseCase', () => {
     });
     expect(kit.events.rows.get(EVENT)?.gateId).toBe(GATE);
   });
+
+  it('never touches a remote opening with the same id, even of the same member and gate', async () => {
+    await kit.events.recordRemoteAttempt({
+      id: EVENT,
+      gateId: GATE,
+      membershipId: MEMBERSHIP,
+      direction: 'entry',
+      occurredAt: new Date('2026-10-10T08:00:00Z'),
+      deviceIdentifier: 'android-id',
+      result: 'failed',
+      reason: 'controller_timeout',
+      snapshot: { ...appEvent().snapshot },
+    });
+    const before = kit.events.rows.get(EVENT);
+
+    await expect(fromController()).resolves.toEqual({
+      status: 'ignored',
+      reason: 'event_id_conflict',
+    });
+    expect(kit.events.rows.get(EVENT)).toEqual(before);
+  });
 });

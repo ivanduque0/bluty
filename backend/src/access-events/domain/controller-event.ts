@@ -79,6 +79,18 @@ export function parseControllerEvent(payload: unknown): ControllerEvent | null {
   };
 }
 
+/**
+ * A controller's answer to a remote opening (`"channel": "remote"`), which shares the topic
+ * with BLE reports but is handled by remote opening (ADR-0015). BLE reports have no channel.
+ */
+export function isRemoteReport(payload: unknown): boolean {
+  return (
+    typeof payload === 'object' &&
+    payload !== null &&
+    (payload as Record<string, unknown>).channel === 'remote'
+  );
+}
+
 function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID.test(value);
 }

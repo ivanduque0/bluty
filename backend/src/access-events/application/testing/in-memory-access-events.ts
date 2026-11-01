@@ -9,7 +9,10 @@ import {
   type IngestOutcome,
   type NewAppEvent,
   type NewControllerEvent,
+  type NewRemoteAttempt,
   type PageRequest,
+  type RemoteReportUpdate,
+  type StoredEventSummary,
 } from '../ports/access-event.repository.js';
 import { ReportAppEventsUseCase } from '../use-cases/report-app-events.use-case.js';
 import { ReportControllerEventUseCase } from '../use-cases/report-controller-event.use-case.js';
@@ -33,6 +36,8 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
   readonly controllerGates = new Map<string, Set<string>>();
   /** membershipId → the names the backend has for it. */
   readonly membershipNames = new Map<string, Omit<EventSnapshot, 'gateName'>>();
+  /** eventId → the device identifier stored with remote attempts. */
+  readonly deviceIdentifiers = new Map<string, string>();
 
   constructor(private readonly clock: FixedClock) {
     super();
@@ -83,6 +88,7 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
       return Promise.resolve({ status: 'stored' });
     }
     if (
+      existing.channel !== 'ble' ||
       existing.membershipId !== event.membershipId ||
       existing.gateId !== event.gateId
     ) {
@@ -152,6 +158,7 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
       return Promise.resolve({ status: 'stored' });
     }
     if (
+      existing.channel !== 'ble' ||
       existing.membershipId !== event.membershipId ||
       existing.gateId !== event.gateId
     ) {
@@ -162,6 +169,77 @@ export class InMemoryAccessEventRepository extends AccessEventRepository {
       status: 'duplicate',
       storedOccurredAt: existing.occurredAt,
     });
+  }
+
+  isGateDrivenBy(controllerId: string, gateId: string): Promise<boolean> {
+    return Promise.resolve(
+      this.controllerGates.get(controllerId)?.has(gateId) ?? false,
+    );
+  }
+
+  findEvent(eventId: string): Promise<StoredEventSummary | null> {
+    const row = this.rows.get(eventId);
+    return Promise.resolve(
+      row
+        ? {
+            gateId: row.gateId,
+            membershipId: row.membershipId,
+            channel: row.channel,
+            result: row.result,
+            reason: row.reason,
+            occurredAt: row.occurredAt,
+          }
+        : null,
+    );
+  }
+
+  recordRemoteAttempt(attempt: NewRemoteAttempt): Promise<boolean> {
+    if (this.rows.has(attempt.id)) return Promise.resolve(false);
+    this.rows.set(attempt.id, {
+      id: attempt.id,
+      gateId: attempt.gateId,
+      membershipId: attempt.membershipId,
+      channel: 'remote',
+      direction: attempt.direction,
+      result: attempt.result,
+      reason: attempt.reason,
+      occurredAt: attempt.occurredAt,
+      receivedAt: this.clock.now(),
+      reportedByApp: true,
+      reportedByDevice: false,
+      snapshotFromApp: false,
+      snapshot: attempt.snapshot,
+      userId: this.memberships.get(attempt.membershipId)?.userId ?? '',
+    });
+    this.deviceIdentifiers.set(attempt.id, attempt.deviceIdentifier);
+    return Promise.resolve(true);
+  }
+
+  /** Same rule as the SQL statement: only a provisional timeout is replaced. */
+  completeRemoteAttempt(
+    eventId: string,
+    outcome: { result: 'granted' | 'failed'; reason: string | null },
+  ): Promise<void> {
+    const row = this.rows.get(eventId);
+    if (row?.channel === 'remote' && isTimeout(row)) {
+      this.rows.set(eventId, { ...row, ...outcome });
+    }
+    return Promise.resolve();
+  }
+
+  /** Same rule as the SQL statement (ADR-0015). */
+  applyRemoteReport(report: RemoteReportUpdate): Promise<boolean> {
+    const row = this.rows.get(report.eventId);
+    if (row?.channel !== 'remote' || row.gateId !== report.gateId) {
+      return Promise.resolve(false);
+    }
+    this.rows.set(report.eventId, {
+      ...row,
+      reportedByDevice: true,
+      ...(isTimeout(row) &&
+        report.result === 'granted' && { result: 'granted', reason: null }),
+    });
+    return Promise.resolve(true);
   }
 
   listForContract(
@@ -222,6 +300,10 @@ export function createAccessEventsTestKit() {
   const report = new ReportAppEventsUseCase(events, devices, clock);
   const reportFromController = new ReportControllerEventUseCase(events, clock);
   return { clock, events, devices, report, reportFromController };
+}
+
+function isTimeout(row: AccessEvent): boolean {
+  return row.result === 'failed' && row.reason === 'controller_timeout';
 }
 
 /** Same matching as the Prisma repository: name without accents contains, or phone digits contain. */

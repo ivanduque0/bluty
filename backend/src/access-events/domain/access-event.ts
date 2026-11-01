@@ -43,6 +43,17 @@ export const APP_FAILURE_REASONS = [
 ] as const;
 export type AppFailureReason = (typeof APP_FAILURE_REASONS)[number];
 
+/**
+ * Why an allowed remote open didn't happen, as the backend records it (ADR-0015): no
+ * controller of the gate was online, or the one it sent the command to didn't answer in time.
+ * Failures the controller reports carry its own reasons instead (ControllerFailureReason).
+ */
+export const REMOTE_FAILURE_REASONS = [
+  'controller_offline',
+  'controller_timeout',
+] as const;
+export type RemoteFailureReason = (typeof REMOTE_FAILURE_REASONS)[number];
+
 export const APP_EVENT_REASONS = [
   ...APP_DENY_REASONS,
   ...APP_FAILURE_REASONS,

@@ -5,8 +5,12 @@ import {
   controllerIdOf,
 } from '../../shared/infrastructure/mqtt/topics.js';
 import { ReportControllerEventUseCase } from '../application/use-cases/report-controller-event.use-case.js';
+import { isRemoteReport } from '../domain/controller-event.js';
 
-/** The BLE openings controllers report on `bluty/{id}/events/access` (ADR-0003). */
+/**
+ * The BLE openings controllers report on `bluty/{id}/events/access` (ADR-0003). Their
+ * answers to remote openings share the topic and are left to remote opening.
+ */
 @Injectable()
 export class ControllerEventsListener implements OnModuleInit {
   private readonly logger = new Logger(ControllerEventsListener.name);
@@ -24,7 +28,7 @@ export class ControllerEventsListener implements OnModuleInit {
 
   private async onEvent(topic: string, payload: unknown): Promise<void> {
     const controllerId = controllerIdOf(topic);
-    if (!controllerId) return;
+    if (!controllerId || isRemoteReport(payload)) return;
     const outcome = await this.reportEvent.execute(controllerId, payload);
     if (outcome.status === 'ignored') {
       this.logger.warn(`Event on ${topic} ignored: ${outcome.reason}`);

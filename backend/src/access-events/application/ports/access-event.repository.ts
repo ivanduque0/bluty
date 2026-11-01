@@ -1,3 +1,4 @@
+import type { AccessChannel } from '../../../access/domain/access-policy.js';
 import type {
   AccessDirection,
   AccessEvent,
@@ -44,6 +45,39 @@ export type IngestOutcome =
   | { status: 'stored' }
   | { status: 'duplicate'; storedOccurredAt: Date }
   | { status: 'conflict' };
+
+/**
+ * A remote opening as the backend records it (ADR-0015): the app asked for it, the names
+ * are the backend's, and occurredAt is the server's time of the request.
+ */
+export interface NewRemoteAttempt {
+  id: string;
+  gateId: string;
+  membershipId: string;
+  direction: AccessDirection;
+  occurredAt: Date;
+  deviceIdentifier: string;
+  result: AccessResult;
+  reason: string | null;
+  snapshot: EventSnapshot;
+}
+
+/** Who an existing event belongs to, and what's stored for it. */
+export interface StoredEventSummary {
+  gateId: string;
+  membershipId: string;
+  channel: AccessChannel;
+  result: AccessResult;
+  reason: string | null;
+  occurredAt: Date;
+}
+
+/** The controller's answer to a remote opening (its report on `events/access`). */
+export interface RemoteReportUpdate {
+  eventId: string;
+  gateId: string;
+  result: 'granted' | 'failed';
+}
 
 export interface EventFilters {
   gateId?: string;
@@ -92,6 +126,33 @@ export abstract class AccessEventRepository {
   abstract ingestFromController(
     event: NewControllerEvent,
   ): Promise<IngestOutcome>;
+  /** Whether the gate has an actuator linked to this controller. */
+  abstract isGateDrivenBy(
+    controllerId: string,
+    gateId: string,
+  ): Promise<boolean>;
+  abstract findEvent(eventId: string): Promise<StoredEventSummary | null>;
+  /**
+   * Inserts a remote opening (channel `remote`); false when the id already exists, which is
+   * left untouched.
+   */
+  abstract recordRemoteAttempt(attempt: NewRemoteAttempt): Promise<boolean>;
+  /**
+   * The outcome of a remote opening the backend waited for. Only replaces the provisional
+   * `failed · controller_timeout`, so it never undoes a `granted` the controller's report
+   * already set.
+   */
+  abstract completeRemoteAttempt(
+    eventId: string,
+    outcome: { result: 'granted' | 'failed'; reason: string | null },
+  ): Promise<void>;
+  /**
+   * The controller's report of a remote opening of this gate: always marks it as reported by
+   * the device; a stored `failed · controller_timeout` becomes `granted` when the report is
+   * `granted` (a late reply, ADR-0015); nothing else changes. False when there's no remote
+   * event with this id on this gate.
+   */
+  abstract applyRemoteReport(report: RemoteReportUpdate): Promise<boolean>;
   abstract listForContract(
     contractId: string,
     filters: EventFilters,

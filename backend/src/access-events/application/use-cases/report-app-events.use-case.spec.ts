@@ -115,6 +115,54 @@ describe('ReportAppEventsUseCase', () => {
     expect(kit.events.rows.get(EVENT)?.membershipId).toBe('m1');
   });
 
+  it('never touches a remote opening with the same id, even of the same member and gate', async () => {
+    await kit.events.recordRemoteAttempt({
+      id: EVENT,
+      gateId: 'main',
+      membershipId: 'm1',
+      direction: 'entry',
+      occurredAt: new Date('2026-10-10T08:00:00Z'),
+      deviceIdentifier: 'android-id',
+      result: 'failed',
+      reason: 'controller_timeout',
+      snapshot: { ...event().snapshot, gateName: 'Main gate (backend)' },
+    });
+    const before = kit.events.rows.get(EVENT);
+
+    const [result] = await report([event()]);
+
+    expect(result).toEqual({
+      eventId: EVENT,
+      status: 'rejected',
+      reason: 'event_id_conflict',
+    });
+    expect(kit.events.rows.get(EVENT)).toEqual(before);
+  });
+
+  it('still merges with a BLE event of the same member and gate the controller reported', async () => {
+    kit.events.rows.set(EVENT, {
+      ...event(),
+      channel: 'ble',
+      receivedAt: kit.clock.now(),
+      reportedByApp: false,
+      reportedByDevice: true,
+      snapshotFromApp: false,
+      userId: 'user-1',
+    });
+
+    const [result] = await report([
+      event({ result: 'failed', reason: 'timeout' }),
+    ]);
+
+    expect(result).toEqual({ eventId: EVENT, status: 'duplicate' });
+    expect(kit.events.rows.get(EVENT)).toMatchObject({
+      result: 'failed',
+      reason: 'timeout',
+      reportedByApp: true,
+      reportedByDevice: true,
+    });
+  });
+
   it('on a repeated report only refreshes the names, keeping result, direction and time', async () => {
     await report([event({ result: 'failed', reason: 'timeout' })]);
 

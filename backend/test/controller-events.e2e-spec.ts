@@ -279,6 +279,29 @@ describe('Access events from controllers over MQTT (e2e)', () => {
     expect(await stored(foreign.eventId)).toBeNull();
   });
 
+  it('stores BLE reports as before next to remote opening reports, which it leaves alone', async () => {
+    await publishUntilStored(report());
+    // A remote report has no membership or device: as a BLE event it would be invalid.
+    const remote = {
+      eventId: randomUUID(),
+      channel: 'remote',
+      gateId,
+      result: 'granted',
+      reason: null,
+    };
+    const ble = report();
+
+    await publish(remote);
+    await publishUntilStored(ble);
+
+    expect(await stored(remote.eventId)).toBeNull();
+    expect(await stored(ble.eventId)).toMatchObject({
+      channel: 'ble',
+      result: 'granted',
+      reportedByDevice: true,
+    });
+  });
+
   it('never overwrites an event of another member with the same id', async () => {
     const original = report();
     await publishUntilStored(original);
@@ -303,5 +326,34 @@ describe('Access events from controllers over MQTT (e2e)', () => {
       result: 'granted',
       userFullName: 'María Gómez',
     });
+  });
+
+  it('never touches a remote opening with the same id, even of the same member and gate', async () => {
+    const original = report();
+    const remote = await prisma.accessEvent.create({
+      data: {
+        id: original.eventId,
+        gateId,
+        membershipId,
+        channel: 'remote',
+        direction: 'entry',
+        result: 'failed',
+        reason: 'controller_timeout',
+        occurredAt: new Date(occurredAt),
+        reportedByApp: true,
+        userFullName: 'María Gómez',
+        userFullNameNormalized: 'maria gomez',
+        userPhone: '+584121234567',
+        deviceIdentifier: 'maria-android-id',
+        unitLabel: 'Apt 4B',
+        contractName: 'Torres del Parque',
+        gateName: 'Main gate',
+      },
+    });
+
+    await publish(original);
+    await publishUntilStored(report());
+
+    expect(await stored(original.eventId)).toEqual(remote);
   });
 });

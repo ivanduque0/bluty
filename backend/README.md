@@ -56,7 +56,7 @@ npm run cms:create-super-admin -- --email you@example.com --name "Your Name"
 
 ### End-to-end tests
 
-E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test), the MQTT ones against the local broker, which must be running with its certificates (see [docker/mosquitto/README.md](../docker/mosquitto/README.md)), and the Redis one against the local Redis (`docker compose up -d redis`). The other e2e tests don't need Redis: without `REDIS_URL` the app keeps replies in memory. They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
+E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test), the MQTT ones against the local broker, which must be running with its certificates (see [docker/mosquitto/README.md](../docker/mosquitto/README.md)), and the Redis ones (`pending-openings`, `remote-opening`) against the local Redis (`docker compose up -d redis`). The other e2e tests don't need Redis: without `REDIS_URL` the app keeps replies in memory. They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
 
 If your PostgreSQL volume existed before the test database was added, create it once:
 
@@ -118,7 +118,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 
 ### Remote opening (wait for the controller)
 
-A remote opening waits on the app's HTTP request, up to 15 s, for the controller's reply. The reply comes over MQTT to whichever API instance the broker delivers it, which may not be the one holding the request, so it goes through the `PendingOpenings` port ([`remote-opening/`](src/remote-opening)): `waitFor(eventId, timeoutMs)`, called before the command is sent, resolves with the reply or `'timeout'`; `resolve(eventId, reply)` hands it over.
+A remote opening ([below](#remote-opening)) waits on the app's HTTP request, up to 15 s, for the controller's reply. The reply comes over MQTT to whichever API instance the broker delivers it, which may not be the one holding the request, so it goes through the `PendingOpenings` port ([`remote-opening/`](src/remote-opening)): `waitFor(eventId, timeoutMs)`, called before the command is sent, resolves with the reply or `'timeout'`; `resolve(eventId, reply)` hands it over.
 
 - With `REDIS_URL`, `RedisPendingOpenings` publishes each reply on the Redis channel `bluty:opening-replies`, which every instance subscribes to; the one waiting for that opening takes it. A reply for a waiter on the same instance is handed over directly, so it still arrives while Redis is down. Messages on the channel that aren't replies are logged and ignored.
 - Redis being down never stops the API: it starts anyway and reconnects on its own. `resolve` never throws (it's called from MQTT handlers): a reply it can't publish is logged and lost, and that request times out. Each waiter settles once; later replies, or replies nobody waits for, are dropped. On shutdown every waiter gets `'timeout'`.
@@ -224,10 +224,25 @@ The access log ([ADR-0003](../docs/adr/0003-client-generated-event-ids.md)). Eve
 | `GET` | `/cms/contracts/:contractId/events` | CMS | The building's log, filtered by gate, unit, member, result, `direction`, dates and `search` (the person's name, ignoring accents and case, or phone) |
 
 - Each uploaded event gets its own result (`stored`, `duplicate` or `rejected` with a reason), so valid events are kept and the app can empty its queue. Rejected: not the user's membership, gate of another building, a reason that doesn't fit the result, more than 5 minutes in the future or more than 30 days old.
-- Ingestion is one `INSERT … ON CONFLICT` that applies the ADR's merge rules, where the app always wins: a repeated app report only refreshes the names the app showed, keeping the first result and the time; an app report for an event only the controller had sent also replaces its result and reason. An id that belongs to another member or gate is never overwritten (`event_id_conflict`).
-- **From controllers** (MQTT, `bluty/{id}/events/access`, [payload](../docs/architecture.md#6-mqtt-topics-draft)): the backup for when the app never reports. Stored with the controller's result and the names from the backend's data (`snapshotFromApp: false`); if the app already reported, it only sets `reportedByDevice`. A controller may only report gates whose actuator is linked to it, for members of the gate's contract, in the same time window; anything else (or a payload that isn't an event) is logged and ignored.
+- Ingestion is one `INSERT … ON CONFLICT` that applies the ADR's merge rules, where the app always wins: a repeated app report only refreshes the names the app showed, keeping the first result and the time; an app report for an event only the controller had sent also replaces its result and reason. An id that belongs to another member or gate, or to a remote opening (channel `remote`, even of the same member and gate), is never overwritten (`event_id_conflict`).
+- **From controllers** (MQTT, `bluty/{id}/events/access`, [payload](../docs/architecture.md#6-mqtt-topics-draft)): the backup for when the app never reports. Stored with the controller's result and the names from the backend's data (`snapshotFromApp: false`); if the app already reported, it only sets `reportedByDevice`; an id of another member or gate, or of a remote opening, is left alone (`event_id_conflict`, logged). A controller may only report gates whose actuator is linked to it, for members of the gate's contract, in the same time window; anything else (or a payload that isn't an event) is logged and ignored.
 - Lists use keyset pagination (`cursor` from `nextCursor`), stable while new events arrive.
 - Name searches use a column without accents in lower case, and names and phones have trigram indexes, so "contains" searches stay fast on a large log ([ADR-0009](../docs/adr/0009-searching-people-by-name-and-phone.md)).
+
+### Remote opening
+
+Opening a gate over the internet, through its controller ([ADR-0015](../docs/adr/0015-remote-opening.md), [architecture, section 4.1](../docs/architecture.md#41-remote-open-online)). Its own OpenAPI tag, `App: remote opening`, which the mobile client doesn't generate yet.
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `POST` | `/app/gates/:gateId/open` | App + `X-Device-Identifier` | `{eventId, membershipId, direction}` → `200 {eventId, result, reason}`, once the controller answers or after 15 s. 10 requests per minute per user |
+
+- In order: the bound device (`409 DEVICE_MISMATCH`); the membership must be the user's (`404 MEMBERSHIP_NOT_FOUND`) and the gate exist, not deleted, in the membership's contract (`404 GATE_NOT_FOUND`); an `eventId` already stored for the same member, gate and channel `remote` is a retry and sends nothing: while the first request still waits for the controller (the row is the provisional `controller_timeout` and less than 15 s passed since it), the retry joins that wait and gets the same reply (if its wait ends without one, it answers what the first request stored by then: the reply may have reached the first request just before the retry joined); otherwise it returns the stored outcome. An `eventId` of any other event → `409 EVENT_ID_TAKEN`. Then the access rules (`evaluateAccess` with channel `remote`, the member's restrictions, a `remote_open` service restriction included, and the contract's time zone).
+- **The backend records every attempt itself** (channel `remote`, `occurredAt` = the server's time of the request, the bound device's identifier, names from the backend's data, `reportedByApp: true`): the app doesn't queue remote opens. Denied → `denied` with the rule's reason, at once.
+- The command goes to one controller linked to the gate's actuator, with `connectivity` and `status` `online`, the one heard from last. None, or the API runs without `MQTT_URL` or is disconnected from the broker → `failed · controller_offline`, at once, nothing sent.
+- Otherwise the attempt is stored as `failed · controller_timeout` first (a crash while waiting leaves that), the wait is registered (`PendingOpenings.waitFor`), and then `cmd/open {eventId, gateId, direction, expiresAt}` is published, `expiresAt` being epoch ms when the wait ends. The publish itself is bounded by the same wait. The reply sets `granted` or `failed` with the controller's reason (`actuator_unreachable`, `actuator_rejected`); no reply → stays `controller_timeout`.
+- **Controller reports** (`bluty/{id}/events/access` with `"channel": "remote"`, [payload](../docs/architecture.md#6-mqtt-topics-draft)) are handled by `RemoteReportsListener`; the BLE listener skips them, and it skips BLE ones. A report counts only for a gate whose actuator is linked to that controller and an event of channel `remote` on that gate; it always sets `reportedByDevice`. **A late `granted` turns a stored `controller_timeout` into `granted`**; any other late report changes nothing else. Then it wakes the waiting request, on whichever instance holds it. Invalid or not allowed reports are logged and ignored.
+- The wait (15 s) is the `REMOTE_OPENING_TIMEOUT_MS` provider; the e2e tests shorten it.
 
 ### Restrictions
 
@@ -300,7 +315,7 @@ src/
 ├── memberships/             # app users, members of units, roles, schedules, limits
 ├── restrictions/            # gate and service restrictions at three levels, effective access
 ├── devices/                 # ESP32 controllers, ESP-01 actuators, links and their keys, device networks
-├── remote-opening/          # opening over the internet: PendingOpenings (Redis or in memory)
+├── remote-opening/          # opening over the internet: POST /app/gates/:id/open, cmd/open, controller replies, PendingOpenings (Redis or in memory); depends on access-events, restrictions, app-auth
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health
@@ -330,3 +345,4 @@ test/
 | Full HTTP flows | `test/*.e2e-spec.ts` | `bluty_test` |
 | MQTT connection | `test/mqtt-connection.e2e-spec.ts`, against the local broker (`docker compose up -d mosquitto`) | No |
 | Remote opening replies over Redis | `test/pending-openings.e2e-spec.ts`, against the local Redis (`docker compose up -d redis`), on a channel of its own | No |
+| Remote opening end to end | `test/remote-opening.e2e-spec.ts`: HTTP, the local broker and Redis (on a channel of its own), a simulated controller with its own certificate, a 1.5 s wait | `bluty_test` |

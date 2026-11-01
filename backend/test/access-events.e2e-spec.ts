@@ -141,6 +141,45 @@ describe('Access events (e2e)', () => {
       ).toMatchObject({ result: 'failed', reason: 'timeout' });
     });
 
+    it('never touches a remote opening with the same id, even of the same member and gate', async () => {
+      const ble = event();
+      const remote = await ctx.prisma.accessEvent.create({
+        data: {
+          id: ble.eventId,
+          gateId,
+          membershipId: mariaMembership,
+          channel: 'remote',
+          direction: 'entry',
+          result: 'failed',
+          reason: 'controller_timeout',
+          occurredAt: new Date(ble.occurredAt),
+          reportedByApp: true,
+          userFullName: 'María Gómez',
+          userFullNameNormalized: 'maria gomez',
+          userPhone: '+584121234567',
+          deviceIdentifier: 'maria-android-id',
+          unitLabel: 'Apt 4B',
+          contractName: 'Torres del Parque',
+          gateName: 'Main gate (backend)',
+        },
+      });
+
+      const attempt = await upload([ble]).expect(200);
+
+      expect(attempt.body.results).toEqual([
+        {
+          eventId: ble.eventId,
+          status: 'rejected',
+          reason: 'event_id_conflict',
+        },
+      ]);
+      expect(
+        await ctx.prisma.accessEvent.findUniqueOrThrow({
+          where: { id: ble.eventId },
+        }),
+      ).toEqual(remote);
+    });
+
     it('keeps valid events and reports each rejection', async () => {
       const valid = event();
       const results = (

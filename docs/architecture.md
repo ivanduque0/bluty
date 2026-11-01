@@ -152,22 +152,26 @@ sequenceDiagram
     participant Act as ESP-01
 
     App->>App: generate eventId (UUID v4)
-    App->>API: POST /gates/{id}/open {eventId, direction}
-    API->>API: check JWT + membership + role + schedule
+    App->>API: POST /app/gates/{id}/open {eventId, membershipId, direction}
+    API->>API: check JWT + bound device + membership + role + schedule + restrictions
+    API->>API: pick the gate's online controller heard from last
+    API->>API: record the attempt as failed · controller_timeout
+    API->>API: wait for the reply (PendingOpenings, through Redis)
     API->>Broker: publish cmd/open {eventId, gateId, direction, expiresAt}
     Broker->>ESP: deliver (QoS 1)
     ESP->>ESP: check expiresAt, look up the gate's actuator
     ESP->>Act: challenge–response over the local network (ADR-0006)
     Act->>Act: HMAC valid + from controller IP → relay
-    ESP->>Broker: publish events/access {eventId, direction, result}
-    Broker->>API: deliver
-    API->>API: INSERT ... ON CONFLICT (id) merge "reported_by" flags
-    API-->>App: result (sync wait with timeout, or push)
+    ESP->>Broker: publish events/access {eventId, channel: "remote", gateId, result, reason}
+    Broker->>API: deliver (to any API instance)
+    API->>API: update the event, wake the waiting request
+    API-->>App: {eventId, result, reason} (or controller_timeout after 15 s)
 ```
 
-Notes:
-- Commands carry an **expiry** so a delayed message never opens a gate minutes later.
-- Denied attempts (outside schedule, suspended) are also recorded, with a `reason`.
+Notes ([ADR-0015](adr/0015-remote-opening.md)):
+- The request **waits for the controller's reply**, up to **15 s**; commands **expire** at the same time (`expiresAt`), so a delayed message never opens a gate later.
+- **The backend records every remote attempt** (channel `remote`): denied ones with the rule's `reason`, at once; `failed · controller_offline` at once when no controller of the gate is online; otherwise stored as `failed · controller_timeout` before publishing, then updated with the reply (`granted`, or `failed` with the controller's reason). A late `granted` report turns a stored `controller_timeout` into `granted`; other late reports only set `reported_by_device`.
+- A retry with the same `eventId` sends nothing: while the first request still waits, it joins that wait and gets the same reply; afterwards it returns the stored outcome.
 
 ### 4.2 BLE open (works without internet)
 
@@ -474,9 +478,9 @@ Notes:
 
 | Topic | Direction | Purpose | QoS |
 |---|---|---|---|
-| `bluty/{deviceId}/cmd/open` | backend → controller | Open command with `eventId`, `gateId`, `expiresAt` | 1 |
+| `bluty/{deviceId}/cmd/open` | backend → controller | Open command `{"eventId", "gateId", "direction": "entry" \| "exit", "expiresAt"}`, `expiresAt` in epoch milliseconds (now + 15 s): ignored after it (ADR-0015) | 1 |
 | `bluty/{deviceId}/cmd/config` | backend → controller | Secret regeneration; actuator list (`gateId`, IP, local key) | 1 |
-| `bluty/{deviceId}/events/access` | device → backend | Access events. BLE opens: `{"eventId", "gateId", "membershipId", "deviceIdentifier", "direction", "occurredAt", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the fields of the app's signed BLE command (ADR-0011) plus what happened at the gate; the app's report of the same event wins (ADR-0003). Remote opens: pending (S5) | 1 |
+| `bluty/{deviceId}/events/access` | device → backend | Access events. BLE opens: `{"eventId", "gateId", "membershipId", "deviceIdentifier", "direction", "occurredAt", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the fields of the app's signed BLE command (ADR-0011) plus what happened at the gate; the app's report of the same event wins (ADR-0003). Remote opens: `{"eventId", "channel": "remote", "gateId", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the controller's answer to a `cmd/open` (ADR-0015) | 1 |
 | `bluty/{deviceId}/status` | device → backend | Heartbeat every 60 s `{"online": true, "firmware": "1.2.0", "rssi": -61}` (`firmware` up to 32 printable characters and `rssi` an integer from -127 to 0, both optional); Last Will `{"online": false}` | 1 |
 
 Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.
@@ -509,5 +513,5 @@ Each controller may only publish/subscribe under its own `{deviceId}` (enforced 
 
 - Can a primary member lift a restriction or suspension set by an **admin**? Current model: no, admins have the final say.
 - Should suspended members count towards the limit? Current model: yes (they still hold a slot and can be reactivated).
-- Should a remote open wait synchronously for the device ack, or return `202 Accepted` and push the result? (Leaning towards a short sync wait with timeout.)
+- ~~Should a remote open wait synchronously for the device ack, or return `202 Accepted` and push the result?~~ Decided: a sync wait of up to 15 s ([ADR-0015](adr/0015-remote-opening.md)).
 - Should the 7-day sync window be configurable per contract?
