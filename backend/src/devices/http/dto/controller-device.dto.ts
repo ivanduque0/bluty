@@ -142,10 +142,20 @@ export class ControllerResponseDto {
   /** Reported by the device. */
   firmwareVersion: string | null;
 
-  /** Last known MQTT connection state. */
+  /**
+   * Last known MQTT connection state: `online` while it sends heartbeats, `offline` after its
+   * Last Will or three missed heartbeats (3 minutes).
+   */
   status: DeviceStatus;
 
+  /** Time of its last heartbeat. */
   lastSeenAt: Date | null;
+
+  /**
+   * Wi-Fi signal in dBm from its last heartbeat, -127 to 0 (closer to 0 is better).
+   * @example -61
+   */
+  rssi: number | null;
 
   createdAt: Date;
 
@@ -163,6 +173,7 @@ export class ControllerResponseDto {
       firmwareVersion: controller.firmwareVersion,
       status: controller.status,
       lastSeenAt: controller.lastSeenAt,
+      rssi: controller.rssi,
       createdAt: controller.createdAt,
     };
   }

@@ -113,6 +113,7 @@ function toController(row: ControllerRow): ControllerDevice {
     firmwareVersion: row.firmwareVersion,
     status: row.status,
     lastSeenAt: row.lastSeenAt,
+    rssi: row.rssi,
     createdAt: row.createdAt,
   };
 }

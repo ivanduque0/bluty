@@ -1794,12 +1794,21 @@ export interface components {
       /** @description Reported by the device. */
       firmwareVersion: string | null;
       /**
-       * @description Last known MQTT connection state.
+       * @description Last known MQTT connection state: `online` while it sends heartbeats, `offline` after its
+       *     Last Will or three missed heartbeats (3 minutes).
        * @enum {string}
        */
       status: 'online' | 'offline';
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description Time of its last heartbeat.
+       */
       lastSeenAt: string | null;
+      /**
+       * @description Wi-Fi signal in dBm from its last heartbeat, -127 to 0 (closer to 0 is better).
+       * @example -61
+       */
+      rssi: number | null;
       /** Format: date-time */
       createdAt: string;
     };
@@ -1834,12 +1843,21 @@ export interface components {
       /** @description Reported by the device. */
       firmwareVersion: string | null;
       /**
-       * @description Last known MQTT connection state.
+       * @description Last known MQTT connection state: `online` while it sends heartbeats, `offline` after its
+       *     Last Will or three missed heartbeats (3 minutes).
        * @enum {string}
        */
       status: 'online' | 'offline';
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description Time of its last heartbeat.
+       */
       lastSeenAt: string | null;
+      /**
+       * @description Wi-Fi signal in dBm from its last heartbeat, -127 to 0 (closer to 0 is better).
+       * @example -61
+       */
+      rssi: number | null;
       /** Format: date-time */
       createdAt: string;
     };

@@ -30,9 +30,11 @@ export interface ControllerDevice {
   thingName: string | null;
   /** Reported by the device. */
   firmwareVersion: string | null;
-  /** Last known MQTT connection state, reported by the broker. */
+  /** Last known MQTT connection state, from its heartbeats and Last Will (controller-status.ts). */
   status: DeviceStatus;
   lastSeenAt: Date | null;
+  /** Wi-Fi signal in dBm from its last heartbeat. */
+  rssi: number | null;
   createdAt: Date;
 }
 

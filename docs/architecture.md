@@ -273,8 +273,8 @@ CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has
 - Creating or deleting CMS users is restricted to `super_admin` and written to the audit log. Deleting a user revokes all their sessions.
 
 ### 4.8 Device health
-- Controllers publish a **heartbeat** every 60 s and use an MQTT **Last Will** message to report unexpected disconnection.
-- The backend marks a device as offline after 3 missed heartbeats; the CMS shows device status per gate.
+- Controllers publish a **heartbeat** every 60 s and use an MQTT **Last Will** message to report unexpected disconnection. A controller should send its first heartbeat as soon as it connects: after a reconnect, the broker may deliver the old connection's Last Will first.
+- The backend stores each online controller's status, last heartbeat time (as received), firmware version and Wi-Fi signal (RSSI). It marks a controller offline on its Last Will, or after 3 missed heartbeats (a sweep every 60 s), and ignores reports from `ble_only` controllers or unknown ids. The CMS API returns them with each controller; showing them per gate in the CMS is pending.
 
 ## 5. Data model (initial)
 
@@ -474,7 +474,7 @@ Notes:
 | `bluty/{deviceId}/cmd/open` | backend → controller | Open command with `eventId`, `gateId`, `expiresAt` | 1 |
 | `bluty/{deviceId}/cmd/config` | backend → controller | Secret regeneration; actuator list (`gateId`, IP, local key) | 1 |
 | `bluty/{deviceId}/events/access` | device → backend | Access events (remote and BLE opens) | 1 |
-| `bluty/{deviceId}/status` | device → backend | Heartbeat, firmware version, RSSI; Last Will | 1 |
+| `bluty/{deviceId}/status` | device → backend | Heartbeat every 60 s `{"online": true, "firmware": "1.2.0", "rssi": -61}` (`firmware` up to 32 printable characters and `rssi` an integer from -127 to 0, both optional); Last Will `{"online": false}` | 1 |
 
 Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.
 

@@ -4,6 +4,7 @@ import { ContractsModule } from '../contracts/contracts.module.js';
 import { PrismaService } from '../shared/infrastructure/prisma/prisma.service.js';
 import { ActuatorRepository } from './application/ports/actuator.repository.js';
 import { ControllerDeviceRepository } from './application/ports/controller-device.repository.js';
+import { ControllerStatusRepository } from './application/ports/controller-status.repository.js';
 import { DeviceLinkRepository } from './application/ports/device-link.repository.js';
 import { DeviceNetworkRepository } from './application/ports/device-network.repository.js';
 import { DevicesUnitOfWork } from './application/ports/devices-unit-of-work.js';
@@ -23,6 +24,10 @@ import {
   UpdateControllerUseCase,
 } from './application/use-cases/controller-device.use-cases.js';
 import {
+  MarkSilentControllersOfflineUseCase,
+  ReportControllerStatusUseCase,
+} from './application/use-cases/controller-status.use-cases.js';
+import {
   LinkActuatorUseCase,
   ListDeviceLinksUseCase,
   RotateDeviceLinkKeyUseCase,
@@ -38,7 +43,9 @@ import {
 import { ActuatorsController } from './http/actuators.controller.js';
 import { ControllerDevicesController } from './http/controller-devices.controller.js';
 import { DeviceNetworksController } from './http/device-networks.controller.js';
+import { ControllerStatusMonitor } from './infrastructure/controller-status.monitor.js';
 import { PrismaActuatorRepository } from './infrastructure/prisma-actuator.repository.js';
+import { PrismaControllerStatusRepository } from './infrastructure/prisma-controller-status.repository.js';
 import { PrismaControllerDeviceRepository } from './infrastructure/prisma-controller-device.repository.js';
 import { PrismaDeviceLinkRepository } from './infrastructure/prisma-device-link.repository.js';
 import { PrismaDeviceNetworkRepository } from './infrastructure/prisma-device-network.repository.js';
@@ -46,8 +53,8 @@ import { PrismaDevicesUnitOfWork } from './infrastructure/prisma-devices-unit-of
 
 /**
  * ESP32 controllers, ESP-01 actuators, the links between them and the Wi-Fi networks they
- * join, managed from the CMS (ADR-0006, ADR-0014). Gates are used inside its transactions
- * through the gates adapter.
+ * join, managed from the CMS (ADR-0006, ADR-0014), and the online controllers' status over
+ * MQTT. Gates are used inside its transactions through the gates adapter.
  */
 @Module({
   imports: [CmsAuthModule, ContractsModule],
@@ -63,6 +70,12 @@ import { PrismaDevicesUnitOfWork } from './infrastructure/prisma-devices-unit-of
       provide: ControllerDeviceRepository,
       useFactory: (prisma: PrismaService) =>
         new PrismaControllerDeviceRepository(prisma),
+      inject: [PrismaService],
+    },
+    {
+      provide: ControllerStatusRepository,
+      useFactory: (prisma: PrismaService) =>
+        new PrismaControllerStatusRepository(prisma),
       inject: [PrismaService],
     },
     {
@@ -104,6 +117,10 @@ import { PrismaDevicesUnitOfWork } from './infrastructure/prisma-devices-unit-of
     UpdateDeviceNetworkUseCase,
     DeleteDeviceNetworkUseCase,
     ViewDeviceNetworkPasswordUseCase,
+    ReportControllerStatusUseCase,
+    MarkSilentControllersOfflineUseCase,
+    // MQTT
+    ControllerStatusMonitor,
   ],
 })
 export class DevicesModule {}

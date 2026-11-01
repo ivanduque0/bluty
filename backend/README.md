@@ -111,6 +111,9 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 - A message is acknowledged once its handlers have finished, so the broker redelivers it if the API stops halfway. A payload that isn't JSON, or a handler that fails, is logged (topic only) and acknowledged with an error code: it isn't retried. Messages are handled one at a time, in order.
 - Handlers must not await `publish` or `subscribe`: mqtt.js doesn't read the broker's reply until the handler returns, so it would hang until keepalive drops the connection.
 - The API doesn't wait for the broker to start, and retries every 5 s while it's down or refuses the connection. Shutting down doesn't wait for pending publishes. `publish` without `MQTT_URL` throws `MqttUnavailableError`.
+- `npm run openapi:generate` and `npm run cms:create-super-admin` run with `MQTT_URL` empty: they don't need the broker.
+
+**Controller status** (`devices/`): `ControllerStatusMonitor` subscribes to `bluty/+/status` ([topics](../docs/architecture.md#6-mqtt-topics-draft)). A heartbeat sets the controller `online` with `lastSeenAt` (the time it arrived), and the firmware version and RSSI it reports (a field left out keeps its value); its Last Will sets it `offline`. Every 60 s, controllers still `online` without a heartbeat for 3 minutes become `offline`. Reports for unknown ids, `ble_only` controllers or with an invalid payload are logged and change nothing. Each write is a single `UPDATE`, so a heartbeat and the sweep never overwrite each other.
 
 ## API
 
@@ -257,6 +260,7 @@ ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/000
 - IP addresses are unique across a contract's controllers **and** actuators, since they share the site's network (`409 IP_ADDRESS_TAKEN`). Device changes lock the contract's row, so concurrent requests can't take the same IP.
 - One actuator per gate (`409 GATE_ALREADY_HAS_ACTUATOR`), and a gate can't be deleted while it has one (`409 GATE_HAS_ACTUATOR`).
 - Devices are deleted for real: no history points to them, and the audit log keeps a snapshot.
+- Each controller includes its MQTT `status` (`online` / `offline`), `lastSeenAt` and `rssi` (Wi-Fi signal in dBm), kept up to date by its heartbeats ([Device link](#device-link-mqtt)).
 
 Deleting a contract doesn't touch its units and gates: every unit and gate operation checks that the contract is active, so they become inaccessible with it. The full reference is at `/docs`.
 

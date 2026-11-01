@@ -20,6 +20,10 @@ import {
   type ControllerChanges,
   type NewControllerDevice,
 } from '../ports/controller-device.repository.js';
+import {
+  ControllerStatusRepository,
+  type Heartbeat,
+} from '../ports/controller-status.repository.js';
 import { DeviceLinkRepository } from '../ports/device-link.repository.js';
 import {
   DeviceNetworkRepository,
@@ -180,6 +184,7 @@ export class InMemoryControllerDeviceRepository extends ControllerDeviceReposito
       firmwareVersion: null,
       status: 'offline',
       lastSeenAt: null,
+      rssi: null,
       createdAt: this.clock.now(),
     };
     this.rows.set(created.id, created);
@@ -205,6 +210,54 @@ export class InMemoryControllerDeviceRepository extends ControllerDeviceReposito
     this.rows.delete(id);
     this.links.deleteWhere((link) => link.controllerId === id);
     return Promise.resolve();
+  }
+}
+
+/** Writes the same rows as the controller repository it's given. */
+export class InMemoryControllerStatusRepository extends ControllerStatusRepository {
+  constructor(
+    private readonly controllers: InMemoryControllerDeviceRepository,
+  ) {
+    super();
+  }
+
+  markOnline(id: string, heartbeat: Heartbeat): Promise<boolean> {
+    const row = this.onlineRow(id);
+    if (row) {
+      this.controllers.rows.set(id, {
+        ...row,
+        status: 'online',
+        lastSeenAt: heartbeat.seenAt,
+        firmwareVersion: heartbeat.firmwareVersion ?? row.firmwareVersion,
+        rssi: heartbeat.rssi ?? row.rssi,
+      });
+    }
+    return Promise.resolve(row !== undefined);
+  }
+
+  markOffline(id: string): Promise<boolean> {
+    const row = this.onlineRow(id);
+    if (row) this.controllers.rows.set(id, { ...row, status: 'offline' });
+    return Promise.resolve(row !== undefined);
+  }
+
+  markSilentOffline(cutoff: Date): Promise<number> {
+    let count = 0;
+    for (const row of this.controllers.rows.values()) {
+      if (
+        row.status === 'online' &&
+        (row.lastSeenAt === null || row.lastSeenAt < cutoff)
+      ) {
+        this.controllers.rows.set(row.id, { ...row, status: 'offline' });
+        count++;
+      }
+    }
+    return Promise.resolve(count);
+  }
+
+  private onlineRow(id: string): StoredController | undefined {
+    const row = this.controllers.rows.get(id);
+    return row?.connectivity === 'online' ? row : undefined;
   }
 }
 
@@ -409,6 +462,7 @@ export async function createDevicesTestKit() {
   const gates = new InMemoryGateRepository(new Map(), clock);
   const links = new InMemoryDeviceLinkRepository(clock);
   const controllers = new InMemoryControllerDeviceRepository(links, clock);
+  const statuses = new InMemoryControllerStatusRepository(controllers);
   const actuators = new InMemoryActuatorRepository(gates, links, clock);
   const networks = new InMemoryDeviceNetworkRepository(clock);
   const contractLock = new InMemoryContractLock();
@@ -441,6 +495,7 @@ export async function createDevicesTestKit() {
     gates,
     links,
     controllers,
+    statuses,
     actuators,
     networks,
     contractLock,

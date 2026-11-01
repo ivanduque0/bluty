@@ -26,8 +26,8 @@
     "db:studio": "prisma studio",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "cms:create-super-admin": "nest build && node dist/cms-users/cli/create-super-admin.js",
-    "openapi:generate": "nest build && node dist/shared/http/generate-openapi.js"
+    "cms:create-super-admin": "nest build && MQTT_URL= node dist/cms-users/cli/create-super-admin.js",
+    "openapi:generate": "nest build && MQTT_URL= node dist/shared/http/generate-openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

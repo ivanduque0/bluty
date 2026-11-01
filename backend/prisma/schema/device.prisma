@@ -64,6 +64,8 @@ model Controller {
   /// Last known MQTT connection state. Only meaningful for online controllers.
   status          DeviceStatus       @default(offline)
   lastSeenAt      DateTime?          @map("last_seen_at") @db.Timestamptz
+  /// Wi-Fi signal in dBm (-127 to 0) from its last heartbeat. Only for online controllers.
+  rssi            Int?
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz
 
   contract  Contract             @relation(fields: [contractId], references: [id])
