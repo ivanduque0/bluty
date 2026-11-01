@@ -10,6 +10,7 @@ import {
   Matches,
   Min,
   MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -86,6 +87,40 @@ export class EnvironmentVariables {
   @IsString()
   @MinLength(32)
   CMS_PROXY_SECRET?: string;
+
+  /**
+   * MQTT broker for the online controllers (ADR-0002), e.g. mqtts://localhost:8883. TLS
+   * only. Unset or empty: the API runs without the device link (BLE opening keeps working).
+   */
+  @Transform(({ value }: { value: unknown }) =>
+    value === '' ? undefined : value,
+  )
+  @IsOptional()
+  @Matches(/^mqtts:\/\/\S+$/, {
+    message: 'MQTT_URL must be an mqtts:// URL (the broker only accepts TLS)',
+  })
+  MQTT_URL?: string;
+
+  /** The local CA and the backend's client certificate (docker/mosquitto/certs.sh). */
+  @ValidateIf((env: EnvironmentVariables) => env.MQTT_URL !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  MQTT_CA_FILE?: string;
+
+  @ValidateIf((env: EnvironmentVariables) => env.MQTT_URL !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  MQTT_CERT_FILE?: string;
+
+  @ValidateIf((env: EnvironmentVariables) => env.MQTT_URL !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  MQTT_KEY_FILE?: string;
+
+  /** Fixed, so the broker keeps the API's session (and its queued events) across restarts. */
+  @IsString()
+  @Matches(/^[A-Za-z0-9-]{1,64}$/)
+  MQTT_CLIENT_ID = 'bluty-backend';
 }
 
 export function validateEnv(

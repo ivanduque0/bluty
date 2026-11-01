@@ -58,11 +58,15 @@ services:
       context: ./backend
       target: runtime
     env_file: backend/.env
+    volumes:
+      - ./docker/mosquitto/certs:/certs:ro
     ports:
       - '3000:3000'
     depends_on:
       migrate:
         condition: service_completed_successfully
+      mosquitto:
+        condition: service_started
     restart: unless-stopped
 
   cms:

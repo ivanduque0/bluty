@@ -14,6 +14,7 @@ import { RestrictionsModule } from './restrictions/restrictions.module.js';
 import { byClientIp } from './cms-auth/http/cms-rate-limits.js';
 import { validateEnv } from './shared/config/env.validation.js';
 import { HealthController } from './health/health.controller.js';
+import { MqttModule } from './shared/infrastructure/mqtt/mqtt.module.js';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module.js';
 import { SharedModule } from './shared/shared.module.js';
 import { UnitsModule } from './units/units.module.js';
@@ -28,6 +29,7 @@ import { UnitsModule } from './units/units.module.js';
       { name: 'clientIp', ttl: 60_000, limit: 1000, getTracker: byClientIp },
     ]),
     PrismaModule,
+    MqttModule,
     SharedModule,
     CmsAuthModule,
     CmsUsersModule,

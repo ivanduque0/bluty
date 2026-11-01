@@ -21,7 +21,7 @@ docker/mosquitto/certs.sh client <id>        # a controller's, with its controll
 
 The broker won't start without them. Running the script again keeps what exists; to renew a certificate, delete its `.crt` and `.key` and run it again. Deleting the whole folder creates a new CA, and then every client needs a new certificate.
 
-The broker's certificate is valid for `localhost`, `127.0.0.1` and `mosquitto` (its name inside Compose). The CA's key stays on the machine that runs the script: whoever has it can create a certificate for any controller.
+The broker's certificate is valid for `localhost`, `127.0.0.1` and `mosquitto` (its name inside Compose). The API connects with the `MQTT_*` variables in `backend/.env` ([backend/README.md](../../backend/README.md#environment-variables)): to `mqtts://localhost:8883` from the host, or to `mqtts://mosquitto:8883` from its container, which gets the certificates mounted at `/certs`. The API's key is readable by everyone, like the broker's, because the API container runs as a non-root user. The CA's key stays on the machine that runs the script: whoever has it can create a certificate for any controller.
 
 ## Try it
 

@@ -69,9 +69,12 @@ services:
       # Keep the container's own node_modules (Linux builds of native modules such as
       # argon2) instead of the host's.
       - /app/node_modules
+      - ./docker/mosquitto/certs:/certs:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
+      mosquitto:
+        condition: service_started
 
   cms:
     image: bluty-cms-dev:latest

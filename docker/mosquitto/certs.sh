@@ -76,6 +76,8 @@ case "${1:-}" in
     ca
     broker
     client bluty-backend
+    # Like the broker's: the API container runs as its own non-root user.
+    chmod 644 "$DIR/bluty-backend.key"
     ;;
   client)
     [ -f "$DIR/ca.crt" ] || { echo "Run '$0 init' first" >&2; exit 1; }

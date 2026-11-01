@@ -66,6 +66,20 @@ jobs:
       - name: Unit tests
         run: npm run test:cov
 
+      # Not a service container: it needs the repository's config, which only exists
+      # after checkout. The MQTT e2e tests connect to it on localhost:8883.
+      - name: Start the MQTT broker
+        working-directory: .
+        run: |
+          docker/mosquitto/certs.sh init
+          docker run -d --name mosquitto -p 8883:8883 \
+            -v "$PWD/docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
+            -v "$PWD/docker/mosquitto/acl:/mosquitto/config/acl:ro" \
+            -v "$PWD/docker/mosquitto/certs:/mosquitto/certs:ro" \
+            eclipse-mosquitto:2
+          timeout 30 bash -c 'until (echo > /dev/tcp/localhost/8883) 2>/dev/null; do sleep 1; done' \
+            || { docker logs mosquitto; exit 1; }
+
       - name: End-to-end tests
         run: npm run test:e2e
 

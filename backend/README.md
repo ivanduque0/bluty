@@ -56,7 +56,7 @@ npm run cms:create-super-admin -- --email you@example.com --name "Your Name"
 
 ### End-to-end tests
 
-E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test). They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
+E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test), and the MQTT ones against the local broker, which must be running with its certificates (see [docker/mosquitto/README.md](../docker/mosquitto/README.md)). They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
 
 If your PostgreSQL volume existed before the test database was added, create it once:
 
@@ -99,6 +99,18 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `APP_REFRESH_TOKEN_TTL_DAYS` | Days without opening the app before having to log in again (each refresh restarts the count) | `90` |
 | `DEVICE_SECRETS_KEY` | AES-256 key that encrypts device secrets at rest: 32 random bytes as base64url (see `.env.example`). Changing it makes stored secrets unreadable | — |
 | `CMS_PROXY_SECRET` | Optional, 32+ chars, same value as in `cms/.env`. Lets the CMS server pass the browser's IP (`X-Client-IP`) so login limits count per person; unset, that header is ignored | — |
+| `MQTT_URL` | Optional. The MQTT broker for the `online` controllers, `mqtts://` only: `mqtts://localhost:8883` on the host, `mqtts://mosquitto:8883` inside Compose. Unset or empty: the API runs without the device link | — |
+| `MQTT_CA_FILE`, `MQTT_CERT_FILE`, `MQTT_KEY_FILE` | Required with `MQTT_URL`: paths to the local CA and the API's client certificate and key, created by [`docker/mosquitto/certs.sh`](../docker/mosquitto/README.md). On the host, `../docker/mosquitto/certs/…` from `backend/`; inside Compose, the API container mounts that folder at `/certs/…`. Read at startup | — |
+| `MQTT_CLIENT_ID` | The API's MQTT client id; fixed so the broker keeps its session across restarts | `bluty-backend` |
+
+### Device link (MQTT)
+
+[`shared/infrastructure/mqtt/`](src/shared/infrastructure/mqtt) holds the API's connection to the broker ([ADR-0002](../docs/adr/0002-mqtt-for-device-communication.md)): mutual TLS, MQTT 5, QoS 1, JSON payloads, and the topics shared with the firmware (`topics.ts`). Features use `MqttConnection` from their own adapters, as they use `PrismaService`:
+
+- They subscribe in `onModuleInit`; the connection opens on application bootstrap, so messages the broker kept for the API while it was down find their handlers. The session lasts a day.
+- A message is acknowledged once its handlers have finished, so the broker redelivers it if the API stops halfway. A payload that isn't JSON, or a handler that fails, is logged (topic only) and acknowledged with an error code: it isn't retried. Messages are handled one at a time, in order.
+- Handlers must not await `publish` or `subscribe`: mqtt.js doesn't read the broker's reply until the handler returns, so it would hang until keepalive drops the connection.
+- The API doesn't wait for the broker to start, and retries every 5 s while it's down or refuses the connection. Shutting down doesn't wait for pending publishes. `publish` without `MQTT_URL` throws `MqttUnavailableError`.
 
 ## API
 
@@ -280,7 +292,7 @@ src/
 ├── shared/                  # cross-feature kernel
 │   ├── domain/                  # DomainError, email and phone normalisation, refresh token rules
 │   ├── application/ports/       # Clock, AuditTrail, SecretCipher
-│   ├── infrastructure/          # PrismaService, SystemClock, PrismaAuditTrail, AesGcmSecretCipher
+│   ├── infrastructure/          # PrismaService, MqttConnection, SystemClock, PrismaAuditTrail, AesGcmSecretCipher
 │   ├── config/                  # environment validation
 │   └── http/                    # base error filter (domain error → HTTP status)
 └── generated/prisma/        # generated Prisma client (git-ignored)
@@ -301,3 +313,4 @@ test/
 | Use cases | `*/application/use-cases/*.spec.ts`, with in-memory adapters | No |
 | Adapters | `*/infrastructure/*.spec.ts` | No |
 | Full HTTP flows | `test/*.e2e-spec.ts` | `bluty_test` |
+| MQTT connection | `test/mqtt-connection.e2e-spec.ts`, against the local broker (`docker compose up -d mosquitto`) | No |

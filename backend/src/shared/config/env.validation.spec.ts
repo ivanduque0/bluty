@@ -61,4 +61,54 @@ describe('validateEnv', () => {
       validateEnv({ ...valid, CMS_ACCESS_TOKEN_TTL_SECONDS: '10' }),
     ).toThrow(/CMS_ACCESS_TOKEN_TTL_SECONDS/);
   });
+
+  describe('MQTT', () => {
+    const mqtt = {
+      MQTT_URL: 'mqtts://localhost:8883',
+      MQTT_CA_FILE: 'certs/ca.crt',
+      MQTT_CERT_FILE: 'certs/bluty-backend.crt',
+      MQTT_KEY_FILE: 'certs/bluty-backend.key',
+    };
+
+    it('is off when MQTT_URL is unset', () => {
+      const env = validateEnv(valid);
+
+      expect(env.MQTT_URL).toBeUndefined();
+      expect(env.MQTT_CLIENT_ID).toBe('bluty-backend');
+    });
+
+    it('is off when MQTT_URL is empty, as left blank in a .env file', () => {
+      const env = validateEnv({
+        ...valid,
+        MQTT_URL: '',
+        MQTT_CA_FILE: '',
+        MQTT_CERT_FILE: '',
+        MQTT_KEY_FILE: '',
+      });
+
+      expect(env.MQTT_URL).toBeUndefined();
+    });
+
+    it('accepts a TLS broker with the three certificate files', () => {
+      const env = validateEnv({ ...valid, ...mqtt });
+
+      expect(env.MQTT_URL).toBe('mqtts://localhost:8883');
+      expect(env.MQTT_KEY_FILE).toBe('certs/bluty-backend.key');
+    });
+
+    it('rejects a broker without TLS', () => {
+      expect(() =>
+        validateEnv({ ...valid, ...mqtt, MQTT_URL: 'mqtt://localhost:1883' }),
+      ).toThrow(/MQTT_URL/);
+    });
+
+    it.each(['MQTT_CA_FILE', 'MQTT_CERT_FILE', 'MQTT_KEY_FILE'])(
+      'requires %s when MQTT_URL is set',
+      (name) => {
+        expect(() =>
+          validateEnv({ ...valid, ...mqtt, [name]: undefined }),
+        ).toThrow(new RegExp(name));
+      },
+    );
+  });
 });
