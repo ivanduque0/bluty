@@ -476,7 +476,7 @@ Notes:
 | `bluty/{deviceId}/events/access` | device → backend | Access events (remote and BLE opens) | 1 |
 | `bluty/{deviceId}/status` | device → backend | Heartbeat, firmware version, RSSI; Last Will | 1 |
 
-Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.
+Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.
 
 ## 7. Security overview
 

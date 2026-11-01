@@ -3,3 +3,6 @@ node_modules/
 
 # Local environment files (examples are committed)
 docker/postgres/.env
+
+# Local MQTT certificates and keys (docker/mosquitto/certs.sh)
+docker/mosquitto/certs/

@@ -68,7 +68,7 @@ bluty/
 ├── mobile/      # Flutter app                 (in progress)
 ├── cms/         # Web admin CMS (Next.js)
 ├── firmware/    # ESP32 + ESP-01 firmware     (in progress)
-├── docker/      # PostgreSQL container config (the Compose files are at the root)
+├── docker/      # PostgreSQL and MQTT broker config (the Compose files are at the root)
 └── docs/        # Architecture and ADRs
 ```
 
@@ -93,11 +93,12 @@ Requirements: Docker. Node.js 24+ only for option 3 and the git hooks.
 cp docker/postgres/.env.example docker/postgres/.env     # postgres container
 cp backend/.env.example backend/.env                     # API (container or host)
 cp cms/.env.example cms/.env                             # CMS (container or host)
+docker/mosquitto/certs.sh init                           # MQTT broker's CA and certificates
 ```
 
 In `backend/.env`, set your own `CMS_JWT_SECRET` and point `DATABASE_URL` to where the API runs: host `postgres` for options 1 and 2 (inside Docker), `localhost` for option 3. Optionally set the same random `CMS_PROXY_SECRET` in `backend/.env` and `cms/.env`, so login limits count per browser (see [cms/README.md](cms/README.md)).
 
-**1. Run everything (production-like)**: PostgreSQL, migrations and the compiled API in a non-root image.
+**1. Run everything (production-like)**: PostgreSQL, the MQTT broker (TLS on port `8883`, see [docker/mosquitto/README.md](docker/mosquitto/README.md)), migrations and the compiled API in a non-root image.
 
 ```bash
 docker compose up -d --build

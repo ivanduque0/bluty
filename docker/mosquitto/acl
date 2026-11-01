@@ -1,0 +1,13 @@
+# Topic permissions (docs/architecture.md §6). Usernames are the certificates' CNs.
+
+# The backend sends commands to every controller and reads everything they report.
+user bluty-backend
+topic write bluty/+/cmd/#
+topic read bluty/+/events/#
+topic read bluty/+/status
+
+# Any other client is a controller, and only under its own id (%u is its CN). Patterns
+# apply to every client, including the backend, which never uses its own id in a topic.
+pattern read bluty/%u/cmd/#
+pattern write bluty/%u/events/#
+pattern write bluty/%u/status
