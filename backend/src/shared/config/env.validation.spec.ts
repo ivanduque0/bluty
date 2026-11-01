@@ -111,4 +111,29 @@ describe('validateEnv', () => {
       },
     );
   });
+
+  describe('Redis', () => {
+    it('is off when REDIS_URL is unset', () => {
+      expect(validateEnv(valid).REDIS_URL).toBeUndefined();
+    });
+
+    it('is off when REDIS_URL is empty, as left blank in a .env file', () => {
+      expect(
+        validateEnv({ ...valid, REDIS_URL: '' }).REDIS_URL,
+      ).toBeUndefined();
+    });
+
+    it.each([
+      'redis://localhost:6379',
+      'rediss://user:pass@cache.example:6380/0',
+    ])('accepts %s', (url) => {
+      expect(validateEnv({ ...valid, REDIS_URL: url }).REDIS_URL).toBe(url);
+    });
+
+    it("rejects a URL that isn't Redis", () => {
+      expect(() =>
+        validateEnv({ ...valid, REDIS_URL: 'http://localhost:6379' }),
+      ).toThrow(/REDIS_URL/);
+    });
+  });
 });

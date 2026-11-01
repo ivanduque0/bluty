@@ -44,6 +44,7 @@ flowchart TB
     subgraph Cloud
         API["Backend API (NestJS)<br/>- Auth (JWT)<br/>- Contracts / Units / Gates<br/>- Memberships & schedules<br/>- Access decision<br/>- Access events<br/>- Device registry"]
         DB[("PostgreSQL")]
+        Redis[("Redis")]
         Broker["MQTT Broker<br/>Mosquitto (local) / AWS IoT Core (cloud)"]
     end
 
@@ -58,6 +59,7 @@ flowchart TB
     CMS -- "HTTPS (REST + JWT)" --> API
     App -- "BLE (GATT)" --> ESP
     API --- DB
+    API --- Redis
     API <-- "MQTT/TLS" --> Broker
     ESP <-- "MQTT/TLS (X.509)" --> Broker
     ESP -- "Local network (HTTP, HMAC challenge)" --> Act1
@@ -71,6 +73,7 @@ flowchart TB
 | Web CMS | Administration: contracts, units, gates, members, roles, schedules, suspensions, access log | Next.js, TypeScript |
 | Backend API | Source of truth; access decisions for remote opens; syncs permissions and device secrets to authorised apps; sends device commands | NestJS, TypeScript |
 | PostgreSQL | Persistent storage; idempotent event ingestion | PostgreSQL |
+| Redis | Hands a controller's reply to a remote opening to the API instance waiting for it (pub/sub, nothing stored) | Redis |
 | MQTT broker | Reliable pub/sub between backend and devices | Mosquitto → AWS IoT Core |
 | ESP32 controller | Validates the BLE challenge–response or MQTT command and forwards it to the actuator of the requested gate; reports events and status when online | C, ESP-IDF v6.1 (NimBLE), FreeRTOS — [ADR-0012](adr/0012-firmware-stack-and-provisioning.md) |
 | ESP-01 actuator | Opens its gate's relay after an HMAC challenge–response with its controller (source IP filtered) | C, ESP8266_RTOS_SDK v3.4, FreeRTOS — [ADR-0012](adr/0012-firmware-stack-and-provisioning.md) |

@@ -40,6 +40,15 @@ services:
       - ./docker/mosquitto/certs:/mosquitto/certs:ro
       - mosquitto-data:/mosquitto/data
 
+  # Hands a controller's reply to a remote opening to the API instance waiting for it
+  # (backend/README.md). Nothing in it needs to survive a restart: no persistence.
+  redis:
+    image: redis:7-alpine
+    container_name: bluty-redis
+    command: redis-server --save "" --appendonly no
+    ports:
+      - '6379:6379'
+
   # One-off job: applies pending migrations, then exits. The API waits for it.
   migrate:
     image: bluty-migrate:latest
@@ -74,6 +83,8 @@ services:
       migrate:
         condition: service_completed_successfully
       mosquitto:
+        condition: service_started
+      redis:
         condition: service_started
 
   cms:

@@ -98,7 +98,7 @@ docker/mosquitto/certs.sh init                           # MQTT broker's CA and 
 
 In `backend/.env`, set your own `CMS_JWT_SECRET` and point `DATABASE_URL` to where the API runs: host `postgres` for options 1 and 2 (inside Docker), `localhost` for option 3. Optionally set the same random `CMS_PROXY_SECRET` in `backend/.env` and `cms/.env`, so login limits count per browser (see [cms/README.md](cms/README.md)).
 
-**1. Run everything (production-like)**: PostgreSQL, the MQTT broker (TLS on port `8883`, see [docker/mosquitto/README.md](docker/mosquitto/README.md)), migrations and the compiled API in a non-root image.
+**1. Run everything (production-like)**: PostgreSQL, the MQTT broker (TLS on port `8883`, see [docker/mosquitto/README.md](docker/mosquitto/README.md)), Redis (port `6379`, hands controllers' replies to the API instance waiting for them), migrations and the compiled API in a non-root image.
 
 ```bash
 docker compose up -d --build

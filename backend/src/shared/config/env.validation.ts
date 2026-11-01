@@ -121,6 +121,20 @@ export class EnvironmentVariables {
   @IsString()
   @Matches(/^[A-Za-z0-9-]{1,64}$/)
   MQTT_CLIENT_ID = 'bluty-backend';
+
+  /**
+   * Redis, e.g. redis://localhost:6379: hands a controller's reply to a remote opening to the
+   * API instance waiting for it. Unset or empty: replies stay in memory, which only works
+   * with a single API instance.
+   */
+  @Transform(({ value }: { value: unknown }) =>
+    value === '' ? undefined : value,
+  )
+  @IsOptional()
+  @Matches(/^rediss?:\/\/\S+$/, {
+    message: 'REDIS_URL must be a redis:// or rediss:// URL',
+  })
+  REDIS_URL?: string;
 }
 
 export function validateEnv(

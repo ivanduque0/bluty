@@ -10,6 +10,7 @@ import { ContractsModule } from './contracts/contracts.module.js';
 import { DevicesModule } from './devices/devices.module.js';
 import { GatesModule } from './gates/gates.module.js';
 import { MembershipsModule } from './memberships/memberships.module.js';
+import { RemoteOpeningModule } from './remote-opening/remote-opening.module.js';
 import { RestrictionsModule } from './restrictions/restrictions.module.js';
 import { byClientIp } from './cms-auth/http/cms-rate-limits.js';
 import { validateEnv } from './shared/config/env.validation.js';
@@ -42,6 +43,7 @@ import { UnitsModule } from './units/units.module.js';
     AppAuthModule,
     AppSyncModule,
     AccessEventsModule,
+    RemoteOpeningModule,
   ],
   controllers: [HealthController],
 })

@@ -56,7 +56,7 @@ npm run cms:create-super-admin -- --email you@example.com --name "Your Name"
 
 ### End-to-end tests
 
-E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test), and the MQTT ones against the local broker, which must be running with its certificates (see [docker/mosquitto/README.md](../docker/mosquitto/README.md)). They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
+E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test), the MQTT ones against the local broker, which must be running with its certificates (see [docker/mosquitto/README.md](../docker/mosquitto/README.md)), and the Redis one against the local Redis (`docker compose up -d redis`). The other e2e tests don't need Redis: without `REDIS_URL` the app keeps replies in memory. They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
 
 If your PostgreSQL volume existed before the test database was added, create it once:
 
@@ -102,6 +102,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `MQTT_URL` | Optional. The MQTT broker for the `online` controllers, `mqtts://` only: `mqtts://localhost:8883` on the host, `mqtts://mosquitto:8883` inside Compose. Unset or empty: the API runs without the device link | — |
 | `MQTT_CA_FILE`, `MQTT_CERT_FILE`, `MQTT_KEY_FILE` | Required with `MQTT_URL`: paths to the local CA and the API's client certificate and key, created by [`docker/mosquitto/certs.sh`](../docker/mosquitto/README.md). On the host, `../docker/mosquitto/certs/…` from `backend/`; inside Compose, the API container mounts that folder at `/certs/…`. Read at startup | — |
 | `MQTT_CLIENT_ID` | The API's MQTT client id; fixed so the broker keeps its session across restarts | `bluty-backend` |
+| `REDIS_URL` | Optional. Redis, `redis://` or `rediss://`: `redis://localhost:6379` on the host, `redis://redis:6379` inside Compose. Hands a controller's reply to a remote opening to the API instance waiting for it ([below](#remote-opening-wait-for-the-controller)). Unset or empty: replies stay in memory, which only works with a single API instance (logged at startup) | — |
 
 ### Device link (MQTT)
 
@@ -114,6 +115,14 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 - `npm run openapi:generate` and `npm run cms:create-super-admin` run with `MQTT_URL` empty: they don't need the broker.
 
 **Controller status** (`devices/`): `ControllerStatusMonitor` subscribes to `bluty/+/status` ([topics](../docs/architecture.md#6-mqtt-topics-draft)). A heartbeat sets the controller `online` with `lastSeenAt` (the time it arrived), and the firmware version and RSSI it reports (a field left out keeps its value); its Last Will sets it `offline`. Every 60 s, controllers still `online` without a heartbeat for 3 minutes become `offline`. Reports for unknown ids, `ble_only` controllers or with an invalid payload are logged and change nothing. Each write is a single `UPDATE`, so a heartbeat and the sweep never overwrite each other.
+
+### Remote opening (wait for the controller)
+
+A remote opening waits on the app's HTTP request, up to 15 s, for the controller's reply. The reply comes over MQTT to whichever API instance the broker delivers it, which may not be the one holding the request, so it goes through the `PendingOpenings` port ([`remote-opening/`](src/remote-opening)): `waitFor(eventId, timeoutMs)`, called before the command is sent, resolves with the reply or `'timeout'`; `resolve(eventId, reply)` hands it over.
+
+- With `REDIS_URL`, `RedisPendingOpenings` publishes each reply on the Redis channel `bluty:opening-replies`, which every instance subscribes to; the one waiting for that opening takes it. A reply for a waiter on the same instance is handed over directly, so it still arrives while Redis is down. Messages on the channel that aren't replies are logged and ignored.
+- Redis being down never stops the API: it starts anyway and reconnects on its own. `resolve` never throws (it's called from MQTT handlers): a reply it can't publish is logged and lost, and that request times out. Each waiter settles once; later replies, or replies nobody waits for, are dropped. On shutdown every waiter gets `'timeout'`.
+- Without `REDIS_URL`, `InMemoryPendingOpenings` keeps everything in the process: fine for one instance.
 
 ## API
 
@@ -291,6 +300,7 @@ src/
 ├── memberships/             # app users, members of units, roles, schedules, limits
 ├── restrictions/            # gate and service restrictions at three levels, effective access
 ├── devices/                 # ESP32 controllers, ESP-01 actuators, links and their keys, device networks
+├── remote-opening/          # opening over the internet: PendingOpenings (Redis or in memory)
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health
@@ -319,3 +329,4 @@ test/
 | Adapters | `*/infrastructure/*.spec.ts` | No |
 | Full HTTP flows | `test/*.e2e-spec.ts` | `bluty_test` |
 | MQTT connection | `test/mqtt-connection.e2e-spec.ts`, against the local broker (`docker compose up -d mosquitto`) | No |
+| Remote opening replies over Redis | `test/pending-openings.e2e-spec.ts`, against the local Redis (`docker compose up -d redis`), on a channel of its own | No |
