@@ -20,7 +20,9 @@
 #define HEARTBEAT_INTERVAL_MS 60000
 // The broker publishes the Last Will 1.5 keepalives after the controller goes silent.
 #define KEEPALIVE_S 60
-#define SNTP_SERVER "pool.ntp.org"
+// lwIP moves to the next one when a server doesn't answer (CONFIG_LWIP_SNTP_MAX_SERVERS in sdkconfig.defaults).
+#define SNTP_SERVER_COUNT 3
+#define SNTP_SERVERS ESP_SNTP_SERVER_LIST("pool.ntp.org", "time.google.com", "time.cloudflare.com")
 // How often the clock is checked until SNTP has set it.
 #define TIME_CHECK_INTERVAL_MS 1000
 // How often SNTP is started again when it didn't start (no memory, the network stack down).
@@ -228,7 +230,7 @@ static void on_mqtt_event(void *argument, esp_event_base_t base, int32_t id, voi
 
 static bool start_sntp(void)
 {
-    esp_sntp_config_t sntp = ESP_NETIF_SNTP_DEFAULT_CONFIG(SNTP_SERVER);
+    esp_sntp_config_t sntp = ESP_NETIF_SNTP_DEFAULT_CONFIG_MULTIPLE(SNTP_SERVER_COUNT, SNTP_SERVERS);
     esp_err_t started = esp_netif_sntp_init(&sntp);
     if (started != ESP_OK) {
         ESP_LOGE(TAG, "SNTP didn't start (%s); trying again", esp_err_to_name(started));
@@ -280,7 +282,7 @@ static void waiting_for_time(bool *sntp_started, TickType_t *last_log)
         }
         client_started = true;
     } else if (xTaskGetTickCount() - *last_log >= pdMS_TO_TICKS(WAIT_LOG_INTERVAL_MS)) {
-        ESP_LOGW(TAG, "No time from %s yet: not connecting to the broker", SNTP_SERVER);
+        ESP_LOGW(TAG, "No time from SNTP yet: not connecting to the broker");
         *last_log = xTaskGetTickCount();
     }
 }

@@ -27,6 +27,10 @@ CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
 CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y
 CONFIG_MBEDTLS_DYNAMIC_FREE_CA_CERT=y
 
+# SNTP sets the clock cmd/open expires by: three servers, so one that doesn't answer doesn't keep the controller
+# offline (main/mqtt_link.c lists them).
+CONFIG_LWIP_SNTP_MAX_SERVERS=3
+
 # Partitions: NVS holds the controller's provisioning (ADR-0012)
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
