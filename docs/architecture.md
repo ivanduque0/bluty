@@ -281,7 +281,7 @@ CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has
 
 ### 4.8 Device health
 - Controllers publish a **heartbeat** every 60 s and use an MQTT **Last Will** message to report unexpected disconnection. A controller should send its first heartbeat as soon as it connects: after a reconnect, the broker may deliver the old connection's Last Will first.
-- The backend stores each online controller's status, last heartbeat time (as received), firmware version and Wi-Fi signal (RSSI). It marks a controller offline on its Last Will, or after 3 missed heartbeats (a sweep every 60 s), and ignores reports from `ble_only` controllers or unknown ids. The CMS API returns them with each controller; showing them per gate in the CMS is pending.
+- The backend stores each online controller's status, last heartbeat time (as received), firmware version and Wi-Fi signal (RSSI). It marks a controller offline on its Last Will, or after 3 missed heartbeats (a sweep every 60 s), and ignores reports from `ble_only` controllers or unknown ids. The CMS API returns them with each controller, and the CMS's controllers table shows the status (or when it was last seen), the firmware version and, while online, the Wi-Fi signal; showing them per gate is pending.
 
 ## 5. Data model (initial)
 

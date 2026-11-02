@@ -70,7 +70,7 @@ What to expect:
 
 ### 4. Provision it (once per controller, or after a new secret, a new link or a network change)
 
-1. In the CMS, the controller must exist, be anchored to a network and be linked to the actuators of its gates. In its row's actions, open **Provisioning data** and confirm your password. It shows the id, the current secret, the gates, its IP, its network and each actuator (gate id, IP, link key). Nothing is rotated, so no phone has to sync again (ADR-0013).
+1. In the CMS, the controller must exist, be anchored to a network and be linked to the actuators of its gates. In its row's actions, open **Provisioning data** and confirm your password. It shows the id, the current secret, the gates, its IP, its network and each actuator (gate id, IP, link key), and the command to run: for an `online` controller, with the MQTT flags below and its certificate's paths filled in (replace `<this-computer-ip>`). Nothing is rotated, so no phone has to sync again (ADR-0013).
 2. Click **Copiar datos**: it copies all of it as JSON. Then, without copying anything else, build the image in `firmware/controller/` (ESP-IDF activated). Write it outside the repo, because it holds the secret, the Wi-Fi password and the link keys:
 
    ```bash

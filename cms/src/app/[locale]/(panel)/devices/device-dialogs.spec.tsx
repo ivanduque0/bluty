@@ -423,7 +423,13 @@ describe('ProvisioningDialog', () => {
       },
     ],
   };
-  const command = 'pbpaste | python tools/provision.py --output ~/nvs.bin';
+  // Online: the MQTT flags too, with the files docker/mosquitto/certs.sh made for this controller.
+  const command =
+    'pbpaste | python tools/provision.py --output ~/nvs.bin' +
+    ' --broker mqtts://<this-computer-ip>:8883' +
+    ' --ca ../../docker/mosquitto/certs/ca.crt' +
+    ' --cert ../../docker/mosquitto/certs/ctl-id.crt' +
+    ' --key ../../docker/mosquitto/certs/ctl-id.key';
 
   function renderDialog(onOpenChange = vi.fn()) {
     return renderWithIntl(
@@ -471,6 +477,11 @@ describe('ProvisioningDialog', () => {
       ),
     ).toBeInTheDocument();
     expect(
+      screen.getByText(
+        'Es un controlador en línea: antes, en la raíz del repositorio, crea su certificado con docker/mosquitto/certs.sh client ctl-id y agrega la IP de este computador al certificado del broker con docker/mosquitto/certs.sh broker <this-computer-ip>, y reemplaza <this-computer-ip> por esa IP en los dos comandos (firmware/FLASHING.md).',
+      ),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(/xclip -selection clipboard -o/),
     ).toBeInTheDocument();
     await act(async () => {
@@ -481,6 +492,22 @@ describe('ProvisioningDialog', () => {
     expect(
       screen.getByRole('button', { name: 'Datos copiados' }),
     ).toBeInTheDocument();
+  });
+
+  it('a ble_only controller gets the command without MQTT, which the script would refuse for it', async () => {
+    vi.mocked(getProvisioning).mockResolvedValue({
+      data: { ...data, connectivity: 'ble_only' },
+    });
+    renderDialog();
+
+    await submit('pw');
+
+    expect(
+      screen.getByText(
+        'pbpaste | python tools/provision.py --output ~/nvs.bin',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/certs\.sh/)).not.toBeInTheDocument();
   });
 
   it('also shows its IP, its network and each actuator with its pair key, every value copyable', async () => {

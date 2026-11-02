@@ -3,7 +3,13 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getProvisioning, type Provisioning } from './actions';
-import { CopyValue, NetworkValues, ProvisionSteps } from './copy-value';
+import {
+  BROKER_IP_PLACEHOLDER,
+  controllerProvisionCommand,
+  CopyValue,
+  NetworkValues,
+  ProvisionSteps,
+} from './copy-value';
 import { PasswordGateDialog } from './password-gate-dialog';
 
 /**
@@ -73,7 +79,19 @@ function ProvisioningData({
         ))}
       </div>
       {data.gateIds.length > 0 ? (
-        <ProvisionSteps data={data} folder="firmware/controller" />
+        <ProvisionSteps
+          data={data}
+          folder="firmware/controller"
+          command={controllerProvisionCommand(data)}
+          before={
+            data.connectivity === 'online'
+              ? t('onlineSteps', {
+                  id: data.controllerId,
+                  placeholder: BROKER_IP_PLACEHOLDER,
+                })
+              : undefined
+          }
+        />
       ) : (
         <Alert variant="destructive">
           <AlertDescription>{t('noGates')}</AlertDescription>

@@ -304,6 +304,11 @@ function Status({ controller }: { controller: Controller }) {
         />
         {online ? t('online') : t('offline')}
       </Badge>
+      {online && controller.rssi !== null && (
+        <p className="text-muted-foreground mt-1 text-xs tabular-nums">
+          {t('signal', { rssi: controller.rssi })}
+        </p>
+      )}
       {!online && (
         <p className="text-muted-foreground mt-1 text-xs">
           {controller.lastSeenAt
