@@ -141,13 +141,18 @@ export function validateEnv(
   config: Record<string, unknown>,
 ): EnvironmentVariables {
   const env = plainToInstance(EnvironmentVariables, config);
-  const errors = validateSync(env);
+  const details = validateSync(env).map((error) =>
+    Object.values(error.constraints ?? {}).join(', '),
+  );
+  // With one secret for both, a CMS token would also be a valid app token, and the other way round.
+  if (env.APP_JWT_SECRET && env.APP_JWT_SECRET === env.CMS_JWT_SECRET) {
+    details.push('APP_JWT_SECRET must differ from CMS_JWT_SECRET');
+  }
 
-  if (errors.length > 0) {
-    const details = errors
-      .map((error) => Object.values(error.constraints ?? {}).join(', '))
-      .join('\n  - ');
-    throw new Error(`Invalid environment variables:\n  - ${details}`);
+  if (details.length > 0) {
+    throw new Error(
+      `Invalid environment variables:\n  - ${details.join('\n  - ')}`,
+    );
   }
   return env;
 }

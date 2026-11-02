@@ -56,6 +56,12 @@ describe('validateEnv', () => {
     );
   });
 
+  it("rejects the same secret for the app's tokens and the CMS's", () => {
+    expect(() =>
+      validateEnv({ ...valid, APP_JWT_SECRET: valid.CMS_JWT_SECRET }),
+    ).toThrow(/APP_JWT_SECRET must differ from CMS_JWT_SECRET/);
+  });
+
   it('rejects access tokens shorter than a minute', () => {
     expect(() =>
       validateEnv({ ...valid, CMS_ACCESS_TOKEN_TTL_SECONDS: '10' }),

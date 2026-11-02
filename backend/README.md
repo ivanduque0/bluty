@@ -101,7 +101,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `CMS_JWT_SECRET` | Secret for CMS access tokens (32+ chars) | — |
 | `CMS_ACCESS_TOKEN_TTL_SECONDS` | CMS access token lifetime | `900` |
 | `CMS_REFRESH_TOKEN_TTL_DAYS` | CMS refresh token lifetime | `30` |
-| `APP_JWT_SECRET` | Secret for app access tokens (32+ chars). Must differ from `CMS_JWT_SECRET` (not checked at startup) | — |
+| `APP_JWT_SECRET` | Secret for app access tokens (32+ chars). Must differ from `CMS_JWT_SECRET`: the API refuses to start with the same one, or a CMS token would pass as an app token | — |
 | `APP_ACCESS_TOKEN_TTL_SECONDS` | App access token lifetime | `900` |
 | `APP_REFRESH_TOKEN_TTL_DAYS` | Days without opening the app before having to log in again (each refresh restarts the count) | `90` |
 | `DEVICE_SECRETS_KEY` | AES-256 key that encrypts device secrets at rest: 32 random bytes as base64url (see `.env.example`). Changing it makes stored secrets unreadable | — |
