@@ -2,10 +2,13 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-11
+- **Updated:** 2026-11-02 (the people search is implemented)
 
 ## Context
 
 The CMS searches the access log by a person's **name or phone**, and a people search (app users) across all buildings is planned with the same two criteria. Admins type names the way they remember them ("maria" for "María", "PEREZ" for "Pérez") and phones in any format, often only part of the number ("0412-98…"). The access log grows with every opening, so the search runs on the server, page by page, and must stay fast as the table grows.
+
+**Update, 2026-11-02:** the people search is implemented with the same rules (`backend/src/memberships/infrastructure/prisma-app-user-directory.ts`, sharing `backend/src/shared/domain/person-search.ts` with the access log).
 
 A plain `ILIKE '%term%'` ignores case but not accents, and can't use a regular B-tree index for "contains".
 

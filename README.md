@@ -18,7 +18,7 @@ Residential complexes and small offices control gates and doors with remotes, ke
   - **Secondary** members and **employees**: `always`, or restricted to weekly schedules (day + start/end time).
 - **Self-management** — primary residents create, edit and remove their unit's secondary members and employees from the app, including schedules and gate restrictions.
 - **Restrictions at three levels** — disable services (remote or Bluetooth opening) or specific gates for a whole building, a single apartment or one person.
-- **Instant changes** — suspensions and schedule changes apply immediately to remote opens and reach devices in seconds.
+- **Fast changes** — suspensions, restrictions and schedule changes apply immediately to remote opens, and to Bluetooth opens at the phone's next sync (at most 7 days: after that the app refuses to open until it syncs). Controllers hold no access rules, so there is nothing to update on them.
 - **Reliable audit log** — every access attempt is recorded exactly once, even when the same event is reported by both the phone and the controller, or arrives hours later after an outage.
 - **Device health** — controllers report heartbeats and status so offline devices are detected quickly.
 
@@ -30,7 +30,7 @@ flowchart LR
     CMS["🖥️ Web CMS<br/>(admins)"] -- HTTPS / REST --> API
     App -- BLE --> ESP["🔌 Controller<br/>(ESP32 · ESP-IDF)"]
     API <--> DB[("PostgreSQL")]
-    API <-- MQTT over TLS --> Broker["MQTT Broker<br/>(Mosquitto · AWS IoT Core)"]
+    API <-- MQTT over TLS --> Broker["MQTT Broker<br/>(Mosquitto · AWS IoT Core planned)"]
     ESP <-- MQTT over TLS --> Broker
     ESP -- "Local network" --> Relay["⚡ Actuators<br/>(ESP-01 + relay, one per gate)"]
 ```
@@ -55,9 +55,9 @@ Full details: [docs/architecture.md](docs/architecture.md).
 | Mobile | Flutter, Dart, Bloc, Drift, BLE |
 | Web CMS | Next.js, TypeScript |
 | Backend | NestJS, TypeScript, PostgreSQL |
-| Messaging | MQTT (Mosquitto locally, AWS IoT Core in the cloud) |
+| Messaging | MQTT (Mosquitto with mutual TLS; AWS IoT Core planned for the cloud, M6) |
 | Firmware | C, FreeRTOS: ESP-IDF v6.1 with NimBLE (ESP32 controller); ESP8266_RTOS_SDK (ESP-01 relay actuators) — [ADR-0012](docs/adr/0012-firmware-stack-and-provisioning.md) |
-| Infrastructure | Docker Compose, GitHub Actions, AWS |
+| Infrastructure | Docker Compose, GitHub Actions; AWS deployment planned (M6) |
 | Planned | Python telemetry service, observability (Prometheus/Grafana), AI assistant (LLM + tools) |
 
 ## Repository layout
@@ -96,7 +96,7 @@ cp cms/.env.example cms/.env                             # CMS (container or hos
 docker/mosquitto/certs.sh init                           # MQTT broker's CA and certificates
 ```
 
-In `backend/.env`, set your own `CMS_JWT_SECRET` and point `DATABASE_URL` to where the API runs: host `postgres` for options 1 and 2 (inside Docker), `localhost` for option 3. Optionally set the same random `CMS_PROXY_SECRET` in `backend/.env` and `cms/.env`, so login limits count per browser (see [cms/README.md](cms/README.md)).
+In `backend/.env`, set your own `CMS_JWT_SECRET` and `APP_JWT_SECRET` (both required, at least 32 characters each; use a different value for each) and `DEVICE_SECRETS_KEY` (required: 32 random bytes as base64url, 43 characters; changing it later makes the stored device secrets unreadable), and point `DATABASE_URL` to where the API runs: host `postgres` for options 1 and 2 (inside Docker), `localhost` for option 3. Optionally set the same random `CMS_PROXY_SECRET` in `backend/.env` and `cms/.env`, so login limits count per browser (see [cms/README.md](cms/README.md)).
 
 **1. Run everything (production-like)**: PostgreSQL, the MQTT broker (TLS on port `8883`, see [docker/mosquitto/README.md](docker/mosquitto/README.md)), Redis (port `6379`, hands controllers' replies to the API instance waiting for them), migrations and the compiled API in a non-root image.
 

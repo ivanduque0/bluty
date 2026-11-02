@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-07
-- **Updated:** 2026-10-10 (identifier options, Keychain accessibility, fallback, server never exposes the identifier)
+- **Updated:** 2026-10-10 (identifier options, Keychain accessibility, fallback, server never exposes the identifier); 2026-11-02 (no fallback is implemented)
 
 ## Context
 
@@ -37,6 +37,7 @@ Device identifier options:
     iCloud Keychain.
   - Fallback, if the platform value is unavailable: an app-generated UUID in secure storage
     (Keychain / Android Keystore), never in plain preferences.
+    - **Update, 2026-11-02:** no fallback is implemented (`mobile/lib/features/auth/data/device_identity.dart`). On Android the app throws a `StateError` when there is no usable `ANDROID_ID`, so that phone can't sign in; iOS always uses the Keychain UUID. The fallback remains a possible future change.
 - The server compares identifiers and **never returns the bound identifier**: knowing a phone
   number must not reveal anything that helps impersonate its device. On any error the login is
   rejected (fail closed).

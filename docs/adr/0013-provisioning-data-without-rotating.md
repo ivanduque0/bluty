@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-22
+- **Updated:** 2026-11-02 (pair keys are read back too, by ADR-0014)
 
 ## Context
 
@@ -27,6 +28,8 @@ The secret is not hashed but encrypted at rest (AES-256-GCM with `DEVICE_SECRETS
 `gateIds` are the gates of the actuators the controller is linked to, sorted: the same ones `/app/sync` gives phones, so the controller and the apps agree on which gates it drives.
 
 The pair keys between a controller and its actuators (ADR-0006) are still shown once; a lost one is rotated. Reading them back the same way is decided with the actuator's firmware.
+
+**Update, 2026-11-02:** settled by [ADR-0014](0014-actuator-http-api-and-local-provisioning.md): pair keys are read back under the same controls. A controller's provisioning data carries each linked actuator's `localKey`, and an actuator's carries `controllers` with each pair's key (`backend/src/devices/http/dto/controller-device.dto.ts`, `backend/src/devices/http/dto/actuator.dto.ts`); rotating is only needed when a key was compromised.
 
 ## Why
 

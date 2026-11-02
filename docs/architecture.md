@@ -38,7 +38,7 @@ This document describes the target architecture of Bluty. Decisions with meaning
 flowchart TB
     subgraph Clients
         App["Mobile App (Flutter)<br/>- Residents & employees<br/>- Remote open / BLE open<br/>- Access rules for BLE opens<br/>- Local cache & event queue"]
-        CMS["Web CMS (Next.js)<br/>- Administrators<br/>- Contracts, units, gates<br/>- Members & schedules<br/>- Access log<br/>- Devices & provisioning data<br/>- App users"]
+        CMS["Web CMS (Next.js)<br/>- Administrators<br/>- Contracts, units, gates<br/>- Members & schedules<br/>- Access log<br/>- Devices & provisioning data<br/>- App users<br/>- CMS users & own account"]
     end
 
     subgraph Cloud
@@ -70,7 +70,7 @@ flowchart TB
 | Component | Responsibility | Tech |
 |---|---|---|
 | Mobile app | Opening gates (remote and BLE); applies access rules for BLE opens using synced data; the unit's access log for primary members (the person's own history is on hold); offline event queue | Flutter, BLE |
-| Web CMS | Administration: contracts, units, gates, members, roles, schedules, suspensions, access log; devices (networks, controllers, actuators, their links, provisioning data, each controller's status, firmware and Wi-Fi signal); app users (search, releasing their phone) | Next.js, TypeScript |
+| Web CMS | Administration: contracts, units, gates, members, roles, schedules, suspensions, access log; devices (networks, controllers, actuators, their links, provisioning data, each controller's status, firmware and Wi-Fi signal); app users (search, releasing their phone); CMS users (list; `super_admin` creates and deletes them and resets their passwords) and the signed-in user's own account (changing their password) | Next.js, TypeScript |
 | Backend API | Source of truth; access decisions for remote opens; syncs permissions and device secrets to authorised apps; sends device commands | NestJS, TypeScript |
 | PostgreSQL | Persistent storage; idempotent event ingestion | PostgreSQL |
 | Redis | Hands a controller's reply to a remote opening to the API instance waiting for it (pub/sub, nothing stored) | Redis |
@@ -193,10 +193,15 @@ sequenceDiagram
     App->>ESP: BLE connect to the gate's controller
     ESP-->>App: nonce (random, single-use)
     App->>ESP: {gateId, membershipId, deviceIdentifier, direction, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
-    ESP->>ESP: HMAC matches → look up the gate's actuator
-    ESP->>Act: challenge–response over the local network (ADR-0006)
+    ESP->>ESP: check HMAC
+    ESP-->>App: signed Result (ok or rejected, bound to the nonce and command, ADR-0011)
+    App->>App: check the Result's tag, then disconnect
+    ESP->>Act: if ok, challenge–response over the local network (ADR-0006)
     Act->>Act: HMAC valid + from controller IP → relay
     App->>App: store event {eventId, gateId, direction, occurredAt} in local queue
+    opt online controller, when connected to the broker
+        ESP->>API: backup report on events/access over MQTT (see 6)
+    end
 
     Note over App,API: Later, when the phone is back online
     App->>API: POST /app/events/batch [events]
@@ -275,13 +280,14 @@ App users log in with **only their phone number**. The account is bound to **one
 CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has no sign-up, the first super admin is created from the command line.
 
 - Passwords hashed with **Argon2id**. Unknown emails, wrong passwords and deleted accounts return the same error, and an unknown email still runs a dummy hash, so responses don't reveal which emails exist.
-- **Access token:** short-lived JWT (15 min, audience `bluty-cms`, its own secret). **Refresh token:** opaque `<id>.<secret>`, only a SHA-256 hash stored, **rotated on every use**. Presenting an already rotated token is treated as theft and revokes all of that user's sessions, except within **10 seconds** of its rotation: then two requests of the same browser raced to renew (e.g. a page and a prefetch), so the loser gets `REFRESH_TOKEN_JUST_ROTATED`, nothing is revoked, and the CMS reloads the page with the cookies the winner set. App tokens follow the same rule. A token ended any other way (logout, password change, account deletion) is just refused, so a browser still holding one can't end the sessions started since.
+- **Access token:** short-lived JWT (15 min, audience `bluty-cms`, its own secret). **Refresh token:** opaque `<id>.<secret>`, only a SHA-256 hash stored, **rotated on every use**. Presenting an already rotated token is treated as theft and revokes all of that user's sessions, except within **10 seconds** of its rotation: then two requests of the same browser raced to renew (e.g. a page and a prefetch), so the loser gets `REFRESH_TOKEN_JUST_ROTATED`, nothing is revoked, and the CMS reloads the page with the cookies the winner set. App refresh tokens rotate the same way, with two differences: within the 10 seconds the app gets the generic invalid-token error (still revoking nothing), and a reuse after them revokes only that device's sessions (app tokens are bound to the phone, see 4.6). A token ended any other way (logout, password change, account deletion) is just refused, so a browser still holding one can't end the sessions started since.
 - Login, refresh and password changes have two rate limits: **5/minute per account** (login per email, refresh per session, password change per user), so one person's mistakes don't block others; and **20/minute per browser IP**, so trying one password on many accounts is still stopped. The CMS calls the API from its own server (BFF), so it forwards the browser's IP in `X-Client-IP`, which the API believes only next to a secret shared with the CMS (`CMS_PROXY_SECRET`); a client calling the API directly can't make one up. The CMS reads that IP from the entries its own trusted proxies add to `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`), never from what the browser sends.
-- Creating or deleting CMS users is restricted to `super_admin` and written to the audit log. Deleting a user revokes all their sessions.
+- Creating or deleting CMS users, and resetting another user's password (e.g. when they forgot it; `PUT /cms/users/{id}/password`, not for your own account), is restricted to `super_admin` and written to the audit log. Deleting a user or resetting their password revokes all their sessions. Every CMS user changes their own password on the CMS's account page, confirming the current one (`POST /cms/users/me/password`); the CMS users page lists the accounts, and only `super_admin` sees the actions on them.
 
 ### 4.8 Device health
 - Controllers publish a **heartbeat** every 60 s and use an MQTT **Last Will** message to report unexpected disconnection. A controller should send its first heartbeat as soon as it connects: after a reconnect, the broker may deliver the old connection's Last Will first.
 - The backend stores each online controller's status, last heartbeat time (as received), firmware version and Wi-Fi signal (RSSI). It marks a controller offline on its Last Will, or after 3 missed heartbeats (a sweep every 60 s), and ignores reports from `ble_only` controllers or unknown ids. The CMS API returns them with each controller, and the CMS's controllers table shows the status (or when it was last seen), the firmware version and, while online, the Wi-Fi signal; showing them per gate is pending.
+- An `online` controller doesn't connect to the broker until **SNTP** has set its clock (three servers, `pool.ntp.org`, `time.google.com` and `time.cloudflare.com`, tried in turn), because `cmd/open` expires by the wall clock (`expiresAt`, see 6). Until then it works over BLE only, keeping its BLE reports for later, and the backend sees it as offline.
 
 ## 5. Data model (initial)
 
@@ -300,6 +306,9 @@ erDiagram
     UNIT ||--o{ MEMBERSHIP : has
     USER ||--o{ MEMBERSHIP : holds
     USER ||--o{ USER_DEVICE : "logs in from"
+    USER_DEVICE }o--o| CMS_USER : "released by"
+    USER_DEVICE ||--o{ APP_REFRESH_TOKEN : "sessions"
+    CMS_USER ||--o{ CMS_REFRESH_TOKEN : "sessions"
     MEMBERSHIP ||--o{ SCHEDULE_RULE : "restricted by"
     CONTRACT ||--o{ GATE_RESTRICTION : "scope"
     UNIT ||--o{ GATE_RESTRICTION : "scope"
@@ -316,7 +325,7 @@ erDiagram
     CONTRACT {
         uuid id PK
         string name
-        string address
+        string address "nullable"
         string timezone "IANA, e.g. Europe/Dublin"
         smallint max_primary_per_unit
         smallint max_secondary_per_unit
@@ -352,14 +361,14 @@ erDiagram
         string name "unique per contract"
         string description "nullable"
         inet ip_address "static, unique per contract"
-        string firmware_version
+        string firmware_version "nullable"
         string ble_name "unique"
         enum connectivity "online (BLE + internet) | ble_only"
         string secret_encrypted "BLE HMAC key with the app"
-        string thing_name "online only"
+        string thing_name "nullable, online only"
         enum status "online | offline"
-        timestamptz last_seen_at
-        int rssi "Wi-Fi dBm, last heartbeat"
+        timestamptz last_seen_at "nullable"
+        int rssi "nullable, Wi-Fi dBm, last heartbeat"
     }
     ACTUATOR {
         uuid id PK
@@ -367,7 +376,7 @@ erDiagram
         uuid gate_id FK "unique: one actuator per gate"
         uuid network_id FK "nullable, same contract"
         inet ip_address "static"
-        string firmware_version
+        string firmware_version "nullable"
     }
     CONTROLLER_ACTUATOR {
         uuid controller_id PK,FK
@@ -384,12 +393,21 @@ erDiagram
         uuid id PK
         uuid user_id FK
         string device_identifier "ANDROID_ID / Keychain UUID"
-        string device_name
+        string device_name "nullable"
         enum platform "ios | android"
         timestamptz bound_at
-        timestamptz last_sync_at
+        timestamptz last_sync_at "nullable"
         timestamptz released_at "nullable"
-        uuid released_by_id FK "cms_user"
+        uuid released_by_id FK "nullable, cms_user"
+    }
+    APP_REFRESH_TOKEN {
+        uuid id PK
+        uuid user_device_id FK
+        string token_hash "SHA-256 of the secret"
+        timestamptz expires_at
+        timestamptz created_at
+        timestamptz revoked_at "nullable"
+        uuid replaced_by_id "nullable"
     }
     MEMBERSHIP {
         uuid id PK
@@ -441,7 +459,7 @@ erDiagram
         string direction "entry | exit, chosen in the app; null on older events"
         string result "granted | denied | failed"
         string reason "nullable, e.g. outside_schedule"
-        timestamptz occurred_at "device/app clock"
+        timestamptz occurred_at "BLE: phone clock, remote: server clock at the request"
         timestamptz received_at "server clock"
         boolean reported_by_app
         boolean reported_by_device
@@ -455,17 +473,29 @@ erDiagram
     }
     CMS_USER {
         uuid id PK
-        string email
+        string email "unique"
+        string full_name
         string role "super_admin | staff"
         timestamptz deleted_at "nullable, soft delete"
+    }
+    CMS_REFRESH_TOKEN {
+        uuid id PK
+        uuid cms_user_id FK
+        string token_hash "SHA-256 of the secret"
+        timestamptz expires_at
+        timestamptz created_at
+        timestamptz revoked_at "nullable"
+        uuid replaced_by_id "nullable"
     }
     AUDIT_LOG {
         uuid id PK
         string actor_type "cms_user | member"
         uuid actor_id
         string action
-        jsonb before
-        jsonb after
+        string entity_type
+        uuid entity_id
+        jsonb before "nullable"
+        jsonb after "nullable"
         timestamptz created_at
     }
 ```
@@ -483,7 +513,8 @@ Notes:
 - **Contracts, units and gates** are soft-deleted too. Unit labels and gate names are unique **among active rows** of a contract (partial unique indexes), so a deleted name can be reused. Deleting a contract doesn't touch its units and gates: every operation on them checks the contract is active, which keeps the `units → contracts` and `gates → contracts` modules free of a dependency cycle.
 - New contracts default to **2 primary, 2 secondary and 2 employee** members per unit.
 - `access_event.id` is generated at the origin (app or device), never by the database — see [ADR-0003](adr/0003-client-generated-event-ids.md).
-- `occurred_at` and `received_at` are kept separately because offline events arrive late and device clocks drift.
+- `occurred_at` and `received_at` are kept separately because offline events arrive late and phone clocks drift. For BLE opens `occurred_at` is the **phone's** clock: the app puts it in the signed command and the controller only passes it along in its report. For remote opens it is the **server's** time when the request arrived.
+- Columns that can be null are marked `nullable`; the rest are `NOT NULL`. Columns listing their values (`a | b`), typed `enum` or `string` above, are all Prisma enums. Refresh tokens (`app_refresh_token`, bound to the phone, and `cms_refresh_token`) store only a hash; see 4.7.
 - Every access event belongs to a membership (no membership means no access to device data). Events store a **snapshot** of the user's name and phone, the unit, the contract and the gate name **as the app showed them** at the time; if the controller reports first, the backend fills them provisionally and the app's values replace them later ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app includes `membershipId`, `deviceIdentifier`, `direction` and `occurredAt` in the BLE request (covered by the HMAC); the controller forwards them, and the backend matches them against the membership and the user's devices, so the log is complete even when the controller reports before the app. The log stays accurate even if those change or the membership is deleted later; the foreign keys are still used for filtering and joins.
 - **Controllers and actuators are separate tables** ([ADR-0006](adr/0006-controller-and-actuator-devices.md)): every column is `NOT NULL` where it must be, and foreign keys guarantee an actuator is only linked to controllers.
 - **`controller_actuator`** is a many-to-many link: a controller can drive several gates and a gate can be opened from several controllers. Each pair has its own **local key**, so one controller can be removed or re-keyed without touching the others.
@@ -492,7 +523,7 @@ Notes:
 - Controller secrets and local keys are **encrypted** (not hashed) in the database: the backend must send controller secrets to authorised apps, and each controller its actuators' IPs and keys (and each actuator its controllers' IPs and keys, at installation).
 - **CMS users** (`cms_user`) are a separate entity from app users (`app_user`): different login, different permissions. App and CMS tokens use different JWT audiences and signing keys, so an app token can't call CMS endpoints.
 - CMS roles: **`super_admin`** (owner of the platform) and **`staff`** (people who operate the CMS day to day). Both have full access to every contract and feature, **except**:
-  - **managing CMS accounts**: only `super_admin` can create or delete CMS accounts;
+  - **managing CMS accounts**: only `super_admin` can create or delete CMS accounts and reset another account's password;
   - **devices** (controllers, actuators, their links, secrets and keys): only `super_admin`, reads included. A mistaken change there stops gates from opening, and staff work on operations, not installations.
 
   Permissions are checked through a single guard.
@@ -508,9 +539,11 @@ Notes:
 
 The `online` controller's firmware publishes and reads these ([firmware/README.md](../firmware/README.md)). For demos and end-to-end tests without the boards, a simulated controller (`npm run device:simulate`, [backend/README.md](../backend/README.md#simulated-controller)) publishes the same heartbeats, Last Will, BLE reports and remote answers with its own certificate.
 
-Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. Every controller, `online` or `ble_only`, gets its secret, Wi-Fi settings and actuator list from its NVS image ([ADR-0012](adr/0012-firmware-stack-and-provisioning.md)); a rotated secret or a changed actuator list means building and flashing a new image.
+Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. Every controller, `online` or `ble_only`, gets its secret, Wi-Fi settings and actuator list from its NVS image ([ADR-0012](adr/0012-firmware-stack-and-provisioning.md)); an `online` controller's image also carries its MQTT settings: the broker URL, the CA, and its client certificate and key (`firmware/controller/tools/provision.py`; they never come from the CMS). A rotated secret, a changed actuator list or a new certificate means building and flashing a new image.
 
 Sessions: the backend keeps a persistent session (24 h expiry), so reports published while it was disconnected reach it when it reconnects; the firmware uses esp-mqtt's default clean session, so a controller gets no commands queued while it was offline. That is intended: `cmd/open` expires after 15 s anyway (ADR-0015).
+
+Offline backlog: an `online` controller's BLE backup reports go through a backlog in RAM that keeps the **newest 32** not yet acknowledged (a full backlog overwrites the oldest), also while it is disconnected or waiting for SNTP (see 4.8). It sends them **oldest first, one at a time**, and drops each only on its PUBACK; one waiting when the connection drops goes again on the next connection (the backend ignores a duplicate by `eventId`). The backlog is lost on reboot; the app's own report still logs those opens. Answers to `cmd/open` aren't kept: one produced while the controller is disconnected is dropped, and the backend's stored `controller_timeout` stands (see 4.1).
 
 ## 7. Security overview
 
@@ -520,12 +553,12 @@ Sessions: the backend keeps a persistent session (24 h expiry), so reports publi
 | CMS authentication | Email + password (Argon2id); 15-min JWT with its own audience and secret; rotating refresh tokens with reuse detection; rate-limited login (see 4.7) |
 | Authorisation | Membership, role, schedule and restrictions checked by the backend (remote opens) and by the app (BLE opens) |
 | Member self-management | Primary members can only act on secondary/employee memberships of their own unit; ownership checked in the API on every request (protects against IDOR) |
-| CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts and manage devices; enforced by a single permission guard |
+| CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts, reset their passwords and manage devices; enforced by a single permission guard |
 | Device identity | Unique X.509 certificate per `online` device, mutual TLS to the broker |
 | BLE opening | Challenge–response (HMAC-SHA256 over a single-use device nonce) with a per-device secret that never travels over BLE; secret kept in platform secure storage (Keychain / Keystore); app refuses to open after 7 days without sync. Accepted risks in [ADR-0004](adr/0004-ble-challenge-response.md) |
 | Local network | Controller → actuator HMAC challenge–response (local key never sent) + source IP filter; devices on a dedicated Wi-Fi network separate from residents |
 | Secrets at rest | Controller secrets and controller–actuator keys encrypted in the database |
-| Command replay (MQTT) | `expiresAt` on commands, `eventId` uniqueness |
+| Command replay (MQTT) | `expiresAt` on commands (15 s); the backend never sends `cmd/open` twice for one `eventId`. Neither the controller nor the actuator deduplicates by `eventId`, so a QoS 1 redelivery of the same command within its 15 s would open the gate again |
 | Least privilege | Per-device topic ACLs |
 | Accountability | Audit log for every change, from the CMS or the app |
 

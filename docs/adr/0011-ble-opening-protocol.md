@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-20
+- **Updated:** 2026-11-02 (an online controller's SNTP clock is not used by the BLE checks)
 
 ## Context
 
@@ -115,7 +116,7 @@ In this order, answering the first that fails:
 3. The HMAC, compared in constant time.
 4. The body parses and `gateId` is one of its gates.
 
-It authenticates (3) before it parses (4), so an unauthenticated peer never reaches the JSON parser. It doesn't check `occurredAt` (it has no clock; the nonce prevents replays). It doesn't evaluate access rules either: the app does (ADR-0004). It keeps the fields to include in its own event report.
+It authenticates (3) before it parses (4), so an unauthenticated peer never reaches the JSON parser. It doesn't check `occurredAt` (it has no clock; the nonce prevents replays). An `online` controller sets its clock by SNTP only to check a remote `cmd/open`'s `expiresAt` (`firmware/controller/main/mqtt_link.c`); these checks use only the clock counted from boot, for the nonce's age, and a `ble_only` controller has no wall clock (update, 2026-11-02). It doesn't evaluate access rules either: the app does (ADR-0004). It keeps the fields to include in its own event report.
 
 ## Why
 

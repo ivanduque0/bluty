@@ -55,6 +55,8 @@ What to expect:
 | `Unprovisioned: <key> is missing` / `is not …` | The image is incomplete or wrong: build it again |
 | `Unprovisioned: can't read the nvs partition (…); not advertising` | The `nvs` partition couldn't be opened (the firmware never erases it to recover): flash the firmware (step 2) and the image (step 4) again, or start over (below) |
 | `Controller <id> (BLUTY-…), N gate(s)` then `Advertising as BLUTY-…` | Provisioned and waiting for a phone |
+| `BLE didn't start (…)` | The BLE stack or the opening service couldn't start: no phone can find it. Restart the controller and report it |
+| `No BLE address: not advertising` / `Can't advertise (…)` | BLE started but the controller couldn't get an address or start advertising: no phone can find it. Restart the controller and report it |
 | `The link to the actuators didn't start (…)` | Wi-Fi or the link's task couldn't start: BLE still answers, but no gate opens, and an `online` controller doesn't start MQTT either. Restart the controller and report it |
 | `ble_only: no MQTT` | A `ble_only` controller (no MQTT settings in its image): it only opens over BLE |
 | `The link to the broker didn't start (…): BLE only` | The MQTT task couldn't start: it opens over BLE only until a restart |
@@ -69,6 +71,7 @@ What to expect:
 | `Gate <id>: no memory for the HTTP client` | Out of memory: restart the controller and report it |
 | `Gate <id>: actuator <ip> unreachable (…)` / `unreachable on POST /open (…)` | No answer within 2 s (to `GET /nonce`, or to `POST /open` after a nonce): the actuator is off, out of the network, or at another IP. There is no retry. Over BLE the phone already showed the gate as opened (the outcome only goes into the backup report); over the internet the outcome goes back to the backend as the remote report and the app shows the failure |
 | `Command rejected, status 0x0N` | `01` bad HMAC, `02` nonce missing, used or expired, `03` gate not on this controller, `04` bad request |
+| `Crypto failed: no Result to send, dropping the link` | The controller couldn't build its answer to a command: it drops the phone's link without answering. Report it |
 | `Host task stack left: N bytes` | Free stack after each answer: it must never get near 0 |
 | `No time from SNTP yet: not connecting to the broker` | `online` only, once a minute: no answer from the SNTP servers yet (no internet on the device network, or no DNS through its gateway). It doesn't connect until the clock is set, so the backend sees it offline; BLE keeps working |
 | `SNTP didn't start (…); trying again` | `online` only: tried again every 10 s |
@@ -96,7 +99,7 @@ What to expect:
 
    `pbpaste` is macOS; on Linux, `xclip -selection clipboard -o | python tools/provision.py --output ~/nvs.bin`. Or paste the data into a file outside the repo and run `python tools/provision.py --data ~/controller.json --output ~/nvs.bin` (delete the file afterwards). The data never goes through the command line, so nothing secret ends up in the shell's history.
 
-   An `online` controller (its connectivity in the CMS) also needs its MQTT settings, which never come from the CMS: the CA's key stays on this computer. Once per controller, from the repo's root, create its certificate with its controller id as CN, and make the broker's certificate valid for this computer's IP on the network the board joins (docker/mosquitto/README.md):
+   An `online` controller (its connectivity in the CMS) also needs its MQTT settings, which never come from the CMS: the CA's key stays on this computer. Once per controller, from the repo's root, create its certificate with its controller id as CN, and make the broker's certificate valid for this computer's IP on the network the board joins (after `docker/mosquitto/certs.sh init`, once; docker/mosquitto/README.md):
 
    ```bash
    docker/mosquitto/certs.sh client <controller id>
@@ -164,7 +167,7 @@ The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To f
    pbpaste | python tools/provision.py --output ~/nvs.bin
    ```
 
-   Linux and `--data <file>` work as for the controller. Options: `--pulse-ms 1000` (how long the relay closes, 100 to 10000 ms) and `--relay-active-high` for a relay module that closes with GPIO0 high (the default is active low). The checks are the controller's: a UUID id, 1 to 8 controllers with none repeated, 32-byte link keys, the same network rules, and every IP a host of the network that isn't the gateway.
+   Linux and `--data <file>` work as for the controller. Options: `--pulse-ms 1000` (how long the relay closes, 100 to 10000 ms) and `--relay-active-high` for a relay module that closes with GPIO0 high (the default is active low). The checks are the controller's: a UUID id, 1 to 8 controllers with no id repeated, 32-byte link keys, the same network rules, and every IP a host of the network that isn't the gateway. It doesn't yet check that two controllers have different IPs, while the firmware does: such an image is written, and the board refuses it with `Unprovisioned: ctrl<i>_ip is repeated` (below).
 3. Flash it to the `nvs` partition (0x9000, 0x6000 bytes in the SDK's default `partitions_singleapp.csv`), with GPIO0 low, then delete it (the output says `Wrote 24576 bytes … at 0x00009000`):
 
    ```bash
@@ -179,6 +182,8 @@ The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To f
 | Line | Meaning |
 |---|---|
 | `Unprovisioned: <key> is missing` (or invalid, or `not provisioned (no bluty namespace)`) | No valid image: it doesn't join the network and leaves GPIO0 alone |
+| `Unprovisioned: ctrl<i>_ip is repeated; relay untouched` | Two controllers in the image have the same IP. `tools/provision.py` doesn't catch this yet (it only refuses a repeated controller id): fix the controllers' IPs in the CMS and build the image again |
+| `Unprovisioned: can't read the nvs partition (…); relay untouched` | The `nvs` partition couldn't be opened (the firmware never erases it to recover): flash the firmware (`make flash`) and the image (step 3) again |
 | `Actuator <id>: <n> controller(s), <ms> ms pulse` | Provisioned; it joins the network and serves on port 80 |
 | `Joined <ssid>` | Connected to the device network, with its static IP |
 | `Not connected to <ssid> (reason <n>); retrying` | It can't join (or lost) the network and keeps trying; logged once per reason and then once a minute. The reason is ESP8266_RTOS_SDK's `wifi_err_reason_t` (`esp_wifi_types.h`): e.g. 201 no access point with that SSID in range, 15 or 204 wrong password |
@@ -201,5 +206,5 @@ The MAC is `HMAC-SHA256(link key, nonce bytes ‖ eventId)` in hex; from any oth
 
 ```bash
 cd tools && python -m unittest   # with ESP-IDF v6.1 activated
-cd test/host && idf.py --preview build && ./build/bluty-actuator-host-tests.elf   # also ESP-IDF v6.1
+cd ../test/host && idf.py --preview build && ./build/bluty-actuator-host-tests.elf   # also ESP-IDF v6.1
 ```

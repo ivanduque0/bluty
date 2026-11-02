@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-07
-- **Updated:** 2026-11-02 (every controller gets its actuator list from its NVS image; `cmd/config` is not implemented)
+- **Updated:** 2026-11-02 (every controller gets its actuator list from its NVS image; `cmd/config` is not implemented; static IPs come from the NVS image)
 
 ## Context
 
@@ -14,6 +14,7 @@ A site usually has several gates (vehicle gate, pedestrian door) that may be far
 - **Many-to-many:** one controller can drive several gates, and one gate can be opened from several controllers placed in different spots (e.g. one at each end of a driveway).
 - **Actuator (ESP-01 + relay):** one per gate. Opens its relay only when one of its controllers proves it knows the **local key of that controller–actuator pair**.
 - **Static IPs** for both controllers and actuators, set in their firmware.
+  - **Update, 2026-11-02:** as built, the IP, netmask and gateway come from each device's NVS image (`ip`, `netmask`, `gateway`, [ADR-0014](0014-actuator-http-api-and-local-provisioning.md)); every device of a kind runs the same binary ([ADR-0012](0012-firmware-stack-and-provisioning.md)).
 - **Controller → actuator security**, same pattern as app → controller ([ADR-0004](0004-ble-challenge-response.md)):
 
 ```mermaid
@@ -48,7 +49,7 @@ sequenceDiagram
 
 - ✅ Cheap actuators (ESP-01) per gate; only one device per site needs BLE, crypto and internet.
 - ✅ The app connects to any controller in range and says which gate to open; several controllers can cover the same gate.
-- ✅ Static IPs set in firmware don't depend on router configuration (no DHCP reservation needed).
+- ✅ Static IPs set in firmware don't depend on router configuration (no DHCP reservation needed). They are set in the NVS image, not in the firmware binary (update, 2026-11-02).
 - ✅ One security pattern (challenge–response) on both hops: app → controller and controller → actuator.
 - ✅ Redundancy is possible: a gate linked to two controllers keeps working if one fails.
 - ❌ The actuator must store the IP and key of each of its controllers (a short list in its firmware or flash).

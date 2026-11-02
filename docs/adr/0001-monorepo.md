@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-07
+- **Updated:** 2026-11-02 (the actual top-level folders)
 
 ## Context
 
@@ -10,6 +11,8 @@ The system has several components (backend, mobile app, firmware, infrastructure
 ## Decision
 
 Keep all components in a single repository: `backend/`, `mobile/`, `firmware/`, `infra/`, `docs/`.
+
+- **Update, 2026-11-02:** as built, the top-level folders are `backend/`, `cms/`, `mobile/`, `firmware/`, `docker/` and `docs/`, plus `docker-compose.yml` and `docker-compose.local.yaml` at the root. There is no `infra/`: the local stack (database, MQTT broker) lives in `docker/` and the compose files, and the CMS has its own folder.
 
 ## Consequences
 

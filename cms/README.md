@@ -51,7 +51,7 @@ cp .env.example .env
 | `CMS_PROXY_SECRET`      | Same value as in `backend/.env`. Lets the API trust the browser IP this server forwards, so login limits count per person instead of per CMS server                                                                         | —                       |
 | `TRUSTED_PROXY_HOPS`    | Proxies in front of the CMS that append the browser's IP to `X-Forwarded-For` (browsers can send that header too, so only their entries are trusted). `0`: nothing in front, no IP forwarded. Behind one load balancer: `1` | `0`                     |
 
-**With Docker** (from the repository root), together with PostgreSQL and the API:
+**With Docker** (from the repository root), together with the whole stack: PostgreSQL, the migrate job, the MQTT broker, Redis and the API. The broker needs its certificates first (`docker/mosquitto/certs.sh init`, see [docker/mosquitto/README.md](../docker/mosquitto/README.md)); the full setup is in [Getting started](../README.md#getting-started):
 
 ```bash
 docker compose up -d --build                                # compiled, non-root image
@@ -67,15 +67,17 @@ npm run dev            # http://localhost:3001
 
 The CMS is at **http://localhost:3001** in every mode.
 
-| Script              |                                                               |
-| ------------------- | ------------------------------------------------------------- |
-| `npm run dev`       | Development server on port 3001 (the API uses 3000)           |
-| `npm run build`     | Production build (`output: standalone`, for the Docker image) |
-| `npm run typecheck` | Generates Next.js route types, then `tsc`                     |
-| `npm run lint`      | ESLint                                                        |
-| `npm test`          | Unit tests (Vitest)                                           |
-| `npm run test:e2e`  | End-to-end tests (Playwright; builds and starts API and CMS)  |
-| `npm run api:types` | Regenerates the API types from `../backend/openapi.json`      |
+| Script                            |                                                               |
+| --------------------------------- | ------------------------------------------------------------- |
+| `npm run dev`                     | Development server on port 3001 (the API uses 3000)           |
+| `npm run build`                   | Production build (`output: standalone`, for the Docker image) |
+| `npm start`                       | Serves that build on port 3001 (after `npm run build`)        |
+| `npm run typecheck`               | Generates Next.js route types, then `tsc`                     |
+| `npm run lint`                    | ESLint                                                        |
+| `npm run format` / `format:check` | Format / check formatting with Prettier (CI runs the check)   |
+| `npm test`                        | Unit tests (Vitest)                                           |
+| `npm run test:e2e`                | End-to-end tests (Playwright; builds and starts API and CMS)  |
+| `npm run api:types`               | Regenerates the API types from `../backend/openapi.json`      |
 
 ## Tests
 
@@ -104,7 +106,7 @@ src/
 │       ├── units/          # list per contract; [contractId]/[unitId]: members, schedules
 │       ├── events/         # access log
 │       ├── app-users/      # app users (one row per membership), app phone dialog
-│       ├── devices/        # controllers, actuators, links (super admins)
+│       ├── devices/        # Wi-Fi networks, controllers, actuators, links (super admins)
 │       ├── cms-users/      # CMS accounts and their passwords
 │       └── account/        # my account: change password
 ├── app/api/session/end/    # clears a session the API rejected (pages can't delete cookies)

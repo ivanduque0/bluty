@@ -9,7 +9,7 @@ Two tabs, the same for every role: **Inicio** and **Abrir**.
 - **Inicio** shows a card per section:
   - **Active contract**: the building being viewed, with the person's unit and role. "Change contract" lists every contract they belong to (suspended memberships included, marked as such) and switches the active one. The choice is kept on the phone.
   - **My unit**: only for active primary members of the active contract's unit. *Users* (secondary members and employees, by role) and *Accesses* (the unit's access log: every member's attempts, filtered by person, date, result, gate and direction; each one says whether it was opened over Bluetooth or the internet).
-  - **My profile**: details, the phone the account is bound to, the person's own access history, the optional fingerprint / Face ID before opening (off by default), logout.
+  - **My profile**: details, the phone the account is bound to, the optional fingerprint / Face ID before opening (off by default), logout. The person's own access history is planned there (stage 4, on hold).
 - **Abrir** has the Bluetooth / Internet switch (the choice is kept on the phone) and two buttons, **Enter** and **Leave**. The choice is the event's `direction`: the app sends it to the controller (inside the HMAC) and in its own event report. It doesn't change which gates are offered; it only records whether the person was entering or leaving.
   - **Bluetooth:** the app scans and shows **only the gates of the controllers it detects** that belong to the person's contracts (`/app/sync` → `controllers[].gateIds`), grouped by controller and crossed with the gates the person may use (restricted ones are shown locked, with the reason). Any contract counts, not only the active one: the scan tells where the person is. **If no controller is detected, no gate is shown**: only "no accesses nearby", *Search again* and *Open over the internet*. *Open* checks the access again at that moment, asks for the fingerprint / Face ID if it's on, and talks to the controller as [ADR-0011](../docs/adr/0011-ble-opening-protocol.md) says: it only reports *opened* when the controller's answer is signed for that exchange. A locked gate, touched, shows why.
   - **Internet:** **every gate of the active contract**, with the same *Enter* / *Leave* cards; no scan. The gates the synced data says are blocked (a gate restriction, the internet service restricted, a suspended membership, outside the schedule) are greyed out with the reason but **can still be tried**: the backend decides with current data, so expired data (over 7 days) doesn't block this mode either. *Open* asks for the fingerprint / Face ID if it's on, then `POST /app/gates/:gateId/open` ([ADR-0015](../docs/adr/0015-remote-opening.md)) with a new `eventId` and the phone's `X-Device-Identifier`, and shows *Opening…* while the server waits for the controller (up to 15 s; the app waits 25 s for this call only). Results, full screen like Bluetooth's: opened; denied with the rule's reason; failed with its reason (*controller offline* suggests Bluetooth with a button that switches to it; *controller timeout* says the gate may have opened). Without internet it says so and offers Bluetooth; *Retry* there sends the **same** attempt again (same `eventId`: the backend joins its wait or answers what it stored, never opening twice), while *Try again* after a result is a new attempt. Remote openings are **never** queued on the phone: the backend records them. *Open over the internet* in the scan and Bluetooth screens switches **Abrir** to this mode.
@@ -70,11 +70,11 @@ In dev and staging builds a floating bug button (bottom right, on every screen) 
 
 Only in dev, **Abrir** has a **Simulate controllers** switch above the Bluetooth / Internet choice (off by default, kept on the phone): with it on, Bluetooth counts as ready and the scan and opening run against simulated copies of your synced controllers (their Bluetooth names, gates and keys, as ADR-0011 defines), so the whole flow can be tried on an emulator or without an ESP32. Staging and prod never show it nor simulate.
 
-Every attempt to open (granted, denied with its reason, failed) is kept on the phone and uploaded to `POST /app/events/batch` in batches of 100: after each attempt, as the session starts, when the app comes back to the foreground and when the network returns. `stored`, `duplicate` and `rejected` leave the queue; offline or any other failure, it waits. If the API can't read a batch, its events go one by one, and one it refuses on its own is dropped so it doesn't hold the others. The upload at login runs after the first sync, which brings who is logged in. Signing out and syncing keep it: each attempt is uploaded only while the person who made it is logged in, and ones older than 31 days are dropped (the API refuses them). Looking at why a gate is locked and a fingerprint / Face ID not confirmed aren't attempts. Simulated openings are uploaded like real ones for now.
+Every Bluetooth attempt to open (granted, denied with its reason, failed) is kept on the phone and uploaded to `POST /app/events/batch` in batches of 100: after each attempt, as the session starts, when the app comes back to the foreground and when the network returns. `stored`, `duplicate` and `rejected` leave the queue; offline or any other failure, it waits. If the API can't read a batch, its events go one by one, and one it refuses on its own is dropped so it doesn't hold the others. The upload at login runs after the first sync, which brings who is logged in. Signing out and syncing keep it: each attempt is uploaded only while the person who made it is logged in, and ones older than 31 days are dropped (the API refuses them). Looking at why a gate is locked and a fingerprint / Face ID not confirmed aren't attempts. Simulated openings are uploaded like real ones for now.
 
 ## Generated code
 
-Committed, so the app builds right away. Regenerate after changing what it comes from; CI fails if it's out of date.
+Committed, so the app builds right away. Regenerate after changing what it comes from. CI regenerates the first three (swagger_parser, build_runner and gen-l10n) and fails if they're out of date; it doesn't check the icons or the splash.
 
 | Command | When | Produces |
 |---|---|---|
@@ -91,7 +91,10 @@ The icons are a placeholder door, with a DEV / STG badge outside prod.
 ```bash
 fvm flutter analyze
 fvm flutter test
+fvm dart format --output=none --set-exit-if-changed $(find lib test -name '*.dart' ! -path 'lib/api/generated/*')
 ```
+
+CI runs the three; the format check skips `lib/api/generated`, which keeps swagger_parser's formatting.
 
 `test/features/` has a folder per feature (auth, events, home, opening, remote_opening, settings, sync, unit): cubits with `bloc_test`, repositories with `mocktail` (the API ones against a fake HTTP adapter), the domain rules (offline access policy, ADR-0011's exchange, schedules) as plain unit tests, and their screens with widget tests. `test/core/` covers the flavor config, the local database, the auth interceptor (renewal, concurrent expiry, each way a session ends), the theme's tokens and the shared widgets; `test/app/` the app shell and the dev log button. Shared fakes and fixtures are in `test/helpers/`.
 
@@ -110,6 +113,7 @@ lib/
 ├── main.dart, bootstrap.dart   # one entry point for every flavor; DI, logs, session
 ├── app/                        # MaterialApp, routes and the session redirect
 ├── core/                       # config, DI, network (auth interceptor), Result, theme, shared widgets,
+│                               # time zones,
 │                               # local database (Drift: the synced data, who is logged in, the phone's choices;
 │                               # controller secrets live in secure storage)
 ├── api/generated/              # client generated from backend/openapi.json
@@ -121,7 +125,7 @@ lib/
 │   ├── opening/                # Abrir: the Bluetooth / Internet choice; over Bluetooth, the access rules offline,
 │                               # the scan, ADR-0011's exchange
 │   ├── remote_opening/         # Abrir over the internet: the contract's gates, POST /app/gates/:gateId/open (ADR-0015)
-│   ├── events/                 # the access log's queue: every attempt kept on the phone, uploaded in batches
+│   ├── events/                 # the access log's queue: every Bluetooth attempt kept on the phone, uploaded in batches
 │   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline;
 │                               # syncs on login/start, on resume and when the network returns; wiped on sign-out
 └── l10n/                       # English (template, and the fallback) and Spanish texts

@@ -5,7 +5,7 @@ NestJS + TypeScript API for Bluty. Architecture and decisions: [../docs/architec
 ## Requirements
 
 - Node.js 24+
-- Docker (for PostgreSQL)
+- Docker (for PostgreSQL; also the MQTT broker and Redis for the device-link e2e tests and `npm run device:simulate`)
 
 ## Setup
 
@@ -31,7 +31,7 @@ Outside production (or with `API_DOCS_ENABLED=true`) the API serves:
 - **http://localhost:3000/docs**: interactive reference ([Scalar](https://scalar.com)). Log in with `POST /cms/auth/login`, then paste the `accessToken` into the `cms` bearer auth to try protected endpoints.
 - **http://localhost:3000/openapi.json**: the raw OpenAPI 3 spec.
 
-The spec is generated from the controllers and DTOs by the `@nestjs/swagger` CLI plugin (JSDoc comments become descriptions and examples). [`openapi.json`](openapi.json) is committed: it is the API contract the CMS and mobile app clients are generated from. After changing an endpoint or DTO, run `npm run openapi:generate`, then `npm run api:types` in `cms/` and `fvm dart run swagger_parser` in `mobile/`, and commit the results; CI fails if the spec or either client is outdated.
+The spec is generated from the controllers and DTOs by the `@nestjs/swagger` CLI plugin (JSDoc comments become descriptions and examples). [`openapi.json`](openapi.json) is committed: it is the API contract the CMS and mobile app clients are generated from. After changing an endpoint or DTO, run `npm run openapi:generate`, then `npm run api:types` in `cms/` and `fvm dart run swagger_parser` followed by `fvm dart run build_runner build -d` in `mobile/` (see [mobile/README.md](../mobile/README.md)), and commit the results; CI fails if the spec or either client is outdated.
 
 ### Docker image
 
@@ -68,8 +68,13 @@ docker exec bluty-postgres createdb -U bluty bluty_test
 
 | Script | Description |
 |---|---|
+| `npm start` | Start the API (`nest start`, no watch) |
 | `npm run start:dev` | Start the API in watch mode |
+| `npm run start:debug` | Watch mode with the Node.js inspector |
+| `npm run start:prod` | Run the compiled `dist/main` (after `npm run build`) |
 | `npm test` | Unit tests (Vitest) |
+| `npm run test:watch` | Unit tests in watch mode |
+| `npm run test:debug` | Unit tests with the inspector, waiting for a debugger, files in series |
 | `npm run test:e2e` | End-to-end tests against `bluty_test` |
 | `npm run test:cov` | Unit tests with coverage |
 | `npm run lint` | Lint with oxlint |
@@ -96,7 +101,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 | `CMS_JWT_SECRET` | Secret for CMS access tokens (32+ chars) | — |
 | `CMS_ACCESS_TOKEN_TTL_SECONDS` | CMS access token lifetime | `900` |
 | `CMS_REFRESH_TOKEN_TTL_DAYS` | CMS refresh token lifetime | `30` |
-| `APP_JWT_SECRET` | Secret for app access tokens (32+ chars), different from `CMS_JWT_SECRET` | — |
+| `APP_JWT_SECRET` | Secret for app access tokens (32+ chars). Must differ from `CMS_JWT_SECRET` (not checked at startup) | — |
 | `APP_ACCESS_TOKEN_TTL_SECONDS` | App access token lifetime | `900` |
 | `APP_REFRESH_TOKEN_TTL_DAYS` | Days without opening the app before having to log in again (each refresh restarts the count) | `90` |
 | `DEVICE_SECRETS_KEY` | AES-256 key that encrypts device secrets at rest: 32 random bytes as base64url (see `.env.example`). Changing it makes stored secrets unreadable | — |
@@ -347,11 +352,12 @@ src/
 │   └── domain/              # access decision: evaluateAccess(), schedules
 ├── health/                  # GET /health
 ├── shared/                  # cross-feature kernel
-│   ├── domain/                  # DomainError, email and phone normalisation, refresh token rules
+│   ├── domain/                  # DomainError, email, phone and text normalisation, person search, refresh token rules
 │   ├── application/ports/       # Clock, AuditTrail, SecretCipher
 │   ├── infrastructure/          # PrismaService, MqttConnection, SystemClock, PrismaAuditTrail, AesGcmSecretCipher
 │   ├── config/                  # environment validation
-│   └── http/                    # base error filter (domain error → HTTP status)
+│   ├── http/                    # base error filter (domain error → HTTP status), OpenAPI setup and generator, client IP
+│   └── testing/                 # fake secret cipher, fixed clock, in-memory audit trail for unit tests
 └── generated/prisma/        # generated Prisma client (git-ignored)
 prisma/
 ├── schema/                  # data model, split by domain (Prisma multi-file schema)
@@ -368,7 +374,8 @@ test/
 |---|---|---|
 | Domain rules | `*/domain/*.spec.ts` | No |
 | Use cases | `*/application/use-cases/*.spec.ts`, with in-memory adapters | No |
-| Adapters | `*/infrastructure/*.spec.ts` | No |
+| Adapters | `*/infrastructure/*.spec.ts`, `shared/infrastructure/mqtt/*.spec.ts` | No |
+| HTTP, config and wiring | `cms-auth/http/*.spec.ts` (rate limits, roles guard), `shared/http/client-ip.spec.ts`, `shared/config/env.validation.spec.ts`, `remote-opening/remote-opening.module.spec.ts` | No |
 | Full HTTP flows | `test/*.e2e-spec.ts` | `bluty_test` |
 | MQTT connection | `test/mqtt-connection.e2e-spec.ts`, against the local broker (`docker compose up -d mosquitto`) | No |
 | Controller status and reports | `test/controller-status.e2e-spec.ts`, `test/controller-events.e2e-spec.ts`: heartbeats, Last Will and BLE reports over the local broker | `bluty_test` |

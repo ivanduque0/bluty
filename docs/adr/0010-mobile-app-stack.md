@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-12
+- **Updated:** 2026-11-02 (the profile comes from the local database)
 
 ## Context
 
@@ -38,6 +39,7 @@ Code is organised by feature (`lib/features/<feature>/{data,domain,presentation}
 - `domain` holds the entities (`Profile`, `Membership`), failures and the repository **interfaces**. Plain Dart: no Flutter, Dio, generated API or `data` imports.
 - `data` implements those interfaces (`ApiAuthRepository`, `ApiProfileRepository`, later the Drift ones) and maps the generated DTOs to entities. The DTOs never leave `data`.
 - `presentation` (cubits and screens) depends on `domain` only, and get_it injects the implementation (`@LazySingleton(as: Interface)`). Stage 2 swaps the profile's source from the API to Drift without touching a screen.
+  - **Update, 2026-11-02:** done: the only profile implementation is `LocalProfileRepository` (`mobile/lib/features/home/data/local_profile_repository.dart`), which reads the profile the sync writes to the Drift database; there is no `ApiProfileRepository`.
 - Use cases only where there is logic of their own (sync, opening a gate); a cubit may call a repository directly when the use case would only forward the call.
 
 Added on 2026-10-18: stage 1 had the folders but cubits used the concrete repository and the screens used the API's DTOs.
