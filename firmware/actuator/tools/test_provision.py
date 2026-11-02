@@ -163,6 +163,10 @@ class ValidationTest(unittest.TestCase):
         self.assert_rejected("repeated", data(**{"controllers.1.controllerId": CONTROLLERS[0].upper()}))
         self.assertEqual(len(provision.csv_rows(data(controllers=many[:8]))), 11 + 8 * 2)
 
+    def test_two_controllers_at_the_same_ip_are_refused_as_the_firmware_refuses_them(self):
+        same_ip = data(**{"controllers.1.ipAddress": DATA["controllers"][0]["ipAddress"]})
+        self.assert_rejected(f"IP {DATA['controllers'][0]['ipAddress']} is repeated", same_ip)
+
     def test_each_local_key_must_decode_to_32_bytes(self):
         for bad in ["", KEYS[1][:-1], KEYS[1] + "AA", KEYS[1].replace("Y", "+", 1), KEYS[1].replace("Y", "*", 1)]:
             self.assert_rejected(f"local key of controller {CONTROLLERS[1]}", data(**{"controllers.1.localKey": bad}))

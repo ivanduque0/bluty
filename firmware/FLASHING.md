@@ -167,7 +167,7 @@ The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To f
    pbpaste | python tools/provision.py --output ~/nvs.bin
    ```
 
-   Linux and `--data <file>` work as for the controller. Options: `--pulse-ms 1000` (how long the relay closes, 100 to 10000 ms) and `--relay-active-high` for a relay module that closes with GPIO0 high (the default is active low). The checks are the controller's: a UUID id, 1 to 8 controllers with no id repeated, 32-byte link keys, the same network rules, and every IP a host of the network that isn't the gateway. It doesn't yet check that two controllers have different IPs, while the firmware does: such an image is written, and the board refuses it with `Unprovisioned: ctrl<i>_ip is repeated` (below).
+   Linux and `--data <file>` work as for the controller. Options: `--pulse-ms 1000` (how long the relay closes, 100 to 10000 ms) and `--relay-active-high` for a relay module that closes with GPIO0 high (the default is active low). The checks are the controller's: a UUID id, 1 to 8 controllers with no id or IP repeated, 32-byte link keys, the same network rules, and every IP a host of the network that isn't the gateway.
 3. Flash it to the `nvs` partition (0x9000, 0x6000 bytes in the SDK's default `partitions_singleapp.csv`), with GPIO0 low, then delete it (the output says `Wrote 24576 bytes … at 0x00009000`):
 
    ```bash
@@ -182,7 +182,7 @@ The ESP-01 has no USB of its own: it needs a USB-serial adapter for ESP-01. To f
 | Line | Meaning |
 |---|---|
 | `Unprovisioned: <key> is missing` (or invalid, or `not provisioned (no bluty namespace)`) | No valid image: it doesn't join the network and leaves GPIO0 alone |
-| `Unprovisioned: ctrl<i>_ip is repeated; relay untouched` | Two controllers in the image have the same IP. `tools/provision.py` doesn't catch this yet (it only refuses a repeated controller id): fix the controllers' IPs in the CMS and build the image again |
+| `Unprovisioned: ctrl<i>_ip is repeated; relay untouched` | Two controllers in the image have the same IP: only from an image not built by `tools/provision.py`, which refuses it. Fix the controllers' IPs and build the image again |
 | `Unprovisioned: can't read the nvs partition (…); relay untouched` | The `nvs` partition couldn't be opened (the firmware never erases it to recover): flash the firmware (`make flash`) and the image (step 3) again |
 | `Actuator <id>: <n> controller(s), <ms> ms pulse` | Provisioned; it joins the network and serves on port 80 |
 | `Joined <ssid>` | Connected to the device network, with its static IP |

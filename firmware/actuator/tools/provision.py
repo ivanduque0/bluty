@@ -147,6 +147,7 @@ def csv_rows(data, pulse_ms=DEFAULT_PULSE_MS, relay_active_low=True):
         ["ctrl_count", "data", "u8", str(len(controllers))],
     ]
     seen = set()
+    ips = set()
     for i, controller in enumerate(controllers):
         controller_id = _uuid(_field(controller, "controllerId", str, "a controller"), "controller id")
         if controller_id in seen:
@@ -154,6 +155,10 @@ def csv_rows(data, pulse_ms=DEFAULT_PULSE_MS, relay_active_low=True):
         seen.add(controller_id)
         where = f"controller {controller_id}"
         ip = device_ip(_field(controller, "ipAddress", str, where), f"IP of controller {controller_id}")
+        # The actuator tells its controllers apart by their IP, so the firmware refuses a repeated one.
+        if ip in ips:
+            raise ValueError(f"controller IP {ip} is repeated")
+        ips.add(ip)
         key = _key(_field(controller, "localKey", str, where), f"local key of controller {controller_id}")
         rows += [
             [f"ctrl{i}_ip", "data", "string", ip],
