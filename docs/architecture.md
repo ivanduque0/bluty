@@ -483,6 +483,8 @@ Notes:
 | `bluty/{deviceId}/events/access` | device → backend | Access events. BLE opens: `{"eventId", "gateId", "membershipId", "deviceIdentifier", "direction", "occurredAt", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the fields of the app's signed BLE command (ADR-0011) plus what happened at the gate; the app's report of the same event wins (ADR-0003). Remote opens: `{"eventId", "channel": "remote", "gateId", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the controller's answer to a `cmd/open` (ADR-0015) | 1 |
 | `bluty/{deviceId}/status` | device → backend | Heartbeat every 60 s `{"online": true, "firmware": "1.2.0", "rssi": -61}` (`firmware` up to 32 printable characters and `rssi` an integer from -127 to 0, both optional); Last Will `{"online": false}` | 1 |
 
+Until the firmware speaks MQTT, a simulated controller (`npm run device:simulate`, [backend/README.md](../backend/README.md#simulated-controller)) publishes these heartbeats, Last Will, BLE reports and remote answers with its own certificate, for demos and end-to-end tests.
+
 Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.
 
 ## 7. Security overview

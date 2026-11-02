@@ -77,6 +77,7 @@ docker exec bluty-postgres createdb -U bluty bluty_test
 | `npm run format` / `format:check` | Format / check formatting with Prettier |
 | `npm run build` | Compile to `dist/` |
 | `npm run cms:create-super-admin` | Create a CMS super admin |
+| `npm run device:simulate` | Run a simulated `online` controller against the local broker ([below](#simulated-controller)) |
 | `npm run openapi:generate` | Regenerate `openapi.json` from the code |
 | `npm run prisma:generate` | Regenerate the Prisma client after editing the schema |
 | `npm run db:migrate` | Create and apply a migration (`prisma migrate dev`) |
@@ -123,6 +124,29 @@ A remote opening ([below](#remote-opening)) waits on the app's HTTP request, up 
 - With `REDIS_URL`, `RedisPendingOpenings` publishes each reply on the Redis channel `bluty:opening-replies`, which every instance subscribes to; the one waiting for that opening takes it. A reply for a waiter on the same instance is handed over directly, so it still arrives while Redis is down. Messages on the channel that aren't replies are logged and ignored.
 - Redis being down never stops the API: it starts anyway and reconnects on its own. `resolve` never throws (it's called from MQTT handlers): a reply it can't publish is logged and lost, and that request times out. Each waiter settles once; later replies, or replies nobody waits for, are dropped. On shutdown every waiter gets `'timeout'`.
 - Without `REDIS_URL`, `InMemoryPendingOpenings` keeps everything in the process: fine for one instance.
+
+### Simulated controller
+
+[`devices/simulator/`](src/devices/simulator) is an `online` controller without hardware, for demos and tests: a plain MQTT client (not a Nest app) that speaks what the firmware will ([topics](../docs/architecture.md#6-mqtt-topics-draft)). It connects to the local broker with the controller's own certificate (its id as CN; created with `docker/mosquitto/certs.sh client <id>` when missing, but the CA must exist: `certs.sh init`), client id = controller id, and a Last Will `{"online": false}`.
+
+```bash
+npm run device:simulate -- --controller <controller id> [--broker mqtts://localhost:8883]
+  [--heartbeat <seconds>] [--fail actuator_unreachable|actuator_rejected] [--no-reply]
+  [--delay <ms>] [--firmware <version>] [--rssi <dBm>]
+npm run device:simulate -- ble-open --controller <id> --gate <id> --membership <id>
+  --device <identifier> [--direction entry|exit] [--fail actuator_unreachable|actuator_rejected]
+```
+
+- **Running** (the first form): a heartbeat `{"online": true, "firmware", "rssi"}` on connecting (also after each reconnect) and every `--heartbeat` seconds (60 by default; firmware `simulator-1.0.0`, RSSI `-60`). Each `cmd/open` is checked as the firmware must: a malformed one is dropped and one past its `expiresAt` is ignored (both logged); otherwise, after `--delay` ms, it answers on `events/access` with `{"eventId", "channel": "remote", "gateId", "result", "reason"}`: `granted`, `failed` with the `--fail` reason, or nothing with `--no-reply` (the opening ends in `controller_timeout`). A `--delay` longer than the 15 s wait shows the late-`granted` rule. **Ctrl+C** drops the socket without a DISCONNECT, as a power cut would: the broker publishes the Last Will and the controller turns `offline` at once.
+- **`ble-open`**: publishes one BLE report (a new `eventId`, `occurredAt` = now, `granted` or `failed` with `--fail`), as if a phone had just opened the gate over Bluetooth and the app never reported it, then exits. It connects with a client id of its own, so a running simulator for the same controller isn't kicked off.
+- Its session is clean: commands sent while it's stopped aren't delivered when it starts again.
+
+**Demo** (the API running with `MQTT_URL`, the broker and Redis up, a super admin):
+
+1. In the CMS, or through the API, create a contract with a gate, a unit and a member, then a controller with connectivity `online` and an actuator on the gate, linked to that controller (the IPs only need to be unique; nothing connects to them). Note the controller's id.
+2. `npm run device:simulate -- --controller <controller id> --heartbeat 10`: the controller shows `online` with its firmware and RSSI.
+3. Open the gate remotely as the member (`POST /app/gates/:gateId/open`, see [Remote opening](#remote-opening)): the simulator logs the command and its answer, the request returns `granted` and the CMS access log shows the remote event. Restart it with `--fail actuator_unreachable` or `--no-reply` to see the other outcomes.
+4. Ctrl+C: the controller turns `offline`, and a new remote opening fails at once with `controller_offline`.
 
 ## API
 
@@ -315,6 +339,7 @@ src/
 ├── memberships/             # app users, members of units, roles, schedules, limits
 ├── restrictions/            # gate and service restrictions at three levels, effective access
 ├── devices/                 # ESP32 controllers, ESP-01 actuators, links and their keys, device networks
+│   └── simulator/               # simulated online controller + device:simulate command
 ├── remote-opening/          # opening over the internet: POST /app/gates/:id/open, cmd/open, controller replies, PendingOpenings (Redis or in memory); depends on access-events, restrictions, app-auth
 ├── access/
 │   └── domain/              # access decision: evaluateAccess(), schedules
@@ -346,3 +371,4 @@ test/
 | MQTT connection | `test/mqtt-connection.e2e-spec.ts`, against the local broker (`docker compose up -d mosquitto`) | No |
 | Remote opening replies over Redis | `test/pending-openings.e2e-spec.ts`, against the local Redis (`docker compose up -d redis`), on a channel of its own | No |
 | Remote opening end to end | `test/remote-opening.e2e-spec.ts`: HTTP, the local broker and Redis (on a channel of its own), a simulated controller with its own certificate, a 1.5 s wait | `bluty_test` |
+| Simulated controller | `devices/simulator/*.spec.ts` (payloads, command checks, arguments) and `test/device-simulator.e2e-spec.ts`: the `SimulatedController` against the whole app, the local broker and Redis (heartbeat, remote answers, Last Will, BLE report) | `bluty_test` |

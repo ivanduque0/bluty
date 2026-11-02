@@ -27,6 +27,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "cms:create-super-admin": "nest build && MQTT_URL= node dist/cms-users/cli/create-super-admin.js",
+    "device:simulate": "nest build && node dist/devices/simulator/simulate-controller.js",
     "openapi:generate": "nest build && MQTT_URL= node dist/shared/http/generate-openapi.js"
   },
   "dependencies": {
