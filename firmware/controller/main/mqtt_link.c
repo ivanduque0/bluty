@@ -6,6 +6,7 @@
 
 #include "actuator_link.h"
 #include "bluty_backlog.h"
+#include "bluty_seen.h"
 #include "esp_app_desc.h"
 #include "esp_check.h"
 #include "esp_log.h"
@@ -44,6 +45,8 @@ typedef enum {
     EVENT_CONNECTED,
     EVENT_DISCONNECTED,
     EVENT_PUBLISHED,
+    // A valid cmd/open, read on the client's task.
+    EVENT_OPEN_COMMAND,
 } event_kind_t;
 
 typedef struct {
@@ -67,6 +70,7 @@ static char access_topic[BLUTY_TOPIC_SIZE];
 static bool client_started;
 static bool connected;
 static bluty_backlog_t backlog;
+static bluty_seen_t seen;
 // The backlog's report that waits for its PUBACK: its MQTT message id, and its id in the backlog.
 static int backlog_msg_id = -1;
 static uint32_t backlog_id;
@@ -116,6 +120,43 @@ static void send_backlog(void)
     backlog_id = id;
 }
 
+static void publish_remote_report(const bluty_open_command_t *command, bluty_outcome_t outcome)
+{
+    char message[BLUTY_MESSAGE_SIZE];
+    if (!connected) {
+        ESP_LOGW(TAG, "Answer to cmd/open %s lost: not connected", command->event_id);
+    } else if (bluty_remote_report(command, outcome, message)) {
+        esp_mqtt_client_publish(client, access_topic, message, 0, 1, 0);
+    }
+}
+
+// A cmd/open the broker may deliver more than once (QoS 1): the gate opens for its first delivery only, and a
+// later one gets that open's answer again.
+static void open_once(const bluty_open_command_t *command)
+{
+    bluty_outcome_t outcome;
+    switch (bluty_seen_check(&seen, command, epoch_ms(), &outcome)) {
+    case BLUTY_SEEN_NEW:
+        break;
+    case BLUTY_SEEN_PENDING:
+        ESP_LOGW(TAG, "cmd/open %s ignored: already opening", command->event_id);
+        return;
+    case BLUTY_SEEN_DONE:
+        ESP_LOGW(TAG, "cmd/open %s already handled: answered again, not opened", command->event_id);
+        publish_remote_report(command, outcome);
+        return;
+    }
+    for (size_t i = 0; i < config->gate_count; i++) {
+        if (strcasecmp(command->gate_id, config->gate_ids[i]) == 0) {
+            ESP_LOGI(TAG, "cmd/open %s: gate %s (%s)", command->event_id, config->gate_ids[i],
+                     command->direction == BLUTY_DIRECTION_ENTRY ? "entry" : "exit");
+            actuator_link_open_remote(i, command);
+            return;
+        }
+    }
+    ESP_LOGW(TAG, "cmd/open %s ignored: gate %s isn't one of this controller's", command->event_id, command->gate_id);
+}
+
 static void handle(const event_t *event)
 {
     switch (event->kind) {
@@ -125,15 +166,13 @@ static void handle(const event_t *event)
         }
         send_backlog();
         break;
-    case EVENT_REMOTE_REPORT: {
-        char message[BLUTY_MESSAGE_SIZE];
-        if (!connected) {
-            ESP_LOGW(TAG, "Answer to cmd/open %s lost: not connected", event->command.remote.event_id);
-        } else if (bluty_remote_report(&event->command.remote, event->outcome, message)) {
-            esp_mqtt_client_publish(client, access_topic, message, 0, 1, 0);
-        }
+    case EVENT_REMOTE_REPORT:
+        bluty_seen_done(&seen, event->command.remote.event_id, event->outcome);
+        publish_remote_report(&event->command.remote, event->outcome);
         break;
-    }
+    case EVENT_OPEN_COMMAND:
+        open_once(&event->command.remote);
+        break;
     case EVENT_CONNECTED:
         // TLS, Wi-Fi and BLE share the heap (no PSRAM): logged to size it on the board.
         ESP_LOGI(TAG, "Connected to %s: online (heap free %u bytes, lowest %u)", config->mqtt_url,
@@ -165,29 +204,21 @@ static void handle(const event_t *event)
     }
 }
 
-// cmd/open, on the client's task: checked and handed to the actuator link, which never blocks.
+// cmd/open, on the client's task: checked, then handed to the task, which keeps the ones already acted on.
 static void on_open_command(const char *payload, size_t length)
 {
-    bluty_open_command_t command;
-    switch (bluty_open_read(payload, length, epoch_ms(), &command)) {
+    event_t event = {.kind = EVENT_OPEN_COMMAND};
+    switch (bluty_open_read(payload, length, epoch_ms(), &event.command.remote)) {
     case BLUTY_OPEN_INVALID:
         ESP_LOGW(TAG, "cmd/open ignored: not a valid command");
         return;
     case BLUTY_OPEN_EXPIRED:
-        ESP_LOGW(TAG, "cmd/open %s ignored: expired", command.event_id);
+        ESP_LOGW(TAG, "cmd/open %s ignored: expired", event.command.remote.event_id);
         return;
     case BLUTY_OPEN_COMMAND:
-        break;
+        post(&event);
+        return;
     }
-    for (size_t i = 0; i < config->gate_count; i++) {
-        if (strcasecmp(command.gate_id, config->gate_ids[i]) == 0) {
-            ESP_LOGI(TAG, "cmd/open %s: gate %s (%s)", command.event_id, config->gate_ids[i],
-                     command.direction == BLUTY_DIRECTION_ENTRY ? "entry" : "exit");
-            actuator_link_open_remote(i, &command);
-            return;
-        }
-    }
-    ESP_LOGW(TAG, "cmd/open %s ignored: gate %s isn't one of this controller's", command.event_id, command.gate_id);
 }
 
 static void on_mqtt_event(void *argument, esp_event_base_t base, int32_t id, void *data)
@@ -322,6 +353,7 @@ esp_err_t mqtt_link_start(const bluty_config_t *link_config)
                             bluty_topic(config->controller_id, BLUTY_TOPIC_ACCESS_EVENTS, access_topic),
                         ESP_ERR_INVALID_ARG, TAG, "topics");
     bluty_backlog_init(&backlog);
+    bluty_seen_init(&seen);
     QueueHandle_t queue = xQueueCreate(QUEUE_LENGTH, sizeof(event_t));
     ESP_RETURN_ON_FALSE(queue != NULL, ESP_ERR_NO_MEM, TAG, "queue");
     // Reports are kept from now on, even while it waits for the time: the task reads the queue from the start.

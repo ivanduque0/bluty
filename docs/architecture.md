@@ -558,7 +558,7 @@ Offline backlog: an `online` controller's BLE backup reports go through a backlo
 | BLE opening | Challenge–response (HMAC-SHA256 over a single-use device nonce) with a per-device secret that never travels over BLE; secret kept in platform secure storage (Keychain / Keystore); app refuses to open after 7 days without sync. Accepted risks in [ADR-0004](adr/0004-ble-challenge-response.md) |
 | Local network | Controller → actuator HMAC challenge–response (local key never sent) + source IP filter; devices on a dedicated Wi-Fi network separate from residents |
 | Secrets at rest | Controller secrets and controller–actuator keys encrypted in the database |
-| Command replay (MQTT) | `expiresAt` on commands (15 s); the backend never sends `cmd/open` twice for one `eventId`. Neither the controller nor the actuator deduplicates by `eventId`, so a QoS 1 redelivery of the same command within its 15 s would open the gate again |
+| Command replay (MQTT) | `expiresAt` on commands (15 s); the backend never sends `cmd/open` twice for one `eventId`, and the controller remembers the last 8 it acted on until they expire: a QoS 1 redelivery doesn't open the gate again (it's ignored while opening, and answered again with the same outcome after). Only more than 8 opens within one 15 s window would push one out |
 | Least privilege | Per-device topic ACLs |
 | Accountability | Audit log for every change, from the CMS or the app |
 

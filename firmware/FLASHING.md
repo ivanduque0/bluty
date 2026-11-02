@@ -83,6 +83,7 @@ What to expect:
 | `The broker refused the connection (N)` | The broker answered but refused it: check the controller's certificate (CN = its controller id, signed by the CA) and the broker's ACLs |
 | `cmd/open <id>: gate <id> (entry\|exit)` | A remote open, handed to the gate's actuator; the outcome goes back as the remote report |
 | `cmd/open ignored: not a valid command` / `cmd/open <id> ignored: expired` / `… gate <id> isn't one of this controller's` | Dropped, with no report: the backend answers `controller_timeout` to the app |
+| `cmd/open <id> ignored: already opening` / `cmd/open <id> already handled: answered again, not opened` | The broker delivered the same command again (QoS 1 is at least once): the gate isn't opened twice; once its outcome is known, it's published again |
 | `Answer to cmd/open <id> lost: not connected` | The connection dropped during the remote open: its outcome isn't sent (the backend already answered `controller_timeout`) |
 | `BLE report of <id> not kept: the backend would refuse it` | A BLE open whose event id or device identifier the backend would refuse: no backup report for it |
 | `Busy: an event was dropped (kind N)` | The MQTT task's queue was full: report it |

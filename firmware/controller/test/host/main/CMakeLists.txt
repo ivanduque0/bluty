@@ -1,5 +1,5 @@
 idf_component_register(SRCS "test_main.c" "test_hmac.c" "test_protocol.c" "test_config.c" "test_actuator.c"
-                            "test_messages.c" "test_backlog.c"
+                            "test_messages.c" "test_backlog.c" "test_seen.c"
                        PRIV_REQUIRES unity mbedtls bluty_protocol bluty_config bluty_actuator bluty_messages nvs_flash
                                      esp_partition
                        WHOLE_ARCHIVE)
