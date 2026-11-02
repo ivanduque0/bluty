@@ -4,6 +4,8 @@ import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
+import 'package:bluty/features/opening/domain/open_channel.dart';
+import 'package:bluty/features/opening/domain/open_channel_repository.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
 import 'package:bluty/features/opening/presentation/waves.dart';
@@ -12,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/fake_open_channel_repository.dart';
+
 const _why =
     'Bluty lo usa para hablar con la puerta, incluso sin internet. Solo busca '
     'dispositivos de tus edificios.';
@@ -19,6 +23,7 @@ const _why =
 void main() {
   late FakeBluetoothGateway bluetooth;
   late Object? popped;
+  late FakeOpenChannelRepository channels;
 
   setUp(() {
     popped = 'not popped';
@@ -26,6 +31,8 @@ void main() {
     getIt.registerFactory<BluetoothReadinessCubit>(
       () => BluetoothReadinessCubit(bluetooth),
     );
+    channels = FakeOpenChannelRepository();
+    getIt.registerSingleton<OpenChannelRepository>(channels);
   });
 
   tearDown(getIt.reset);
@@ -207,13 +214,18 @@ void main() {
     expect(popped, isTrue);
   });
 
-  testWidgets('"Abrir por internet" waits for stage 6', (tester) async {
+  testWidgets('"Abrir por internet": back to "Abrir", set to the internet', (
+    tester,
+  ) async {
     await pumpPage(tester);
 
-    final internet = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, 'Abrir por internet'),
-    );
-    expect(internet.onPressed, isNull);
+    await tester.tap(find.text('Abrir por internet'));
+    await tester.pumpAndSettle();
+
+    expect(channels.channel, OpenChannel.internet);
+    expect(find.byType(BluetoothNeededPage), findsNothing);
+    // Not "ready": "Abrir" doesn't go on to the Bluetooth search.
+    expect(popped, isNot(isTrue));
   });
 
   testWidgets('a phone without Bluetooth LE says so', (tester) async {

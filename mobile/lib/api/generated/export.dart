@@ -8,6 +8,7 @@ export 'clients/app_auth_client.dart';
 export 'clients/app_member_restrictions_client.dart';
 export 'clients/app_sync_client.dart';
 export 'clients/app_access_events_client.dart';
+export 'clients/app_remote_opening_client.dart';
 // Data classes
 export 'models/schedule_window_dto.dart';
 export 'models/add_member_dto.dart';
@@ -43,6 +44,8 @@ export 'models/event_report_result_dto.dart';
 export 'models/report_events_response_dto.dart';
 export 'models/access_event_dto.dart';
 export 'models/event_page_dto.dart';
+export 'models/open_gate_dto.dart';
+export 'models/open_gate_response_dto.dart';
 export 'models/service.dart';
 export 'models/result.dart';
 export 'models/direction.dart';
@@ -71,6 +74,8 @@ export 'models/event_report_result_dto_reason.dart';
 export 'models/access_event_dto_channel.dart';
 export 'models/access_event_dto_direction.dart';
 export 'models/access_event_dto_result.dart';
+export 'models/open_gate_dto_direction.dart';
+export 'models/open_gate_response_dto_result.dart';
 // Root client
 export 'bluty_api.dart';
 

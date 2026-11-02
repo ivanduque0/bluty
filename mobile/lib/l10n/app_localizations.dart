@@ -1633,6 +1633,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The controller refused to open. Update your data and try again.'**
   String get failedRejected;
+
+  /// No description provided for @openInternetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the door to open'**
+  String get openInternetHint;
+
+  /// No description provided for @byInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the internet'**
+  String get byInternet;
+
+  /// No description provided for @remoteGatesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No doors to open yet. Update your data with internet.'**
+  String get remoteGatesNone;
+
+  /// No description provided for @remoteGatesGreyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Doors in grey look blocked: it\'s confirmed when you open.'**
+  String get remoteGatesGreyHint;
+
+  /// No description provided for @deniedInternetRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening over the internet restricted'**
+  String get deniedInternetRestricted;
+
+  /// No description provided for @remoteOpeningWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get remoteOpeningWaiting;
+
+  /// No description provided for @remoteOpeningWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the gate to answer. It can take a few seconds.'**
+  String get remoteOpeningWaitingBody;
+
+  /// No description provided for @openedByInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened over the internet'**
+  String get openedByInternet;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @openOverBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Open over Bluetooth'**
+  String get openOverBluetooth;
+
+  /// No description provided for @remoteDeniedNotInContract.
+  ///
+  /// In en, this message translates to:
+  /// **'This door isn\'t part of your contract any more.'**
+  String get remoteDeniedNotInContract;
+
+  /// No description provided for @remoteDeniedDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to this building was removed.'**
+  String get remoteDeniedDeleted;
+
+  /// No description provided for @remoteDeniedSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access is suspended. To get it back, talk to the building\'s administration.'**
+  String get remoteDeniedSuspended;
+
+  /// No description provided for @remoteDeniedNotYetValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access hasn\'t started yet.'**
+  String get remoteDeniedNotYetValid;
+
+  /// No description provided for @remoteDeniedExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access has expired. Talk to the building\'s administration.'**
+  String get remoteDeniedExpired;
+
+  /// No description provided for @remoteDeniedChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'This door can\'t be opened over the internet.'**
+  String get remoteDeniedChannel;
+
+  /// No description provided for @remoteDeniedInternetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access doesn\'t allow opening over the internet.'**
+  String get remoteDeniedInternetBody;
+
+  /// No description provided for @remoteDeniedGateRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'This door is restricted for you right now.'**
+  String get remoteDeniedGateRestricted;
+
+  /// No description provided for @remoteDeniedOutsideSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re outside your schedule for this door.'**
+  String get remoteDeniedOutsideSchedule;
+
+  /// No description provided for @remoteDeniedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The building\'s rules don\'t allow it right now.'**
+  String get remoteDeniedOther;
+
+  /// No description provided for @remoteOfflineControllerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate isn\'t connected'**
+  String get remoteOfflineControllerTitle;
+
+  /// No description provided for @remoteOfflineControllerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its controller isn\'t online right now. If you\'re near the gate, open it over Bluetooth.'**
+  String get remoteOfflineControllerBody;
+
+  /// No description provided for @remoteFailedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate didn\'t answer in time. It may have opened anyway: check before trying again.'**
+  String get remoteFailedTimeout;
+
+  /// No description provided for @remoteFailedUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The controller couldn\'t reach the gate\'s motor. Try again, or tell the administration.'**
+  String get remoteFailedUnreachable;
+
+  /// No description provided for @remoteFailedRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate\'s motor refused to open. Try again, or tell the administration.'**
+  String get remoteFailedRejected;
+
+  /// No description provided for @remoteFailedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm what happened. Check the gate before trying again.'**
+  String get remoteFailedUnknown;
+
+  /// No description provided for @remoteOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You need internet'**
+  String get remoteOfflineTitle;
+
+  /// No description provided for @remoteOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach the server. Connect and retry, or open over Bluetooth if you\'re near the gate.'**
+  String get remoteOfflineBody;
+
+  /// No description provided for @remoteErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the opening'**
+  String get remoteErrorTitle;
+
+  /// No description provided for @remoteErrorMembership.
+  ///
+  /// In en, this message translates to:
+  /// **'This access isn\'t yours any more. Update your data.'**
+  String get remoteErrorMembership;
+
+  /// No description provided for @remoteErrorGate.
+  ///
+  /// In en, this message translates to:
+  /// **'This door no longer exists in your contract. Update your data.'**
+  String get remoteErrorGate;
+
+  /// No description provided for @remoteErrorDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is now linked to another phone. Sign in again on this one to use it.'**
+  String get remoteErrorDevice;
+
+  /// No description provided for @remoteErrorEventId.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong with this attempt. Try again.'**
+  String get remoteErrorEventId;
+
+  /// No description provided for @remoteErrorTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts in a short time. Wait a minute and retry.'**
+  String get remoteErrorTooMany;
+
+  /// No description provided for @remoteErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Retry in a moment.'**
+  String get remoteErrorUnexpected;
 }
 
 class _AppLocalizationsDelegate

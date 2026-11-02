@@ -5,6 +5,7 @@ import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
+import 'package:bluty/features/opening/presentation/switch_to_internet_button.dart';
 import 'package:bluty/features/opening/presentation/waves.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -142,8 +143,7 @@ class _BluetoothNeededViewState extends State<_BluetoothNeededView> {
                         : Text(l10n.bluetoothNeededAction),
                   ),
                   const SizedBox(height: 8),
-                  // Opening over the internet comes with stage 6.
-                  TextButton(onPressed: null, child: Text(l10n.openByInternet)),
+                  const SwitchToInternetButton(),
                   const SizedBox(height: 8),
                   Text(
                     l10n.bluetoothNeededHint,

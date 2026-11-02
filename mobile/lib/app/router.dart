@@ -12,6 +12,9 @@ import 'package:bluty/features/opening/presentation/open_page.dart';
 import 'package:bluty/features/opening/presentation/opening_cubit.dart';
 import 'package:bluty/features/opening/presentation/opening_page.dart';
 import 'package:bluty/features/opening/presentation/scan_page.dart';
+import 'package:bluty/features/remote_opening/presentation/remote_gates_page.dart';
+import 'package:bluty/features/remote_opening/presentation/remote_opening_cubit.dart';
+import 'package:bluty/features/remote_opening/presentation/remote_opening_page.dart';
 import 'package:bluty/features/unit/domain/unit_member.dart';
 import 'package:bluty/features/unit/presentation/add_member_page.dart';
 import 'package:bluty/features/unit/presentation/edit_member_page.dart';
@@ -104,6 +107,31 @@ class ScanRoute extends GoRouteData with $ScanRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       ScanPage(direction: direction);
+}
+
+/// The gates of the active contract to open over the internet, from
+/// "Abrir".
+@TypedGoRoute<RemoteGatesRoute>(path: '/remote')
+class RemoteGatesRoute extends GoRouteData with $RemoteGatesRoute {
+  const RemoteGatesRoute({required this.direction});
+
+  final OpenDirection direction;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      RemoteGatesPage(direction: direction);
+}
+
+/// Opening a gate over the internet, and how it ended.
+@TypedGoRoute<RemoteOpeningRoute>(path: '/remote-opening')
+class RemoteOpeningRoute extends GoRouteData with $RemoteOpeningRoute {
+  const RemoteOpeningRoute({required this.$extra});
+
+  final RemoteOpeningRequest $extra;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      RemoteOpeningPage(request: $extra);
 }
 
 /// "My contracts", to switch the active one.

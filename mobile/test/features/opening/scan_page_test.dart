@@ -8,6 +8,8 @@ import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
+import 'package:bluty/features/opening/domain/open_channel.dart';
+import 'package:bluty/features/opening/domain/open_channel_repository.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
 import 'package:bluty/features/opening/presentation/opening_cubit.dart';
@@ -22,6 +24,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/fake_open_channel_repository.dart';
 
 const _noneBody =
     'No encontramos controladores de tus contratos. Acércate a la entrada e '
@@ -76,6 +80,7 @@ void main() {
   late _MockOpening opening;
   late _MockSync sync;
   late Object? popped;
+  late FakeOpenChannelRepository channels;
 
   setUpAll(loadTimeZones);
 
@@ -110,6 +115,8 @@ void main() {
       ),
     );
     getIt.registerFactory<ScanCubit>(() => ScanCubit(bluetooth, opening, sync));
+    channels = FakeOpenChannelRepository();
+    getIt.registerSingleton<OpenChannelRepository>(channels);
   });
 
   tearDown(getIt.reset);
@@ -399,5 +406,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Lobby principal'), findsOneWidget);
+  });
+
+  testWidgets('none nearby, "Abrir por internet": back to "Abrir", set to '
+      'the internet', (tester) async {
+    bluetooth.controllers.add(
+      _controller('BLUTY-AAAAAAAAAAAA')..reachable = false,
+    );
+    await pumpPage(tester);
+
+    await tester.tap(find.text('Abrir por internet'));
+    await tester.pumpAndSettle();
+
+    expect(channels.channel, OpenChannel.internet);
+    expect(find.byType(ScanPage), findsNothing);
+    expect(find.text('open'), findsOneWidget);
   });
 }

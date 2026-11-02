@@ -12,7 +12,7 @@ Two tabs, the same for every role: **Inicio** and **Abrir**.
   - **My profile**: details, the phone the account is bound to, the person's own access history, the optional fingerprint / Face ID before opening (off by default), logout.
 - **Abrir** has the Bluetooth / Internet switch (the choice is kept on the phone) and two buttons, **Enter** and **Leave**. The choice is the event's `direction`: the app sends it to the controller (inside the HMAC) and in its own event report. It doesn't change which gates are offered; it only records whether the person was entering or leaving.
   - **Bluetooth:** the app scans and shows **only the gates of the controllers it detects** that belong to the person's contracts (`/app/sync` → `controllers[].gateIds`), grouped by controller and crossed with the gates the person may use (restricted ones are shown locked, with the reason). Any contract counts, not only the active one: the scan tells where the person is. **If no controller is detected, no gate is shown**: only "no accesses nearby", *Search again* and *Open over the internet*. *Open* checks the access again at that moment, asks for the fingerprint / Face ID if it's on, and talks to the controller as [ADR-0011](../docs/adr/0011-ble-opening-protocol.md) says: it only reports *opened* when the controller's answer is signed for that exchange. A locked gate, touched, shows why.
-  - **Internet:** the gates of the active contract (needs the device link, M2).
+  - **Internet:** **every gate of the active contract**, with the same *Enter* / *Leave* cards; no scan. The gates the synced data says are blocked (a gate restriction, the internet service restricted, a suspended membership, outside the schedule) are greyed out with the reason but **can still be tried**: the backend decides with current data, so expired data (over 7 days) doesn't block this mode either. *Open* asks for the fingerprint / Face ID if it's on, then `POST /app/gates/:gateId/open` ([ADR-0015](../docs/adr/0015-remote-opening.md)) with a new `eventId` and the phone's `X-Device-Identifier`, and shows *Opening…* while the server waits for the controller (up to 15 s; the app waits 25 s for this call only). Results, full screen like Bluetooth's: opened; denied with the rule's reason; failed with its reason (*controller offline* suggests Bluetooth with a button that switches to it; *controller timeout* says the gate may have opened). Without internet it says so and offers Bluetooth; *Retry* there sends the **same** attempt again (same `eventId`: the backend joins its wait or answers what it stored, never opening twice), while *Try again* after a result is a new attempt. Remote openings are **never** queued on the phone: the backend records them. *Open over the internet* in the scan and Bluetooth screens switches **Abrir** to this mode.
 - Results (opened, denied with the reason, e.g. outside the schedule, or failed: not connected, no answer — the gate may have opened anyway —, refused) are full screens, not dialogs.
 - In dev and staging builds a floating bug button, bottom right on every screen, opens the log viewer.
 
@@ -25,9 +25,9 @@ Two tabs, the same for every role: **Inicio** and **Abrir**.
 | 3 | **My unit** for primary members: users (add, edit, schedules, restrictions, suspend) and the unit's access log | ✅ |
 | 4 | The person's own access history (in *My profile*) | ⏸ on hold, not a priority (the backend already serves `/app/events`) |
 | 5 | **Abrir** over Bluetooth: Enter / Leave, scan, gates of the detected controllers, nothing shown when none is found; fake BLE first, then the ESP32; permissions; the fingerprint / Face ID before opening. With it, the queue of access events (with their direction), uploaded when the network is back | ✅ (tried with the real controller and actuator) |
-| 6 | **Abrir** over the internet | waits for the device link (M2) |
+| 6 | **Abrir** over the internet: every gate of the active contract (blocked ones greyed, still tappable), the fingerprint / Face ID, `POST /app/gates/:gateId/open`, full-screen results, *Retry* with the same `eventId` | ✅ tried on a phone against `npm run device:simulate` (the controller's firmware doesn't speak MQTT yet) |
 
-Next is stage 6, once the device link (M2) exists; the own history (stage 4) is on hold, not a priority. *My unit* came before opening because it only talks to the backend, while opening depends on the hardware (the ESP32) and its events only exist once it does. The backend already serves stages 2 to 5: `/app/sync`, `/app/events/batch` (with `direction`), `/app/events`, the unit's members and restrictions, and `/app/contracts/:contractId/units/:unitId/events`.
+Next is the controller's firmware MQTT client, to open over the internet with the real ESP32; the own history (stage 4) is on hold, not a priority. *My unit* came before opening because it only talks to the backend, while opening depends on the hardware (the ESP32) and its events only exist once it does. The backend already serves stages 2 to 6: `/app/sync`, `/app/events/batch` (with `direction`), `/app/events`, the unit's members and restrictions, `/app/contracts/:contractId/units/:unitId/events` and `/app/gates/:gateId/open`.
 
 ## How login works
 
@@ -118,7 +118,9 @@ lib/
 │   ├── home/                   # Inicio, My contracts and My profile, read from the local database
 │   ├── settings/               # the phone's settings: the app's language, fingerprint / Face ID
 │   ├── unit/                   # My unit, for primary members: the unit's users (added and edited) and its access log (online only)
-│   ├── opening/                # Abrir over Bluetooth: the access rules offline, the scan, ADR-0011's exchange
+│   ├── opening/                # Abrir: the Bluetooth / Internet choice; over Bluetooth, the access rules offline,
+│                               # the scan, ADR-0011's exchange
+│   ├── remote_opening/         # Abrir over the internet: the contract's gates, POST /app/gates/:gateId/open (ADR-0015)
 │   ├── events/                 # the access log's queue: every attempt kept on the phone, uploaded in batches
 │   └── sync/                   # /app/sync into the local database, all or nothing; how long it stays valid offline;
 │                               # syncs on login/start, on resume and when the network returns; wiped on sign-out

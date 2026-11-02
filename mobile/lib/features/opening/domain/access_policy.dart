@@ -21,20 +21,49 @@ AccessDecision evaluateBluetoothAccess({
   if (!validity.isValidAt(now)) {
     return const AccessDenied(DenialReason.syncExpired);
   }
+  return _evaluate(
+    membership: membership,
+    gateId: gateId,
+    service: OpeningService.bluetooth,
+    now: now,
+  );
+}
+
+/// What the synced data says about opening [gateId] over the internet at
+/// [now]: the same rules as [evaluateBluetoothAccess] with the internet
+/// service, without the data's validity (the backend decides with current
+/// data). Only to grey a gate out with the reason: it never blocks opening.
+AccessDecision evaluateInternetAccess({
+  required OpeningMembership membership,
+  required String gateId,
+  required DateTime now,
+}) => _evaluate(
+  membership: membership,
+  gateId: gateId,
+  service: OpeningService.internet,
+  now: now,
+);
+
+AccessDecision _evaluate({
+  required OpeningMembership membership,
+  required String gateId,
+  required OpeningService service,
+  required DateTime now,
+}) {
   final gate = membership.gates[gateId];
   if (gate == null) return const AccessDenied(DenialReason.gateNotInContract);
   if (membership.suspended) {
     return const AccessDenied(DenialReason.membershipSuspended);
   }
 
-  final service = membership.services[OpeningService.bluetooth];
-  if (service == null) {
+  final access = membership.services[service];
+  if (access == null) {
     return const AccessDenied(DenialReason.serviceRestricted);
   }
-  if (!service.allowed) {
+  if (!access.allowed) {
     return AccessDenied(
       DenialReason.serviceRestricted,
-      level: service.restrictedAt,
+      level: access.restrictedAt,
     );
   }
   if (!gate.allowed) {

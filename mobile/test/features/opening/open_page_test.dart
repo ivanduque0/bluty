@@ -3,16 +3,21 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
+import 'package:bluty/features/home/domain/profile_repository.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/bluetooth_simulation.dart';
+import 'package:bluty/features/opening/domain/open_channel.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_needed_page.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
+import 'package:bluty/features/opening/presentation/open_channel_cubit.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
 import 'package:bluty/features/opening/presentation/scan_cubit.dart';
 import 'package:bluty/features/opening/presentation/scan_page.dart';
+import 'package:bluty/features/remote_opening/presentation/remote_gates_cubit.dart';
+import 'package:bluty/features/remote_opening/presentation/remote_gates_page.dart';
 import 'package:bluty/features/sync/domain/sync_repository.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -21,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/fake_open_channel_repository.dart';
 import '../../helpers/fixtures.dart';
 
 class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
@@ -28,6 +34,8 @@ class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
 class _MockOpening extends Mock implements OpeningRepository;
 
 class _MockSync extends Mock implements SyncRepository;
+
+class _MockProfiles extends Mock implements ProfileRepository;
 
 class _Simulation implements BluetoothSimulation {
   _Simulation({required this.available});
@@ -57,6 +65,7 @@ void main() {
   late _MockProfileCubit cubit;
   late FakeBluetoothGateway bluetooth;
   late _Simulation simulation;
+  late FakeOpenChannelRepository channels;
 
   /// Synced [ago], valid 7 days.
   ProfileState syncedAgo(Duration ago) => ProfileState.loaded(
@@ -86,6 +95,13 @@ void main() {
     getIt.registerFactory<ScanCubit>(() => ScanCubit(bluetooth, opening, sync));
     simulation = _Simulation(available: false);
     getIt.registerFactory<BluetoothSimulation>(() => simulation);
+    channels = FakeOpenChannelRepository();
+    getIt.registerFactory<OpenChannelCubit>(() => OpenChannelCubit(channels));
+    final profiles = _MockProfiles();
+    when(profiles.watchProfile).thenAnswer((_) => Stream.value(profile));
+    getIt.registerFactory<RemoteGatesCubit>(
+      () => RemoteGatesCubit(opening, profiles),
+    );
   });
 
   tearDown(getIt.reset);
@@ -110,19 +126,53 @@ void main() {
     expect(find.text('Torres del Parque · Apto 301'), findsOneWidget);
   });
 
-  testWidgets('Bluetooth chosen; internet not yet available', (tester) async {
+  SegmentedButton<OpenChannel> selector(WidgetTester tester) =>
+      tester.widget<SegmentedButton<OpenChannel>>(
+        find.byType(SegmentedButton<OpenChannel>),
+      );
+
+  testWidgets('Bluetooth chosen at first; both ways can be chosen', (
+    tester,
+  ) async {
     await pumpOpen(tester);
 
-    final channels = tester.widget<SegmentedButton<Object>>(
-      find.byWidgetPredicate((w) => w is SegmentedButton),
-    );
-    expect(channels.selected.single.toString(), contains('bluetooth'));
-    expect(
-      channels.segments
-          .firstWhere((s) => s.value.toString().contains('internet'))
-          .enabled,
-      isFalse,
-    );
+    expect(selector(tester).selected, {OpenChannel.bluetooth});
+    expect(selector(tester).segments.every((s) => s.enabled), isTrue);
+  });
+
+  testWidgets('"Internet" chosen: kept on the phone, the cards say so', (
+    tester,
+  ) async {
+    await pumpOpen(tester);
+
+    await tester.tap(find.text('Internet'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(channels.channel, OpenChannel.internet);
+    expect(selector(tester).selected, {OpenChannel.internet});
+    expect(find.text('Elige la puerta a abrir'), findsNWidgets(2));
+    expect(find.text('Busca los accesos cercanos'), findsNothing);
+  });
+
+  testWidgets('the choice kept from before is the one shown', (tester) async {
+    channels.channel = OpenChannel.internet;
+    await pumpOpen(tester);
+    await tester.pump();
+
+    expect(selector(tester).selected, {OpenChannel.internet});
+  });
+
+  testWidgets('internet with the data expired: the warning, and the cards '
+      'still work (the backend decides)', (tester) async {
+    when(() => cubit.state).thenReturn(syncedAgo(const Duration(days: 8)));
+    channels.channel = OpenChannel.internet;
+    final l10n = await pumpOpen(tester);
+    await tester.pump();
+
+    expect(find.text(l10n.dataExpiredTitle), findsOneWidget);
+    expect(find.text(l10n.openUnavailable), findsNothing);
+    expect(find.text('Elige la puerta a abrir'), findsNWidgets(2));
   });
 
   testWidgets('"Entrar" and "Salir", to find the accesses nearby', (
@@ -291,6 +341,22 @@ void main() {
       await tester.tap(find.text('Salir'));
       await tester.pumpAndSettle();
       expect(find.byType(ScanPage), findsOneWidget);
+    });
+
+    testWidgets("internet: the contract's gates, never the Bluetooth", (
+      tester,
+    ) async {
+      channels.channel = OpenChannel.internet;
+      bluetooth.radioState = RadioState.off;
+      await pumpRoutes(tester);
+
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RemoteGatesPage), findsOneWidget);
+      expect(find.byType(BluetoothNeededPage), findsNothing);
+      expect(find.byType(ScanPage), findsNothing);
+      expect(find.text('Por internet'), findsOneWidget);
     });
 
     testWidgets('expired: the cards do nothing', (tester) async {

@@ -905,4 +905,132 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get failedRejected =>
       'The controller refused to open. Update your data and try again.';
+
+  @override
+  String get openInternetHint => 'Choose the door to open';
+
+  @override
+  String get byInternet => 'Over the internet';
+
+  @override
+  String get remoteGatesNone =>
+      'No doors to open yet. Update your data with internet.';
+
+  @override
+  String get remoteGatesGreyHint =>
+      'Doors in grey look blocked: it\'s confirmed when you open.';
+
+  @override
+  String get deniedInternetRestricted => 'Opening over the internet restricted';
+
+  @override
+  String get remoteOpeningWaiting => 'Opening…';
+
+  @override
+  String get remoteOpeningWaitingBody =>
+      'Waiting for the gate to answer. It can take a few seconds.';
+
+  @override
+  String get openedByInternet => 'Opened over the internet';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get openOverBluetooth => 'Open over Bluetooth';
+
+  @override
+  String get remoteDeniedNotInContract =>
+      'This door isn\'t part of your contract any more.';
+
+  @override
+  String get remoteDeniedDeleted => 'Your access to this building was removed.';
+
+  @override
+  String get remoteDeniedSuspended =>
+      'Your access is suspended. To get it back, talk to the building\'s administration.';
+
+  @override
+  String get remoteDeniedNotYetValid => 'Your access hasn\'t started yet.';
+
+  @override
+  String get remoteDeniedExpired =>
+      'Your access has expired. Talk to the building\'s administration.';
+
+  @override
+  String get remoteDeniedChannel =>
+      'This door can\'t be opened over the internet.';
+
+  @override
+  String get remoteDeniedInternetBody =>
+      'Your access doesn\'t allow opening over the internet.';
+
+  @override
+  String get remoteDeniedGateRestricted =>
+      'This door is restricted for you right now.';
+
+  @override
+  String get remoteDeniedOutsideSchedule =>
+      'You\'re outside your schedule for this door.';
+
+  @override
+  String get remoteDeniedOther =>
+      'The building\'s rules don\'t allow it right now.';
+
+  @override
+  String get remoteOfflineControllerTitle => 'The gate isn\'t connected';
+
+  @override
+  String get remoteOfflineControllerBody =>
+      'Its controller isn\'t online right now. If you\'re near the gate, open it over Bluetooth.';
+
+  @override
+  String get remoteFailedTimeout =>
+      'The gate didn\'t answer in time. It may have opened anyway: check before trying again.';
+
+  @override
+  String get remoteFailedUnreachable =>
+      'The controller couldn\'t reach the gate\'s motor. Try again, or tell the administration.';
+
+  @override
+  String get remoteFailedRejected =>
+      'The gate\'s motor refused to open. Try again, or tell the administration.';
+
+  @override
+  String get remoteFailedUnknown =>
+      'We couldn\'t confirm what happened. Check the gate before trying again.';
+
+  @override
+  String get remoteOfflineTitle => 'You need internet';
+
+  @override
+  String get remoteOfflineBody =>
+      'We couldn\'t reach the server. Connect and retry, or open over Bluetooth if you\'re near the gate.';
+
+  @override
+  String get remoteErrorTitle => 'Couldn\'t send the opening';
+
+  @override
+  String get remoteErrorMembership =>
+      'This access isn\'t yours any more. Update your data.';
+
+  @override
+  String get remoteErrorGate =>
+      'This door no longer exists in your contract. Update your data.';
+
+  @override
+  String get remoteErrorDevice =>
+      'Your account is now linked to another phone. Sign in again on this one to use it.';
+
+  @override
+  String get remoteErrorEventId =>
+      'Something went wrong with this attempt. Try again.';
+
+  @override
+  String get remoteErrorTooMany =>
+      'Too many attempts in a short time. Wait a minute and retry.';
+
+  @override
+  String get remoteErrorUnexpected =>
+      'Something went wrong. Retry in a moment.';
 }

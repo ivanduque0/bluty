@@ -904,4 +904,132 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get failedRejected =>
       'El controlador rechazó la apertura. Actualiza tus datos e inténtalo de nuevo.';
+
+  @override
+  String get openInternetHint => 'Elige la puerta a abrir';
+
+  @override
+  String get byInternet => 'Por internet';
+
+  @override
+  String get remoteGatesNone =>
+      'Aún no hay puertas para abrir. Actualiza tus datos con internet.';
+
+  @override
+  String get remoteGatesGreyHint =>
+      'Las puertas en gris parecen bloqueadas: se confirma al abrir.';
+
+  @override
+  String get deniedInternetRestricted => 'Apertura por internet restringida';
+
+  @override
+  String get remoteOpeningWaiting => 'Abriendo…';
+
+  @override
+  String get remoteOpeningWaitingBody =>
+      'Esperando la respuesta del portón. Puede tardar unos segundos.';
+
+  @override
+  String get openedByInternet => 'Abierto por internet';
+
+  @override
+  String get tryAgain => 'Intentar de nuevo';
+
+  @override
+  String get openOverBluetooth => 'Abrir por Bluetooth';
+
+  @override
+  String get remoteDeniedNotInContract =>
+      'Esta puerta ya no es de tu contrato.';
+
+  @override
+  String get remoteDeniedDeleted => 'Tu acceso a este edificio fue eliminado.';
+
+  @override
+  String get remoteDeniedSuspended =>
+      'Tu acceso está suspendido. Para reactivarlo, habla con la administración del edificio.';
+
+  @override
+  String get remoteDeniedNotYetValid => 'Tu acceso todavía no ha comenzado.';
+
+  @override
+  String get remoteDeniedExpired =>
+      'Tu acceso venció. Habla con la administración del edificio.';
+
+  @override
+  String get remoteDeniedChannel =>
+      'Esta puerta no se puede abrir por internet.';
+
+  @override
+  String get remoteDeniedInternetBody =>
+      'Tu acceso no permite abrir por internet.';
+
+  @override
+  String get remoteDeniedGateRestricted =>
+      'Esta puerta está restringida para ti en este momento.';
+
+  @override
+  String get remoteDeniedOutsideSchedule =>
+      'Estás fuera de tu horario para esta puerta.';
+
+  @override
+  String get remoteDeniedOther =>
+      'Las reglas del edificio no lo permiten en este momento.';
+
+  @override
+  String get remoteOfflineControllerTitle => 'El portón no está conectado';
+
+  @override
+  String get remoteOfflineControllerBody =>
+      'Su controlador no está en línea ahora. Si estás cerca del portón, ábrelo por Bluetooth.';
+
+  @override
+  String get remoteFailedTimeout =>
+      'El portón no respondió a tiempo. Puede que se haya abierto igual: revisa antes de intentar de nuevo.';
+
+  @override
+  String get remoteFailedUnreachable =>
+      'El controlador no pudo comunicarse con el motor del portón. Inténtalo de nuevo o avisa a la administración.';
+
+  @override
+  String get remoteFailedRejected =>
+      'El motor del portón rechazó la apertura. Inténtalo de nuevo o avisa a la administración.';
+
+  @override
+  String get remoteFailedUnknown =>
+      'No pudimos confirmar qué pasó. Revisa el portón antes de intentar de nuevo.';
+
+  @override
+  String get remoteOfflineTitle => 'Necesitas internet';
+
+  @override
+  String get remoteOfflineBody =>
+      'No pudimos conectar con el servidor. Conéctate y reintenta, o ábrelo por Bluetooth si estás cerca del portón.';
+
+  @override
+  String get remoteErrorTitle => 'No se pudo enviar la apertura';
+
+  @override
+  String get remoteErrorMembership =>
+      'Este acceso ya no es tuyo. Actualiza tus datos.';
+
+  @override
+  String get remoteErrorGate =>
+      'Esta puerta ya no existe en tu contrato. Actualiza tus datos.';
+
+  @override
+  String get remoteErrorDevice =>
+      'Tu cuenta ahora está vinculada a otro teléfono. Vuelve a iniciar sesión en este para usarlo.';
+
+  @override
+  String get remoteErrorEventId =>
+      'Algo salió mal con este intento. Inténtalo de nuevo.';
+
+  @override
+  String get remoteErrorTooMany =>
+      'Demasiados intentos en poco tiempo. Espera un minuto y reintenta.';
+
+  @override
+  String get remoteErrorUnexpected =>
+      'Algo salió mal. Reintenta en un momento.';
 }

@@ -9,6 +9,7 @@ import 'clients/app_auth_client.dart';
 import 'clients/app_member_restrictions_client.dart';
 import 'clients/app_sync_client.dart';
 import 'clients/app_access_events_client.dart';
+import 'clients/app_remote_opening_client.dart';
 
 /// Bluty API `v0.1.0`.
 ///
@@ -30,6 +31,7 @@ class BlutyApi {
   AppMemberRestrictionsClient? _appMemberRestrictions;
   AppSyncClient? _appSync;
   AppAccessEventsClient? _appAccessEvents;
+  AppRemoteOpeningClient? _appRemoteOpening;
 
   AppUnitMembersClient get appUnitMembers => _appUnitMembers ??= AppUnitMembersClient(_dio, baseUrl: _baseUrl);
 
@@ -40,4 +42,6 @@ class BlutyApi {
   AppSyncClient get appSync => _appSync ??= AppSyncClient(_dio, baseUrl: _baseUrl);
 
   AppAccessEventsClient get appAccessEvents => _appAccessEvents ??= AppAccessEventsClient(_dio, baseUrl: _baseUrl);
+
+  AppRemoteOpeningClient get appRemoteOpening => _appRemoteOpening ??= AppRemoteOpeningClient(_dio, baseUrl: _baseUrl);
 }

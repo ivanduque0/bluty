@@ -5,6 +5,7 @@ import 'package:bluty/features/home/presentation/home_page.dart';
 import 'package:bluty/features/home/presentation/profile_cubit.dart';
 import 'package:bluty/features/home/presentation/profile_page.dart';
 import 'package:bluty/features/opening/domain/bluetooth_simulation.dart';
+import 'package:bluty/features/opening/presentation/open_channel_cubit.dart';
 import 'package:bluty/features/opening/presentation/open_page.dart';
 import 'package:bluty/features/settings/domain/app_appearance.dart';
 import 'package:bluty/features/settings/presentation/appearance_cubit.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../helpers/fake_open_channel_repository.dart';
 import '../helpers/fixtures.dart';
 
 class _MockProfileCubit extends MockCubit<ProfileState> implements ProfileCubit;
@@ -44,6 +46,9 @@ void main() {
     final simulation = _MockSimulation();
     when(() => simulation.available).thenReturn(false);
     getIt.registerFactory<BluetoothSimulation>(() => simulation);
+    getIt.registerFactory<OpenChannelCubit>(
+      () => OpenChannelCubit(FakeOpenChannelRepository()),
+    );
   });
 
   tearDown(getIt.reset);

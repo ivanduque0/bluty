@@ -34,6 +34,8 @@ import 'package:bluty/features/opening/data/fake_bluetooth_gateway.dart'
     as _i977;
 import 'package:bluty/features/opening/data/local_bluetooth_simulation.dart'
     as _i836;
+import 'package:bluty/features/opening/data/local_open_channel_repository.dart'
+    as _i47;
 import 'package:bluty/features/opening/data/local_opening_repository.dart'
     as _i272;
 import 'package:bluty/features/opening/data/switching_bluetooth_gateway.dart'
@@ -43,12 +45,24 @@ import 'package:bluty/features/opening/data/universal_ble_gateway.dart'
 import 'package:bluty/features/opening/domain/bluetooth_gateway.dart' as _i78;
 import 'package:bluty/features/opening/domain/bluetooth_simulation.dart'
     as _i755;
+import 'package:bluty/features/opening/domain/open_channel_repository.dart'
+    as _i661;
 import 'package:bluty/features/opening/domain/opening_repository.dart' as _i864;
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart'
     as _i1004;
+import 'package:bluty/features/opening/presentation/open_channel_cubit.dart'
+    as _i748;
 import 'package:bluty/features/opening/presentation/opening_cubit.dart'
     as _i495;
 import 'package:bluty/features/opening/presentation/scan_cubit.dart' as _i868;
+import 'package:bluty/features/remote_opening/data/api_remote_opening_repository.dart'
+    as _i930;
+import 'package:bluty/features/remote_opening/domain/remote_opening_repository.dart'
+    as _i183;
+import 'package:bluty/features/remote_opening/presentation/remote_gates_cubit.dart'
+    as _i248;
+import 'package:bluty/features/remote_opening/presentation/remote_opening_cubit.dart'
+    as _i735;
 import 'package:bluty/features/settings/data/local_biometric_repository.dart'
     as _i393;
 import 'package:bluty/features/settings/data/local_settings_repository.dart'
@@ -152,8 +166,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1044.ControllerSecretStore>(),
       ),
     );
+    gh.lazySingleton<_i661.OpenChannelRepository>(
+      () => _i47.LocalOpenChannelRepository(gh<_i230.AppDatabase>()),
+    );
     gh.lazySingleton<_i424.ProfileRepository>(
       () => _i241.LocalProfileRepository(gh<_i230.AppDatabase>()),
+    );
+    gh.factory<_i748.OpenChannelCubit>(
+      () => _i748.OpenChannelCubit(gh<_i661.OpenChannelRepository>()),
     );
     gh.lazySingleton<_i78.BluetoothGateway>(
       () => _i467.SwitchingBluetoothGateway(
@@ -163,6 +183,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1044.ControllerSecretStore>(),
       ),
       registerFor: {_app},
+    );
+    gh.factory<_i248.RemoteGatesCubit>(
+      () => _i248.RemoteGatesCubit(
+        gh<_i864.OpeningRepository>(),
+        gh<_i424.ProfileRepository>(),
+      ),
     );
     gh.lazySingleton<_i829.DeviceIdentity>(
       () => _i829.DeviceIdentity(
@@ -196,6 +222,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i182.LanguageCubit>(
       () => _i182.LanguageCubit(gh<_i389.SettingsRepository>()),
+    );
+    gh.lazySingleton<_i183.RemoteOpeningRepository>(
+      () => _i930.ApiRemoteOpeningRepository(
+        gh<_i361.Dio>(),
+        gh<_i829.DeviceIdentity>(),
+        gh<_i207.Talker>(),
+      ),
     );
     gh.lazySingleton<_i571.UnitRepository>(
       () => _i225.ApiUnitRepository(gh<_i574.BlutyApi>()),
@@ -245,6 +278,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i688.UnitAccessesCubit>(
       () => _i688.UnitAccessesCubit(gh<_i571.UnitRepository>()),
+    );
+    gh.factory<_i735.RemoteOpeningCubit>(
+      () => _i735.RemoteOpeningCubit(
+        gh<_i183.RemoteOpeningRepository>(),
+        gh<_i173.BiometricRepository>(),
+        gh<_i60.AuthRepository>(),
+      ),
     );
     gh.factory<_i868.ScanCubit>(
       () => _i868.ScanCubit(

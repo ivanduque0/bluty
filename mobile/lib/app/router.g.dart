@@ -11,6 +11,8 @@ List<RouteBase> get $appRoutes => [
   $bluetoothNeededRoute,
   $openingRoute,
   $scanRoute,
+  $remoteGatesRoute,
+  $remoteOpeningRoute,
   $contractsRoute,
   $myUnitRoute,
   $profileRoute,
@@ -196,6 +198,72 @@ mixin $ScanRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $remoteGatesRoute => GoRouteData.$route(
+  path: '/remote',
+  hasOverriddenOnExit: false,
+  factory: $RemoteGatesRoute._fromState,
+);
+
+mixin $RemoteGatesRoute on GoRouteData {
+  static RemoteGatesRoute _fromState(GoRouterState state) => RemoteGatesRoute(
+    direction: _$OpenDirectionEnumMap._$fromName(
+      state.uri.queryParameters['direction']!,
+    )!,
+  );
+
+  RemoteGatesRoute get _self => this as RemoteGatesRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/remote',
+    queryParams: {'direction': _$OpenDirectionEnumMap[_self.direction]},
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $remoteOpeningRoute => GoRouteData.$route(
+  path: '/remote-opening',
+  hasOverriddenOnExit: false,
+  factory: $RemoteOpeningRoute._fromState,
+);
+
+mixin $RemoteOpeningRoute on GoRouteData {
+  static RemoteOpeningRoute _fromState(GoRouterState state) =>
+      RemoteOpeningRoute($extra: state.extra as RemoteOpeningRequest);
+
+  RemoteOpeningRoute get _self => this as RemoteOpeningRoute;
+
+  @override
+  String get location => GoRouteData.$location('/remote-opening');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 RouteBase get $contractsRoute => GoRouteData.$route(

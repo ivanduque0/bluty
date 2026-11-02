@@ -9,6 +9,7 @@ import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/presentation/denial_text.dart';
 import 'package:bluty/features/opening/presentation/opening_cubit.dart';
 import 'package:bluty/features/opening/presentation/scan_cubit.dart';
+import 'package:bluty/features/opening/presentation/switch_to_internet_button.dart';
 import 'package:bluty/features/opening/presentation/waves.dart';
 import 'package:bluty/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -522,8 +523,7 @@ class _NoneNearby extends StatelessWidget {
           label: Text(l10n.scanSearchAgain),
         ),
         const SizedBox(height: 8),
-        // Opening over the internet comes with stage 6.
-        TextButton(onPressed: null, child: Text(l10n.openByInternet)),
+        const SwitchToInternetButton(),
       ],
     );
   }

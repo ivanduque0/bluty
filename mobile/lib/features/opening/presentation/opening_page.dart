@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bluty/app/router.dart';
 import 'package:bluty/core/di/injection.dart';
 import 'package:bluty/core/theme/bluty_colors.dart';
 import 'package:bluty/features/opening/domain/access_decision.dart';
@@ -10,6 +9,7 @@ import 'package:bluty/features/opening/domain/open_gate.dart';
 import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/presentation/denial_text.dart';
 import 'package:bluty/features/opening/presentation/opening_cubit.dart';
+import 'package:bluty/features/opening/presentation/opening_result_views.dart';
 import 'package:bluty/features/opening/presentation/schedule_summary.dart';
 import 'package:bluty/features/opening/presentation/waves.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -66,40 +66,6 @@ class OpeningPage extends StatelessWidget {
 String _direction(AppLocalizations l10n, OpenDirection direction) =>
     direction == OpenDirection.entry ? l10n.gateEntry : l10n.gateExit;
 
-void _home(BuildContext context) => const HomeRoute().go(context);
-
-class _Header extends StatelessWidget {
-  const _Header({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        IconButton.outlined(
-          tooltip: l10n.back,
-          icon: const Icon(Icons.chevron_left_rounded),
-          onPressed: () => context.pop(),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: text.titleLarge),
-              Text(subtitle, style: text.bodySmall),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Frame 11. [step] null while it checks the access and the fingerprint.
 class _Connecting extends StatelessWidget {
   const _Connecting({required this.request, required this.step});
@@ -121,7 +87,7 @@ class _Connecting extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(
+              OpeningHeader(
                 title: request.gateName,
                 subtitle:
                     '${_direction(l10n, request.direction)} · '
@@ -355,226 +321,11 @@ class _Opened extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final c = BlutyColors.of(context);
-    final text = Theme.of(context).textTheme;
     final time = DateFormat.Hm(l10n.localeName).format(at);
-
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [c.heroTop, c.heroBottom],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Center(
-                  child: Container(
-                    width: 260,
-                    height: 260,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: c.onHero.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Container(
-                      width: 180,
-                      height: 180,
-                      decoration: BoxDecoration(
-                        color: c.onHero,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 84,
-                        color: c.primary,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Text(
-                  l10n.openedTitle,
-                  style: text.headlineMedium?.copyWith(
-                    color: c.onHero,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.openedToday(request.contractName, time),
-                  style: text.bodyLarge?.copyWith(color: c.onHeroSoft),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 28),
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.heroBottom,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.bluetooth_rounded,
-                          size: 16,
-                          color: c.onHeroSoft,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            l10n.openedByBluetooth,
-                            style: text.labelLarge?.copyWith(
-                              color: c.onHeroSoft,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    backgroundColor: c.onHero,
-                    foregroundColor: c.primaryText,
-                  ),
-                  onPressed: () => _home(context),
-                  child: Text(l10n.openedDone),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The colours of a result's rings and icon.
-typedef _Tone = ({Color soft, Color strong});
-
-/// Frames 13, 21, 22, 24: rings with an icon, a title, why, maybe more, and
-/// the way out.
-class _Result extends StatelessWidget {
-  const _Result({
-    required this.title,
-    required this.subtitle,
-    required this.tone,
-    required this.icon,
-    required this.heading,
-    required this.body,
-    this.extra,
-    this.onRetry,
-  });
-
-  final String title;
-  final String subtitle;
-  final _Tone tone;
-  final IconData icon;
-  final String heading;
-  final String body;
-  final Widget? extra;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final c = BlutyColors.of(context);
-    final text = Theme.of(context).textTheme;
-
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Header(title: title, subtitle: subtitle),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 220,
-                          height: 220,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: tone.soft,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Container(
-                            width: 150,
-                            height: 150,
-                            decoration: BoxDecoration(
-                              color: Color.alphaBlend(
-                                tone.strong.withValues(alpha: 0.12),
-                                tone.soft,
-                              ),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(icon, size: 64, color: tone.strong),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          heading,
-                          style: text.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          body,
-                          style: text.bodyLarge?.copyWith(color: c.inkSoft),
-                          textAlign: TextAlign.center,
-                        ),
-                        if (extra case final extra?) ...[
-                          const SizedBox(height: 24),
-                          extra,
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (onRetry case final retry?) ...[
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                  ),
-                  onPressed: retry,
-                  child: Text(l10n.retry),
-                ),
-                const SizedBox(height: 8),
-              ],
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                onPressed: () => _home(context),
-                child: Text(l10n.backHome),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return OpenedView(
+      subtitle: l10n.openedToday(request.contractName, time),
+      channelIcon: Icons.bluetooth_rounded,
+      channelLabel: l10n.openedByBluetooth,
     );
   }
 }
@@ -590,7 +341,7 @@ class _Failed extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = BlutyColors.of(context);
-    return _Result(
+    return OpeningResultView(
       title: request.gateName,
       subtitle:
           '${_direction(l10n, request.direction)} · '
@@ -628,10 +379,10 @@ class _Denied extends StatelessWidget {
     final subtitle =
         '${_direction(l10n, request.direction)} · ${request.contractName}';
     final grey = (soft: c.surfaceAlt, strong: c.inkSoft);
-    final who = _Note(text: l10n.deniedRestrictedWho);
+    final who = OpeningNote(text: l10n.deniedRestrictedWho);
 
     return switch (decision.reason) {
-      DenialReason.membershipSuspended => _Result(
+      DenialReason.membershipSuspended => OpeningResultView(
         title: title,
         subtitle: subtitle,
         tone: (soft: c.dangerSoft, strong: c.dangerText),
@@ -639,7 +390,7 @@ class _Denied extends StatelessWidget {
         heading: l10n.deniedSuspendedTitle,
         body: l10n.deniedSuspendedBody(membership?.unitLabel ?? ''),
       ),
-      DenialReason.gateRestricted => _Result(
+      DenialReason.gateRestricted => OpeningResultView(
         title: title,
         subtitle: subtitle,
         tone: grey,
@@ -653,7 +404,7 @@ class _Denied extends StatelessWidget {
         },
         extra: who,
       ),
-      DenialReason.serviceRestricted => _Result(
+      DenialReason.serviceRestricted => OpeningResultView(
         title: title,
         subtitle: subtitle,
         tone: grey,
@@ -662,7 +413,7 @@ class _Denied extends StatelessWidget {
         body: l10n.deniedBluetoothBody,
         extra: who,
       ),
-      DenialReason.outsideSchedule => _Result(
+      DenialReason.outsideSchedule => OpeningResultView(
         title: title,
         subtitle: subtitle,
         tone: (soft: c.warningSoft, strong: c.warning),
@@ -673,7 +424,7 @@ class _Denied extends StatelessWidget {
             ? null
             : _ScheduleCard(schedule: membership!.schedule),
       ),
-      _ => _Result(
+      _ => OpeningResultView(
         title: title,
         subtitle: subtitle,
         tone: grey,
@@ -762,39 +513,6 @@ class _ScheduleCard extends StatelessWidget {
               ],
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Frame 22's "Quién puede cambiarlo…".
-class _Note extends StatelessWidget {
-  const _Note({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = BlutyColors.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline_rounded, size: 20, color: c.inkSoft),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: c.inkSoft),
-            ),
-          ),
         ],
       ),
     );

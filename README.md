@@ -2,7 +2,7 @@
 
 > End-to-end access control system for residential buildings: a **Flutter** mobile app, a **web CMS**, a **NestJS** backend, **ESP32** controllers, and **MQTT** messaging — designed to keep working when the network doesn't.
 
-🚧 **Status:** the backend, the CMS and offline opening work end to end: the app opens a gate over Bluetooth with no internet, the ESP32 controller checks the signed command and tells the gate's ESP-01 actuator to pulse its relay, tried on the real boards. The device link over MQTT is in place in the backend: controller status and events, and opening over the internet, tried with a simulated controller. Next: the MQTT client in the controller's firmware and opening over the internet from the app. See [the roadmap](#roadmap), [docs/architecture.md](docs/architecture.md) and the [Architecture Decision Records](docs/adr/).
+🚧 **Status:** the backend, the CMS and offline opening work end to end: the app opens a gate over Bluetooth with no internet, the ESP32 controller checks the signed command and tells the gate's ESP-01 actuator to pulse its relay, tried on the real boards. The device link over MQTT is in place in the backend: controller status and events, and opening over the internet, tried with a simulated controller. The app opens over the internet too. Next: the MQTT client in the controller's firmware. See [the roadmap](#roadmap), [docs/architecture.md](docs/architecture.md) and the [Architecture Decision Records](docs/adr/).
 
 ---
 
@@ -77,7 +77,7 @@ bluty/
 - [x] **M1 — Core backend:** contracts, units, gates, members, roles and schedules, access decision, access events (idempotent), Docker Compose, CI.
 - [x] **M2 — Device link:** MQTT commands and events, simulated device, heartbeats.
 - [ ] **M3 — Web CMS:** ✅ admin login, contracts/units/members management, schedule editor, access log, devices with their networks and provisioning data. Pending: the audit log viewer (every change is already audited in the backend).
-- [ ] **M3b — Mobile app:** ✅ login bound to the phone, offline sync, *My unit* (members, schedules, the unit's access log), opening over Bluetooth with the offline event queue. Pending: opening over the internet (the backend side is done, M2); the person's own history is on hold.
+- [ ] **M3b — Mobile app:** ✅ login bound to the phone, offline sync, *My unit* (members, schedules, the unit's access log), opening over Bluetooth with the offline event queue, opening over the internet (tried with the simulated controller). The person's own history is on hold.
 - [ ] **M4 — Firmware:** ✅ ESP32 controller with BLE opening (NimBLE, HMAC challenge–response) and ESP-01 actuators driving the relay over the local network, provisioned from NVS images, unit tests in CI. Pending: MQTT over TLS (online mode), OTA updates and flash encryption on the controller.
 - [x] **M5 — Offline access:** BLE opening from the app with local access rules, 7-day sync window and event upload.
 - [ ] **M6 — Cloud & observability:** AWS deployment, AWS IoT Core, metrics dashboards.

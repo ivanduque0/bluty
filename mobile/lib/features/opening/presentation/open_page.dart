@@ -9,6 +9,7 @@ import 'package:bluty/features/opening/domain/bluetooth_gateway.dart';
 import 'package:bluty/features/opening/domain/bluetooth_simulation.dart';
 import 'package:bluty/features/opening/domain/open_channel.dart';
 import 'package:bluty/features/opening/presentation/bluetooth_readiness_cubit.dart';
+import 'package:bluty/features/opening/presentation/open_channel_cubit.dart';
 import 'package:bluty/features/sync/domain/sync_validity.dart';
 import 'package:bluty/features/sync/presentation/validity_notice.dart';
 import 'package:bluty/l10n/app_localizations.dart';
@@ -16,9 +17,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// "Abrir": where the person is (the active contract and unit), how to talk
-/// to the gate (Bluetooth; the internet comes with stage 6) and "Entrar" /
+/// to the gate (Bluetooth or the internet, kept on the phone) and "Entrar" /
 /// "Salir". Read from the phone, so it works offline; with the data expired
-/// there's nothing to open until it updates.
+/// there's nothing to open over Bluetooth until it updates, while the
+/// internet still works (the backend decides with current data).
 class OpenPage extends StatelessWidget {
   const OpenPage({super.key});
 
@@ -27,6 +29,7 @@ class OpenPage extends StatelessWidget {
     providers: [
       BlocProvider(create: (_) => getIt<ProfileCubit>()..watch()),
       BlocProvider(create: (_) => getIt<BluetoothReadinessCubit>()),
+      BlocProvider(create: (_) => getIt<OpenChannelCubit>()..watch()),
     ],
     child: const _OpenView(),
   );
@@ -64,27 +67,39 @@ class _OpenView extends StatelessWidget {
                   const _SimulationSwitch(),
                   const SizedBox(height: 16),
                 ],
-                SegmentedButton<OpenChannel>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: OpenChannel.bluetooth,
-                      icon: const Icon(Icons.bluetooth_rounded),
-                      label: Text(l10n.channelBluetooth),
-                    ),
-                    // Opening over the internet comes with stage 6.
-                    ButtonSegment(
-                      value: OpenChannel.internet,
-                      icon: const Icon(Icons.wifi_rounded),
-                      label: Text(l10n.channelInternet),
-                      enabled: false,
-                    ),
-                  ],
-                  selected: const {OpenChannel.bluetooth},
-                  onSelectionChanged: (_) {},
+                BlocBuilder<OpenChannelCubit, OpenChannel>(
+                  builder: (context, channel) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SegmentedButton<OpenChannel>(
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: OpenChannel.bluetooth,
+                            icon: const Icon(Icons.bluetooth_rounded),
+                            label: Text(l10n.channelBluetooth),
+                          ),
+                          ButtonSegment(
+                            value: OpenChannel.internet,
+                            icon: const Icon(Icons.wifi_rounded),
+                            label: Text(l10n.channelInternet),
+                          ),
+                        ],
+                        selected: {channel},
+                        onSelectionChanged: (chosen) => unawaited(
+                          context.read<OpenChannelCubit>().choose(
+                            chosen.single,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _DirectionCards(
+                        validity: profile.validity,
+                        channel: channel,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                _DirectionCards(validity: profile.validity),
               ],
             ),
             ProfileFailed() => Center(child: Text(l10n.profileError)),
@@ -115,30 +130,38 @@ class _SimulationSwitchState extends State<_SimulationSwitch> {
     final c = BlutyColors.of(context);
     return StreamBuilder<bool>(
       stream: _on,
-      builder: (context, on) => SwitchListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: c.line),
-          borderRadius: BorderRadius.circular(16),
+      // A ListTile paints its shape on the nearest Material: without its own,
+      // that's the Scaffold's, outside the list, and the border wouldn't
+      // scroll with the page.
+      builder: (context, on) => Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: RoundedRectangleBorder(
+            side: BorderSide(color: c.line),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          secondary: const Icon(Icons.developer_mode_rounded),
+          title: Text(l10n.simulateControllers),
+          subtitle: Text(l10n.simulateControllersHint),
+          value: on.data ?? false,
+          onChanged: on.hasData
+              ? (value) => unawaited(_simulation.setEnabled(on: value))
+              : null,
         ),
-        secondary: const Icon(Icons.developer_mode_rounded),
-        title: Text(l10n.simulateControllers),
-        subtitle: Text(l10n.simulateControllersHint),
-        value: on.data ?? false,
-        onChanged: on.hasData
-            ? (value) => unawaited(_simulation.setEnabled(on: value))
-            : null,
       ),
     );
   }
 }
 
-/// "Entrar" and "Salir", usable while the data is valid. Kept current while
-/// shown: redrawn when the data expires and when the app comes back.
+/// "Entrar" and "Salir": over Bluetooth, usable while the data is valid;
+/// over the internet, always. Kept current while shown: redrawn when the
+/// data expires and when the app comes back.
 class _DirectionCards extends StatefulWidget {
-  const _DirectionCards({required this.validity});
+  const _DirectionCards({required this.validity, required this.channel});
 
   final SyncValidity validity;
+  final OpenChannel channel;
 
   @override
   State<_DirectionCards> createState() => _DirectionCardsState();
@@ -183,10 +206,16 @@ class _DirectionCardsState extends State<_DirectionCards> {
     _expiry = Timer(left + const Duration(seconds: 1), _refresh);
   }
 
-  /// "Entrar" / "Salir": Bluetooth must be ready first ("Activa el
-  /// Bluetooth" otherwise); then the search for the accesses nearby.
+  /// "Entrar" / "Salir" over the internet: the contract's gates. Over
+  /// Bluetooth, it must be ready first ("Activa el Bluetooth" otherwise);
+  /// then the search for the accesses nearby.
   Future<void> _open(OpenDirection direction) async {
     if (_opening) return;
+    if (widget.channel == OpenChannel.internet) {
+      // Not awaited, like the search: an opening ends with a `go`.
+      unawaited(RemoteGatesRoute(direction: direction).push<void>(context));
+      return;
+    }
     _opening = true;
     try {
       final readiness = context.read<BluetoothReadinessCubit>();
@@ -210,7 +239,9 @@ class _DirectionCardsState extends State<_DirectionCards> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final usable = widget.validity.isValidAt(DateTime.now());
+    final internet = widget.channel == OpenChannel.internet;
+    final usable = internet || widget.validity.isValidAt(DateTime.now());
+    final hint = internet ? l10n.openInternetHint : l10n.openSearchHint;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -218,6 +249,7 @@ class _DirectionCardsState extends State<_DirectionCards> {
           title: l10n.openEnter,
           icon: Icons.login_rounded,
           usable: usable,
+          hint: hint,
           emphasized: true,
           onTap: () => unawaited(_open(OpenDirection.entry)),
         ),
@@ -226,6 +258,7 @@ class _DirectionCardsState extends State<_DirectionCards> {
           title: l10n.openLeave,
           icon: Icons.logout_rounded,
           usable: usable,
+          hint: hint,
           emphasized: false,
           onTap: () => unawaited(_open(OpenDirection.exit)),
         ),
@@ -241,6 +274,7 @@ class _DirectionCard extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.usable,
+    required this.hint,
     required this.emphasized,
     required this.onTap,
   });
@@ -248,6 +282,9 @@ class _DirectionCard extends StatelessWidget {
   final String title;
   final IconData icon;
   final bool usable;
+
+  /// Under the title while [usable].
+  final String hint;
   final bool emphasized;
   final VoidCallback onTap;
 
@@ -316,7 +353,7 @@ class _DirectionCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          usable ? l10n.openSearchHint : l10n.openUnavailable,
+                          usable ? hint : l10n.openUnavailable,
                           style: text.bodySmall?.copyWith(
                             color: onGradient ? c.onHeroSoft : c.inkMuted,
                           ),
