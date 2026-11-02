@@ -6,8 +6,14 @@ Run with ESP-IDF's Python (it has nvs_partition_gen), after "Copiar datos" in th
 
 (`pbpaste` is macOS; on Linux, `xclip -selection clipboard -o`; or save the data to a file and pass
 `--data <file>`.) The data never goes through the command line, so no secret ends up in the shell's
-history. Then flash the image to the `nvs` partition (firmware/FLASHING.md). It holds the secret, the
-Wi-Fi password and the pair keys: keep it out of the repo.
+history. An `online` controller also needs its MQTT settings, which never come from the CMS: the broker
+it reaches and the files `docker/mosquitto/certs.sh client <controller id>` made on this computer,
+
+    pbpaste | python tools/provision.py --output ~/nvs.bin --broker mqtts://192.168.1.50:8883 \\
+        --ca docker/mosquitto/certs/ca.crt --cert docker/mosquitto/certs/<id>.crt --key docker/mosquitto/certs/<id>.key
+
+Then flash the image to the `nvs` partition (firmware/FLASHING.md). It holds the secret, the Wi-Fi
+password, the pair keys and the MQTT key: keep it out of the repo.
 """
 
 import argparse
@@ -21,6 +27,12 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from cryptography import x509
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
+from cryptography.x509.oid import NameOID
 
 NAMESPACE = "bluty"
 MAX_GATES = 8
@@ -32,6 +44,12 @@ UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 WIFI_PASSWORD = re.compile(r"[\x20-\x7E]{8,63}")
 IPV4 = re.compile(r"(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}")
 USAGE_HINT = "pbpaste | python tools/provision.py --output ~/nvs.bin, or --data <file>"
+CONNECTIVITIES = ("online", "ble_only")
+MQTT_FLAGS = ("broker", "ca", "cert", "key")
+DEFAULT_MQTT_PORT = 8883
+# The firmware's buffer for each of the CA, the certificate and the key.
+MAX_TLS_FILE_SIZE = 2048
+HOSTNAME = re.compile(r"[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*")
 
 
 def _field(data, name, kind, where="the data"):
@@ -114,12 +132,76 @@ def network_settings(data, ip_what):
     return rows, device_ip
 
 
-def csv_rows(data):
-    """The rows of the CSV that nvs_partition_gen turns into the image. Raises ValueError on bad input."""
+def _broker(value):
+    """mqtts://<host>[:<port>], as the firmware's MQTT client takes it, with the port written out."""
+    hint = f"--broker must be like mqtts://192.168.1.50:8883, got {value!r}"
+    try:
+        url = urlsplit(value)
+        port = DEFAULT_MQTT_PORT if url.port is None else url.port
+    except ValueError:
+        raise ValueError(hint) from None
+    host = url.hostname or ""
+    valid = (url.scheme == "mqtts" and HOSTNAME.fullmatch(host) and url.username is None and not url.path
+             and not url.query and not url.fragment and value.isprintable() and port > 0)
+    if not valid:
+        raise ValueError(hint)
+    return f"mqtts://{host}:{port}"
+
+
+def _pem(value, flag, load):
+    if len(value) > MAX_TLS_FILE_SIZE:
+        raise ValueError(f"--{flag} must be at most {MAX_TLS_FILE_SIZE} bytes, got {len(value)}")
+    try:
+        return load(value)
+    except (ValueError, TypeError):
+        raise ValueError(f"--{flag} isn't a PEM {'private key' if flag == 'key' else 'certificate'}") from None
+
+
+def mqtt_rows(controller_id, settings):
+    """The broker and the TLS files of an online controller (ADR-0002), checked so the broker accepts it."""
+    broker = _broker(settings["broker"])
+    ca = _pem(settings["ca"], "ca", x509.load_pem_x509_certificate)
+    cert = _pem(settings["cert"], "cert", x509.load_pem_x509_certificate)
+    key = _pem(settings["key"], "key", lambda value: serialization.load_pem_private_key(value, password=None))
+
+    try:
+        cert.verify_directly_issued_by(ca)
+    except (ValueError, TypeError, InvalidSignature):
+        raise ValueError("the --cert isn't signed by the --ca: the broker would refuse it") from None
+    # The broker's ACLs match the CN against the controller id in the topics.
+    names = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
+    if len(names) != 1 or str(names[0].value).lower() != controller_id:
+        raise ValueError(f"the --cert's CN must be the controller id, {controller_id} "
+                         f"(docker/mosquitto/certs.sh client {controller_id})")
+    if key.public_key() != cert.public_key():
+        raise ValueError("the --key isn't the key of the --cert")
+    return [
+        ["mqtt_url", "data", "string", broker],
+        ["mqtt_ca", "data", "hex2bin", settings["ca"].hex()],
+        ["mqtt_cert", "data", "hex2bin", settings["cert"].hex()],
+        ["mqtt_key", "data", "hex2bin", settings["key"].hex()],
+    ]
+
+
+def csv_rows(data, mqtt=None):
+    """The rows of the CSV that nvs_partition_gen turns into the image. Raises ValueError on bad input.
+
+    `mqtt` holds the broker and the CA's, certificate's and key's bytes: required for an online controller,
+    refused for a ble_only one.
+    """
     if not isinstance(data, dict):
         raise ValueError("the data must be a JSON object, as the CMS copies it")
     controller_id = _uuid(_field(data, "controllerId", str), "controller id")
     key = _key(_field(data, "secret", str), "secret")
+    if "connectivity" not in data:
+        raise ValueError("the data has no connectivity: copy it again in the CMS (\"Copiar datos\")")
+    connectivity = data["connectivity"]
+    if connectivity not in CONNECTIVITIES:
+        raise ValueError(f"the connectivity must be online or ble_only, got {connectivity!r}")
+    if connectivity == "online" and mqtt is None:
+        raise ValueError("an online controller needs --broker, --ca, --cert and --key")
+    if connectivity == "ble_only" and mqtt is not None:
+        raise ValueError("a ble_only controller has no MQTT: leave out --broker, --ca, --cert and --key")
     gate_ids = _field(data, "gateIds", list)
     actuators = _field(data, "actuators", list)
     network_rows, device_ip = network_settings(data, "controller's IP")
@@ -159,7 +241,27 @@ def csv_rows(data):
             [f"gate{i}_ip", "data", "string", ip],
             [f"gate{i}_key", "data", "hex2bin", pair_key.hex()],
         ]
+    if mqtt is not None:
+        rows += mqtt_rows(controller_id, mqtt)
     return rows
+
+
+def read_mqtt(args):
+    """The MQTT settings from the flags: None when there are none; ValueError when some are missing."""
+    given = [flag for flag in MQTT_FLAGS if getattr(args, flag) is not None]
+    if not given:
+        return None
+    missing = [f"--{flag}" for flag in MQTT_FLAGS if flag not in given]
+    if missing:
+        raise ValueError(f"the MQTT settings go together: missing {', '.join(missing)}")
+    settings = {"broker": args.broker}
+    for flag in MQTT_FLAGS[1:]:
+        path = Path(getattr(args, flag)).expanduser()
+        try:
+            settings[flag] = path.read_bytes()
+        except OSError as error:
+            raise ValueError(f"can't read {path}: {error.strerror}") from None
+    return settings
 
 
 def nvs_partition_size():
@@ -196,11 +298,16 @@ def main(argv=None, stdin=None):
     )
     parser.add_argument("--data", help="a file with the CMS's JSON (default: read it from stdin)")
     parser.add_argument("--output", required=True, help="the image to write, e.g. ~/nvs.bin")
+    mqtt = parser.add_argument_group("MQTT, for an online controller only (all four)")
+    mqtt.add_argument("--broker", help="the broker the controller reaches, e.g. mqtts://192.168.1.50:8883")
+    mqtt.add_argument("--ca", help="the CA's certificate, e.g. docker/mosquitto/certs/ca.crt")
+    mqtt.add_argument("--cert", help="the controller's certificate (certs.sh client <controller id>)")
+    mqtt.add_argument("--key", help="the controller's private key")
     args = parser.parse_args(argv)
 
     output = Path(args.output).expanduser()
     try:
-        rows = csv_rows(read_data(args.data, stdin or sys.stdin))
+        rows = csv_rows(read_data(args.data, stdin or sys.stdin), read_mqtt(args))
         if output.suffix != ".bin":
             raise ValueError(f"the image must be a .bin file, e.g. ~/nvs.bin, got {args.output!r}")
     except ValueError as error:

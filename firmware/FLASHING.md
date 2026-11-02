@@ -79,7 +79,22 @@ What to expect:
 
    `pbpaste` is macOS; on Linux, `xclip -selection clipboard -o | python tools/provision.py --output ~/nvs.bin`. Or paste the data into a file outside the repo and run `python tools/provision.py --data ~/controller.json --output ~/nvs.bin` (delete the file afterwards). The data never goes through the command line, so nothing secret ends up in the shell's history.
 
-   It checks everything first: UUIDs, a 32-byte secret and link keys, 1 to 8 gates with none repeated, exactly one actuator per gate, an SSID of 1 to 32 bytes, a Wi-Fi password of 8 to 63 printable ASCII characters, a contiguous netmask of at least /8, and every IP (its own and its actuators') a host of the network that isn't the gateway. If anything is wrong it prints one line, exits with 2 and writes nothing.
+   An `online` controller (its connectivity in the CMS) also needs its MQTT settings, which never come from the CMS: the CA's key stays on this computer. Once per controller, from the repo's root, create its certificate with its controller id as CN, and make the broker's certificate valid for this computer's IP on the network the board joins (docker/mosquitto/README.md):
+
+   ```bash
+   docker/mosquitto/certs.sh client <controller id>
+   docker/mosquitto/certs.sh broker <this computer's IP> && docker compose restart mosquitto
+   ```
+
+   Then add them to the image (paths from `firmware/controller/`):
+
+   ```bash
+   C=../../docker/mosquitto/certs
+   pbpaste | python tools/provision.py --output ~/nvs.bin --broker mqtts://<this computer's IP>:8883 \
+     --ca $C/ca.crt --cert $C/<controller id>.crt --key $C/<controller id>.key
+   ```
+
+   It checks everything first: UUIDs, a 32-byte secret and link keys, 1 to 8 gates with none repeated, exactly one actuator per gate, an SSID of 1 to 32 bytes, a Wi-Fi password of 8 to 63 printable ASCII characters, a contiguous netmask of at least /8, and every IP (its own and its actuators') a host of the network that isn't the gateway. For MQTT: all four flags for an `online` controller and none for a `ble_only` one, an `mqtts://` broker (port 8883 when left out), PEM files of at most 2048 bytes, and a certificate signed by the CA, with the controller id as CN and the key that matches it. If anything is wrong it prints one line, exits with 2 and writes nothing. Data copied before the CMS sent the connectivity is refused: copy it again.
 3. Flash it to the `nvs` partition, then delete it:
 
    ```bash

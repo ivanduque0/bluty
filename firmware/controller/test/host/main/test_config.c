@@ -324,6 +324,137 @@ TEST_CASE("a gate id that isn't a lower-case UUID, or a repeated one: unprovisio
     }
 }
 
+static void read_file(const char *path, char *out, size_t size)
+{
+    FILE *file = fopen(path, "rb");
+    TEST_ASSERT_NOT_NULL_MESSAGE(file, path);
+    size_t length = fread(out, 1, size - 1, file);
+    fclose(file);
+    out[length] = '\0';
+}
+
+static void flash_image(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    TEST_ASSERT_NOT_NULL_MESSAGE(file, path);
+    static uint8_t image[0x6000];
+    size_t size = fread(image, 1, sizeof(image), file);
+    fclose(file);
+    TEST_ASSERT_EQUAL(nvs_partition()->size, size);
+
+    nvs_flash_deinit();
+    TEST_ASSERT_EQUAL(ESP_OK, esp_partition_erase_range(nvs_partition(), 0, nvs_partition()->size));
+    TEST_ASSERT_EQUAL(ESP_OK, esp_partition_write(nvs_partition(), 0, image, size));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_flash_init());
+}
+
+static const char CA_PEM[] = "-----BEGIN CERTIFICATE-----\nMIIBca\n-----END CERTIFICATE-----\n";
+static const char CERT_PEM[] = "-----BEGIN CERTIFICATE-----\nMIIBcert\n-----END CERTIFICATE-----\n";
+static const char KEY_PEM[] = "-----BEGIN PRIVATE KEY-----\nMIGHkey\n-----END PRIVATE KEY-----\n";
+
+// The provisioning of an online controller: also the broker and the TLS files, as provision.py writes them.
+static void start_online(void)
+{
+    start_provisioned();
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "mqtt_url", "mqtts://192.168.10.2:8883"));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "mqtt_ca", CA_PEM, strlen(CA_PEM)));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "mqtt_cert", CERT_PEM, strlen(CERT_PEM)));
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "mqtt_key", KEY_PEM, strlen(KEY_PEM)));
+}
+
+TEST_CASE("the image of a ble_only controller has no MQTT", "[config]")
+{
+    flash_image(NVS_FIXTURE);
+    TEST_ASSERT_EQUAL(ESP_OK, bluty_config_load(&config, &problem));
+    TEST_ASSERT_FALSE(config.online);
+    TEST_ASSERT_NULL(config.mqtt_ca);
+    TEST_ASSERT_NULL(config.mqtt_cert);
+    TEST_ASSERT_NULL(config.mqtt_key);
+}
+
+TEST_CASE("the image of an online controller loads the broker and the TLS files as PEM strings", "[config]")
+{
+    static char expected[2049];
+    flash_image(NVS_ONLINE_FIXTURE);
+    TEST_ASSERT_EQUAL(ESP_OK, bluty_config_load(&config, &problem));
+    assert_loaded();
+    TEST_ASSERT_TRUE(config.online);
+    TEST_ASSERT_EQUAL_STRING("mqtts://192.168.10.2:8883", config.mqtt_url);
+    read_file(TLS_FIXTURES "/ca.crt", expected, sizeof(expected));
+    TEST_ASSERT_EQUAL_STRING(expected, config.mqtt_ca);
+    read_file(TLS_FIXTURES "/controller.crt", expected, sizeof(expected));
+    TEST_ASSERT_EQUAL_STRING(expected, config.mqtt_cert);
+    read_file(TLS_FIXTURES "/controller.key", expected, sizeof(expected));
+    TEST_ASSERT_EQUAL_STRING(expected, config.mqtt_key);
+    bluty_config_clear(&config);
+}
+
+TEST_CASE("an online controller needs the CA, the certificate and the key: without one, unprovisioned, naming it",
+          "[config]")
+{
+    const char *keys[] = {"mqtt_ca", "mqtt_cert", "mqtt_key"};
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+        start_online();
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_erase_key(handle, keys[i]));
+        assert_unprovisioned(ESP_ERR_NOT_FOUND, keys[i]);
+        TEST_ASSERT_NULL(config.mqtt_ca);
+        TEST_ASSERT_NULL(config.mqtt_cert);
+    }
+}
+
+TEST_CASE("a broker that isn't an mqtts URL, or too long: unprovisioned", "[config]")
+{
+    char long_url[300] = "mqtts://";
+    memset(long_url + 8, 'a', sizeof(long_url) - 9);
+    long_url[sizeof(long_url) - 1] = '\0';
+    const char *bad[] = {"", "mqtt://192.168.10.2:1883", "192.168.10.2:8883", "mqtts://", "mqtts://a b", long_url};
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        start_online();
+        TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "mqtt_url", bad[i]));
+        assert_unprovisioned(ESP_ERR_INVALID_STATE, "mqtt_url");
+    }
+}
+
+TEST_CASE("a TLS file that is empty, over 2048 bytes or not PEM: unprovisioned, naming it", "[config]")
+{
+    static char big[2049];
+    memcpy(big, "-----BEGIN ", 11);
+    memset(big + 11, 'A', sizeof(big) - 11);
+    struct {
+        const char *value;
+        size_t size;
+    } bad[] = {{"", 0}, {big, sizeof(big)}, {"MIIBca", 6}, {"-----BEGIN \0nul", 15}};
+    const char *keys[] = {"mqtt_ca", "mqtt_cert", "mqtt_key"};
+    for (size_t k = 0; k < sizeof(keys) / sizeof(keys[0]); k++) {
+        for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+            start_online();
+            TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, keys[k], bad[i].value, bad[i].size));
+            assert_unprovisioned(ESP_ERR_INVALID_STATE, keys[k]);
+        }
+    }
+    // 2048 bytes is the most.
+    start_online();
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "mqtt_ca", big, sizeof(big) - 1));
+    TEST_ASSERT_EQUAL(ESP_OK, load());
+    TEST_ASSERT_EQUAL(2048, strlen(config.mqtt_ca));
+    bluty_config_clear(&config);
+}
+
+TEST_CASE("an online load that fails leaves nothing behind, the key least of all", "[config]")
+{
+    static const bluty_config_t zero;
+    start_online();
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_str(handle, "mqtt_url", "tcp://nope"));
+    assert_unprovisioned(ESP_ERR_INVALID_STATE, "mqtt_url");
+    TEST_ASSERT_EQUAL_MEMORY(&zero, &config, sizeof(config));
+
+    // The key is read last: the CA and the certificate were already loaded.
+    start_online();
+    TEST_ASSERT_EQUAL(ESP_OK, nvs_set_blob(handle, "mqtt_key", "nope", 4));
+    assert_unprovisioned(ESP_ERR_INVALID_STATE, "mqtt_key");
+    TEST_ASSERT_EQUAL_MEMORY(&zero, &config, sizeof(config));
+}
+
 TEST_CASE("an unprovisioned load never says ok with half a configuration: the problem is set only on failure",
           "[config]")
 {

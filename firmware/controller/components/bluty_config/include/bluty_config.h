@@ -1,8 +1,10 @@
 // The controller's provisioning (ADR-0012, ADR-0014): its id, secret, Wi-Fi settings and gates, each with its
-// actuator's IP and pair key, read from the NVS image that tools/provision.py builds. A controller missing any of
-// it, or with something invalid, is unprovisioned: it doesn't advertise.
+// actuator's IP and pair key, read from the NVS image that tools/provision.py builds; for an online controller,
+// also its broker and TLS files (mqtt_url, mqtt_ca, mqtt_cert, mqtt_key; without mqtt_url it is ble_only). A
+// controller missing any of it, or with something invalid, is unprovisioned: it doesn't advertise.
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -22,6 +24,10 @@ extern "C" {
 // Wi-Fi's limits (32-byte SSID, 8 to 63 character passphrase) and their NUL.
 #define BLUTY_SSID_SIZE 33
 #define BLUTY_PASSWORD_SIZE 64
+// "mqtts://", a 253-character host name, ":65535" and the NUL.
+#define BLUTY_MQTT_URL_SIZE 268
+// Each of the CA, the certificate and the key, as provision.py limits them (the NUL not counted).
+#define BLUTY_MAX_TLS_FILE_SIZE 2048
 
 typedef struct {
     char controller_id[BLUTY_ID_SIZE];
@@ -38,6 +44,13 @@ typedef struct {
     // Per gate, its actuator's IP and that controller–actuator pair's key.
     uint32_t actuator_ips[BLUTY_MAX_GATES];
     uint8_t actuator_keys[BLUTY_MAX_GATES][BLUTY_KEY_SIZE];
+    // MQTT (ADR-0002), only when online. The TLS files are NUL-terminated PEM, allocated at their size: the
+    // controller has no PSRAM, and the TLS stack reads them again on every connection.
+    bool online;
+    char mqtt_url[BLUTY_MQTT_URL_SIZE];
+    char *mqtt_ca;
+    char *mqtt_cert;
+    char *mqtt_key;
 } bluty_config_t;
 
 // The advertised name, as the backend's bleNameFor makes it: "BLUTY-" and the id's first 12 hex
@@ -48,6 +61,9 @@ void bluty_ble_name(const char *controller_id, char out[BLUTY_BLE_NAME_SIZE]);
 // ESP_OK when it's all there and valid; ESP_ERR_NOT_FOUND when something is missing and
 // ESP_ERR_INVALID_STATE when something is invalid, with `problem` saying what (never the secret).
 esp_err_t bluty_config_load(bluty_config_t *config, const char **problem);
+
+// Frees the TLS files, wiping the key, and zeroes the whole configuration.
+void bluty_config_clear(bluty_config_t *config);
 
 #ifdef __cplusplus
 }

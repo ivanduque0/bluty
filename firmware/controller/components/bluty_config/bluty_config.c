@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "nvs.h"
@@ -41,6 +42,15 @@ static esp_err_t fail(esp_err_t error, const char *key, const char *what)
 {
     snprintf(problem_text, sizeof(problem_text), "%s %s", key, what);
     return error;
+}
+
+// Wiped first: one of them is the controller's private key.
+static void free_file(char *file)
+{
+    if (file != NULL) {
+        memset(file, 0, strlen(file));
+        free(file);
+    }
 }
 
 // A string that is a UUID: missing → ESP_ERR_NOT_FOUND; too long or not a UUID → ESP_ERR_INVALID_STATE.
@@ -156,8 +166,66 @@ static esp_err_t read_network(nvs_handle_t handle, bluty_config_t *config)
     return read_ip(handle, "gateway", &config->gateway);
 }
 
+// A TLS file: a PEM blob of 1 to 2048 bytes, without NULs, returned NUL-terminated at its size.
+static esp_err_t read_tls_file(nvs_handle_t handle, const char *key, char **out)
+{
+    size_t size = 0;
+    esp_err_t read = nvs_get_blob(handle, key, NULL, &size);
+    if (read == ESP_ERR_NVS_NOT_FOUND) {
+        return fail(ESP_ERR_NOT_FOUND, key, "is missing");
+    }
+    if (read != ESP_OK || size == 0 || size > BLUTY_MAX_TLS_FILE_SIZE) {
+        return fail(ESP_ERR_INVALID_STATE, key, "is not 1 to 2048 bytes");
+    }
+    char *file = malloc(size + 1);
+    if (file == NULL) {
+        return fail(ESP_ERR_NO_MEM, key, "doesn't fit in memory");
+    }
+    read = nvs_get_blob(handle, key, file, &size);
+    file[size] = '\0';
+    // The PEM is read up to its NUL, so one inside would cut it short.
+    if (read != ESP_OK || strlen(file) != size || strncmp(file, "-----BEGIN ", 11) != 0) {
+        free_file(file);
+        return fail(ESP_ERR_INVALID_STATE, key, "is not PEM");
+    }
+    *out = file;
+    return ESP_OK;
+}
+
+// The broker and the TLS files of an online controller (ADR-0002). Without mqtt_url it is ble_only.
+static esp_err_t read_mqtt(nvs_handle_t handle, bluty_config_t *config)
+{
+    esp_err_t read = read_str(handle, "mqtt_url", config->mqtt_url, BLUTY_MQTT_URL_SIZE, "is too long");
+    if (read == ESP_ERR_NOT_FOUND) {
+        config->online = false;
+        return ESP_OK;
+    }
+    if (read != ESP_OK) {
+        return read;
+    }
+    const char *host = config->mqtt_url + strlen("mqtts://");
+    bool valid = strncmp(config->mqtt_url, "mqtts://", strlen("mqtts://")) == 0 && *host != '\0';
+    for (const char *c = host; valid && *c != '\0'; c++) {
+        valid = *c > 0x20 && *c <= 0x7e;
+    }
+    if (!valid) {
+        return fail(ESP_ERR_INVALID_STATE, "mqtt_url", "is not an mqtts:// URL");
+    }
+    config->online = true;
+    if ((read = read_tls_file(handle, "mqtt_ca", &config->mqtt_ca)) != ESP_OK ||
+        (read = read_tls_file(handle, "mqtt_cert", &config->mqtt_cert)) != ESP_OK) {
+        return read;
+    }
+    return read_tls_file(handle, "mqtt_key", &config->mqtt_key);
+}
+
 static esp_err_t read_all(nvs_handle_t handle, bluty_config_t *config)
 {
+    // Nothing allocated yet: a failure frees only what this load read.
+    config->mqtt_ca = NULL;
+    config->mqtt_cert = NULL;
+    config->mqtt_key = NULL;
+
     esp_err_t read = read_uuid(handle, "controller_id", config->controller_id);
     if (read != ESP_OK) {
         return read;
@@ -210,7 +278,15 @@ static esp_err_t read_all(nvs_handle_t handle, bluty_config_t *config)
             return read;
         }
     }
-    return ESP_OK;
+    return read_mqtt(handle, config);
+}
+
+void bluty_config_clear(bluty_config_t *config)
+{
+    free_file(config->mqtt_ca);
+    free_file(config->mqtt_cert);
+    free_file(config->mqtt_key);
+    memset(config, 0, sizeof(*config));
 }
 
 esp_err_t bluty_config_load(bluty_config_t *config, const char **problem)
@@ -221,6 +297,8 @@ esp_err_t bluty_config_load(bluty_config_t *config, const char **problem)
         loaded = read_all(handle, config);
         nvs_close(handle);
     } else {
+        // Before the memset below: nothing to free.
+        config->mqtt_ca = config->mqtt_cert = config->mqtt_key = NULL;
         // No namespace: nothing was ever flashed (or the partition can't be read).
         snprintf(problem_text, sizeof(problem_text), "not provisioned (no %s namespace)", BLUTY_CONFIG_NAMESPACE);
         loaded = ESP_ERR_NOT_FOUND;
@@ -228,7 +306,7 @@ esp_err_t bluty_config_load(bluty_config_t *config, const char **problem)
 
     if (loaded != ESP_OK) {
         // Nothing half-loaded is left behind, keys and password least of all.
-        memset(config, 0, sizeof(*config));
+        bluty_config_clear(config);
         *problem = problem_text;
     } else {
         *problem = NULL;
