@@ -2,6 +2,7 @@
 #include "bluty_config.h"
 #include "esp_log.h"
 #include "gatt_server.h"
+#include "mqtt_link.h"
 #include "nvs_flash.h"
 
 static const char *TAG = "bluty";
@@ -30,6 +31,16 @@ void app_main(void)
     esp_err_t linked = actuator_link_start(&config);
     if (linked != ESP_OK) {
         ESP_LOGE(TAG, "The link to the actuators didn't start (%s)", esp_err_to_name(linked));
+    }
+
+    // Over the same Wi-Fi: without it there is no internet either.
+    if (config.online && linked == ESP_OK) {
+        esp_err_t online = mqtt_link_start(&config);
+        if (online != ESP_OK) {
+            ESP_LOGE(TAG, "The link to the broker didn't start (%s): BLE only", esp_err_to_name(online));
+        }
+    } else if (!config.online) {
+        ESP_LOGI(TAG, "ble_only: no MQTT");
     }
 
     esp_err_t started = gatt_server_start(&config);

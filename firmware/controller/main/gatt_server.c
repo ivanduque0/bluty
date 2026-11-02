@@ -134,7 +134,7 @@ static int command_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_c
         // `ok` means one of its gates, so the index is always found. The actuator is called off this task.
         for (size_t i = 0; i < config->gate_count; i++) {
             if (strcmp(fields.gate_id, config->gate_ids[i]) == 0) {
-                actuator_link_open(i, fields.event_id);
+                actuator_link_open_ble(i, &fields);
             }
         }
     } else {

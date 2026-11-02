@@ -20,6 +20,13 @@ CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=6144
 # cJSON parses recursively: a body is a flat object, so 8 levels is plenty (deeper gets bad_request).
 CONFIG_CJSON_NESTING_LIMIT=8
 
+# MQTT over TLS alongside Wi-Fi and BLE, without PSRAM: mbedTLS allocates its record buffers only while it
+# sends or receives (not 16 KB each for the whole connection), and frees the certificates' parsed copies after
+# the handshake (the PEM stays in bluty_config for the next connection).
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y
+CONFIG_MBEDTLS_DYNAMIC_FREE_CA_CERT=y
+
 # Partitions: NVS holds the controller's provisioning (ADR-0012)
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"

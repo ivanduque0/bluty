@@ -1,4 +1,4 @@
-idf_component_register(SRCS "bluty_messages.c"
+idf_component_register(SRCS "bluty_messages.c" "bluty_backlog.c"
                        INCLUDE_DIRS "include"
                        REQUIRES bluty_protocol
                        PRIV_REQUIRES espressif__cjson)

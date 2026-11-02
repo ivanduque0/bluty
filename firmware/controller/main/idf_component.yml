@@ -1,0 +1,3 @@
+dependencies:
+  # ESP-IDF v6 no longer ships ESP-MQTT (its 6.0 migration guide, protocols).
+  espressif/mqtt: '^1.1.0'

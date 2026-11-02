@@ -14,6 +14,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "mqtt_link.h"
 
 // ADR-0014: the local network answers in milliseconds; a retry would need a new nonce, so there is none.
 #define REQUEST_TIMEOUT_MS 2000
@@ -27,9 +28,14 @@
 
 static const char *TAG = "bluty_link";
 
+// An open and who asked for it, so its outcome goes back there.
 typedef struct {
     size_t gate;
-    char event_id[BLUTY_FIELD_SIZE];
+    bool remote;
+    union {
+        bluty_command_t ble;
+        bluty_open_command_t remote;
+    } command;
 } open_request_t;
 
 static const bluty_config_t *config;
@@ -47,13 +53,14 @@ static void format_ip(uint32_t ip, char out[16])
 }
 
 // GET /nonce, then POST /open on one client, closed afterwards: nothing is kept for the next open (the actuator
-// drops a connection 5 s after it opens).
-static void open_gate(const open_request_t *request)
+// drops a connection 5 s after it opens). Unreachable when no answer came; rejected when the actuator answered
+// anything but its nonce and then 204.
+static bluty_outcome_t open_gate(size_t gate, const char *event_id)
 {
-    const char *gate_id = config->gate_ids[request->gate];
+    const char *gate_id = config->gate_ids[gate];
     char ip[16];
     char url[32];
-    format_ip(config->actuator_ips[request->gate], ip);
+    format_ip(config->actuator_ips[gate], ip);
     snprintf(url, sizeof(url), "http://%s/nonce", ip);
 
     esp_http_client_config_t settings = {
@@ -64,7 +71,7 @@ static void open_gate(const open_request_t *request)
     esp_http_client_handle_t client = esp_http_client_init(&settings);
     if (client == NULL) {
         ESP_LOGE(TAG, "Gate %s: no memory for the HTTP client", gate_id);
-        return;
+        return BLUTY_OUTCOME_ACTUATOR_UNREACHABLE;
     }
 
     char nonce[NONCE_TEXT_SIZE];
@@ -79,23 +86,23 @@ static void open_gate(const open_request_t *request)
         if (status != 200) {
             ESP_LOGW(TAG, "Gate %s: actuator %s answered %d to GET /nonce", gate_id, ip, status);
             esp_http_client_cleanup(client);
-            return;
+            return BLUTY_OUTCOME_ACTUATOR_REJECTED;
         }
     }
     esp_http_client_close(client);
     if (sent != ESP_OK) {
         ESP_LOGW(TAG, "Gate %s: actuator %s unreachable (%s)", gate_id, ip, esp_err_to_name(sent));
         esp_http_client_cleanup(client);
-        return;
+        return BLUTY_OUTCOME_ACTUATOR_UNREACHABLE;
     }
 
     char body[BLUTY_ACTUATOR_BODY_SIZE];
-    if (nonce_length < 0 || !bluty_actuator_body(config->actuator_keys[request->gate], nonce, (size_t)nonce_length,
-                                                 request->event_id, body)) {
+    if (nonce_length < 0 ||
+        !bluty_actuator_body(config->actuator_keys[gate], nonce, (size_t)nonce_length, event_id, body)) {
         ESP_LOGW(TAG, "Gate %s: actuator %s sent a nonce that isn't 32 hex characters (or the event id isn't a UUID)",
                  gate_id, ip);
         esp_http_client_cleanup(client);
-        return;
+        return BLUTY_OUTCOME_ACTUATOR_REJECTED;
     }
 
     snprintf(url, sizeof(url), "http://%s/open", ip);
@@ -104,6 +111,7 @@ static void open_gate(const open_request_t *request)
     esp_http_client_set_header(client, "Content-Type", "application/json");
     esp_http_client_set_post_field(client, body, (int)strlen(body));
     sent = esp_http_client_perform(client);
+    bluty_outcome_t outcome = BLUTY_OUTCOME_ACTUATOR_UNREACHABLE;
     if (sent != ESP_OK) {
         ESP_LOGW(TAG, "Gate %s: actuator %s unreachable on POST /open (%s)", gate_id, ip, esp_err_to_name(sent));
     } else {
@@ -111,12 +119,24 @@ static void open_gate(const open_request_t *request)
         int status = esp_http_client_get_status_code(client);
         if (status == 204) {
             ESP_LOGI(TAG, "Gate %s: actuator %s opened", gate_id, ip);
+            outcome = BLUTY_OUTCOME_GRANTED;
         } else {
             ESP_LOGW(TAG, "Gate %s: actuator %s answered %d to POST /open", gate_id, ip, status);
+            outcome = BLUTY_OUTCOME_ACTUATOR_REJECTED;
         }
     }
     esp_http_client_cleanup(client);
     memset(body, 0, sizeof(body));
+    return outcome;
+}
+
+static void report(const open_request_t *request, bluty_outcome_t outcome)
+{
+    if (request->remote) {
+        mqtt_link_report_remote(&request->command.remote, outcome);
+    } else {
+        mqtt_link_report_ble(&request->command.ble, outcome);
+    }
 }
 
 static void link_task(void *argument)
@@ -125,18 +145,32 @@ static void link_task(void *argument)
     open_request_t request;
     for (;;) {
         if (xQueueReceive(queue, &request, portMAX_DELAY) == pdTRUE) {
-            open_gate(&request);
+            const char *event_id = request.remote ? request.command.remote.event_id : request.command.ble.event_id;
+            report(&request, open_gate(request.gate, event_id));
         }
     }
 }
 
-void actuator_link_open(size_t gate_index, const char *event_id)
+static void queue_open(const open_request_t *request)
 {
-    open_request_t request = {.gate = gate_index};
-    strlcpy(request.event_id, event_id, sizeof(request.event_id));
-    if (requests == NULL || xQueueSend(requests, &request, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "Gate %s: not opened, the link to the actuators is busy or down", config->gate_ids[gate_index]);
+    if (requests == NULL || xQueueSend(requests, request, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "Gate %s: not opened, the link to the actuators is busy or down",
+                 config->gate_ids[request->gate]);
+        // The gate didn't open, and whoever asked hears so.
+        report(request, BLUTY_OUTCOME_ACTUATOR_UNREACHABLE);
     }
+}
+
+void actuator_link_open_ble(size_t gate_index, const bluty_command_t *command)
+{
+    open_request_t request = {.gate = gate_index, .remote = false, .command.ble = *command};
+    queue_open(&request);
+}
+
+void actuator_link_open_remote(size_t gate_index, const bluty_open_command_t *command)
+{
+    open_request_t request = {.gate = gate_index, .remote = true, .command.remote = *command};
+    queue_open(&request);
 }
 
 static void on_wifi_event(void *argument, esp_event_base_t base, int32_t id, void *data)
@@ -180,6 +214,10 @@ static esp_err_t start_wifi(void)
         .gw.addr = esp_netif_htonl(config->gateway),
     };
     ESP_RETURN_ON_ERROR(esp_netif_set_ip_info(station, &address), TAG, "static IP");
+    // Without DHCP there is no DNS server either, and SNTP looks up pool.ntp.org: the gateway, as a home router
+    // answers DNS.
+    esp_netif_dns_info_t dns = {.ip.u_addr.ip4.addr = esp_netif_htonl(config->gateway), .ip.type = ESP_IPADDR_TYPE_V4};
+    ESP_RETURN_ON_ERROR(esp_netif_set_dns_info(station, ESP_NETIF_DNS_MAIN, &dns), TAG, "DNS server");
 
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     ESP_RETURN_ON_ERROR(esp_wifi_init(&init), TAG, "Wi-Fi");
