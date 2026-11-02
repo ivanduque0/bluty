@@ -224,6 +224,12 @@ export class ProvisioningDto {
   secret: string;
 
   /**
+   * `online` controllers need the MQTT settings (broker, certificate, key, CA), which
+   * `tools/provision.py` takes as flags; `ble_only` ones refuse them.
+   */
+  connectivity: Connectivity;
+
+  /**
    * Gates of the actuators it's linked to, sorted: the same ones phones get from sync.
    * @example ["6f1c0000-0000-4000-8000-000000000001"]
    */

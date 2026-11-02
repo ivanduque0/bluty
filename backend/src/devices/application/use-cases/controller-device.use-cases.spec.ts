@@ -492,6 +492,7 @@ describe('controller use cases', () => {
       expect(data).toEqual({
         controllerId: controller.id,
         secret,
+        connectivity: 'online',
         gateIds: [kit.gate.main.id, kit.gate.side.id].sort(),
         ipAddress: '192.168.1.10',
         network: {
@@ -536,6 +537,22 @@ describe('controller use cases', () => {
 
       expect(data.gateIds).toEqual([]);
       expect(data.actuators).toEqual([]);
+    });
+
+    it('a ble_only controller says so, for tools/provision.py to refuse the MQTT settings', async () => {
+      const { controller } = await create.execute(actor, kit.contract.id, {
+        ...onBuilding(),
+        connectivity: 'ble_only',
+      });
+
+      const data = await provisioning.execute(
+        admin,
+        kit.contract.id,
+        controller.id,
+        TEST_PASSWORD,
+      );
+
+      expect(data.connectivity).toBe('ble_only');
     });
 
     it('a controller without a network: DeviceWithoutNetworkError after the password check, nothing audited', async () => {

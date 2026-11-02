@@ -399,6 +399,7 @@ describe('ProvisioningDialog', () => {
   const data = {
     controllerId: 'ctl-id',
     secret: 's3cr3t',
+    connectivity: 'online' as const,
     gateIds: ['gate-1', 'gate-2'],
     ipAddress: '192.168.1.10',
     network: {

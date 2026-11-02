@@ -13,7 +13,7 @@ The secret is not hashed but encrypted at rest (AES-256-GCM with `DEVICE_SECRETS
 
 ## Decision
 
-`POST /cms/contracts/:contractId/controllers/:controllerId/provisioning`, with the caller's password in the body, returns `{ controllerId, secret, gateIds }`. The CMS shows it as "Provisioning data" on each controller, with a button that copies it as JSON for `tools/provision.py`, which reads it from stdin (ADR-0014 adds the network and the pair keys to it).
+`POST /cms/contracts/:contractId/controllers/:controllerId/provisioning`, with the caller's password in the body, returns `{ controllerId, secret, gateIds }`. The CMS shows it as "Provisioning data" on each controller, with a button that copies it as JSON for `tools/provision.py`, which reads it from stdin (ADR-0014 adds the network and the pair keys to it; the controller's `connectivity` was added on 2026-11-01, so the script asks an `online` controller for its MQTT settings and refuses them for a `ble_only` one).
 
 | Control | How |
 |---|---|

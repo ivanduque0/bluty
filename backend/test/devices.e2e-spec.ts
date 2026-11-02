@@ -250,6 +250,7 @@ describe('Devices (e2e)', () => {
         expect(response.body).toEqual({
           controllerId: id,
           secret: createdController.body.secret,
+          connectivity: 'online',
           gateIds: [mainGate, sideDoor].sort(),
           ipAddress: '192.168.1.10',
           network: {

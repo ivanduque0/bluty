@@ -1948,6 +1948,12 @@ export interface components {
        */
       secret: string;
       /**
+       * @description `online` controllers need the MQTT settings (broker, certificate, key, CA), which
+       *     `tools/provision.py` takes as flags; `ble_only` ones refuse them.
+       * @enum {string}
+       */
+      connectivity: 'online' | 'ble_only';
+      /**
        * @description Gates of the actuators it's linked to, sorted: the same ones phones get from sync.
        * @example [
        *       "6f1c0000-0000-4000-8000-000000000001"

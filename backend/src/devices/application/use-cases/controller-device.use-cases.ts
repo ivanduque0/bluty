@@ -219,6 +219,7 @@ export interface ProvisionedActuator {
 export interface ControllerProvisioning {
   controllerId: string;
   secret: string;
+  connectivity: Connectivity;
   gateIds: string[];
   ipAddress: string;
   network: NetworkSettings;
@@ -302,6 +303,7 @@ export class GetControllerProvisioningUseCase {
       return {
         controllerId,
         secret: this.cipher.decrypt(secretEncrypted),
+        connectivity: controller.connectivity,
         gateIds: actuators.map((a) => a.gateId),
         ipAddress: controller.ipAddress,
         network,
