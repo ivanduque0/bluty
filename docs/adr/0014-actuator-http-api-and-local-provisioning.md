@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-22
+- **Updated:** 2026-11-02 (remote opens call the actuator too; the MQTT reports carry its answer)
 
 ## Context
 
@@ -25,6 +26,7 @@ The ESP-01 runs ESP8266_RTOS_SDK v3.4, which ships an HTTP server and client, cJ
 - **Checks in order:** source IP is one of its controllers (`403`); body is valid JSON with both fields well formed (`400`); a nonce for that IP exists, is unused and less than 5 s old (`409`); the MAC (`401`). Only then the relay.
 - **Relay:** one pulse of `pulse_ms` (default **1000 ms**) on GPIO0; while a pulse is running, another `POST /open` gets `423` (and its nonce is still spent). The relay's active level is set in provisioning (`relay_active_low`, default `true`), to be confirmed on the board: GPIO0 is also a boot strapping pin.
 - **Controller side:** after an `ok` command over BLE, the controller calls `GET /nonce` then `POST /open` on that gate's actuator, with a **2 s** timeout per request and **no retry** (the nonce is single use; a retry would start over). It logs the outcome; the app already got `granted` (ADR-0011: `granted` means the controller accepted, there is no feedback from the actuator). The controller's own event report (M2) will carry the actuator's answer.
+  - **Update, 2026-11-02:** the controller makes the same call for a remote `cmd/open` (`actuator_link_open_remote` in `firmware/controller/main/actuator_link.c`), and both MQTT reports, the BLE backup report and the remote answer, carry the actuator's answer: `204` → `granted`; any other HTTP answer (or a malformed nonce) → `failed` with `actuator_rejected`; no answer, or the controller's request queue full → `failed` with `actuator_unreachable` ([docs/architecture.md](../architecture.md#6-mqtt-topics)).
 
 ### Provisioning
 

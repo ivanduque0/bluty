@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-07
+- **Updated:** 2026-11-02 (every controller gets its actuator list from its NVS image; `cmd/config` is not implemented)
 
 ## Context
 
@@ -41,6 +42,7 @@ sequenceDiagram
 | **Separate `controller` and `actuator` tables** | `NOT NULL` where needed; foreign keys enforce that links only join controllers to actuators; exact TypeScript types; new device types add a table without touching others | A few shared columns repeated (`ip_address`, `firmware_version`); listing all devices needs two queries or a view |
 | Base `device` table + one table per type (class table inheritance) | No repeated columns | Extra joins; only worth it with many types sharing many fields |
 - The controller gets its actuator list on site (`ble_only`) or via `cmd/config` over MQTT (`online`).
+  - **Update, 2026-11-02:** as built, every controller, `online` or `ble_only`, gets its secret and actuator list from its NVS image ([ADR-0012](0012-firmware-stack-and-provisioning.md), [ADR-0014](0014-actuator-http-api-and-local-provisioning.md)); a rotated secret or a changed actuator list means a new image. `cmd/config` is planned, not implemented: the backend only names the topic and the firmware subscribes only to `cmd/open`.
 
 ## Consequences
 

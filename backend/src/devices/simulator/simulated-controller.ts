@@ -10,7 +10,7 @@ import { HEARTBEAT_INTERVAL_MS } from '../domain/controller-status.js';
 
 /**
  * An `online` controller without the hardware, for demos and end-to-end tests: it speaks
- * the same MQTT as the firmware will (docs/architecture.md §4.1, §4.8 and §6), so the backend
+ * the same MQTT as the firmware (docs/architecture.md §4.1, §4.8 and §6), so the backend
  * can't tell them apart. It never drives an actuator: it answers each `cmd/open` with what
  * it was told to.
  */

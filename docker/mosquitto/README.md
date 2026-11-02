@@ -7,7 +7,7 @@ The link between the backend and the `online` controllers ([ADR-0002](../../docs
 | Port | `8883`, MQTT over TLS only (no plain `1883`) |
 | Authentication | Mutual TLS: each client (the backend, every controller) has its own certificate signed by the local CA; there are no passwords |
 | Identity | The certificate's CN is the MQTT username: `bluty-backend` for the API, the **controller id** for a controller |
-| Permissions | [`acl`](acl): a controller only reads `bluty/{its id}/cmd/#` and writes `bluty/{its id}/events/#` and `bluty/{its id}/status`; the backend writes every controller's commands and reads everything they report ([topics](../../docs/architecture.md#6-mqtt-topics-draft)) |
+| Permissions | [`acl`](acl): a controller only reads `bluty/{its id}/cmd/#` and writes `bluty/{its id}/events/#` and `bluty/{its id}/status`; the backend writes every controller's commands and reads everything they report ([topics](../../docs/architecture.md#6-mqtt-topics)) |
 | Sessions | Persistent, in the `mosquitto-data` volume: QoS 1 messages for a disconnected controller are delivered when it reconnects |
 
 ## Certificates

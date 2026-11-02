@@ -38,7 +38,7 @@ This document describes the target architecture of Bluty. Decisions with meaning
 flowchart TB
     subgraph Clients
         App["Mobile App (Flutter)<br/>- Residents & employees<br/>- Remote open / BLE open<br/>- Access rules for BLE opens<br/>- Local cache & event queue"]
-        CMS["Web CMS (Next.js)<br/>- Administrators<br/>- Contracts, units, gates<br/>- Members & schedules<br/>- Access log"]
+        CMS["Web CMS (Next.js)<br/>- Administrators<br/>- Contracts, units, gates<br/>- Members & schedules<br/>- Access log<br/>- Devices & provisioning data<br/>- App users"]
     end
 
     subgraph Cloud
@@ -69,8 +69,8 @@ flowchart TB
 
 | Component | Responsibility | Tech |
 |---|---|---|
-| Mobile app | Opening gates (remote and BLE); applies access rules for BLE opens using synced data; personal access history; offline event queue | Flutter, BLE |
-| Web CMS | Administration: contracts, units, gates, members, roles, schedules, suspensions, access log | Next.js, TypeScript |
+| Mobile app | Opening gates (remote and BLE); applies access rules for BLE opens using synced data; the unit's access log for primary members (the person's own history is on hold); offline event queue | Flutter, BLE |
+| Web CMS | Administration: contracts, units, gates, members, roles, schedules, suspensions, access log; devices (networks, controllers, actuators, their links, provisioning data, each controller's status, firmware and Wi-Fi signal); app users (search, releasing their phone) | Next.js, TypeScript |
 | Backend API | Source of truth; access decisions for remote opens; syncs permissions and device secrets to authorised apps; sends device commands | NestJS, TypeScript |
 | PostgreSQL | Persistent storage; idempotent event ingestion | PostgreSQL |
 | Redis | Hands a controller's reply to a remote opening to the API instance waiting for it (pub/sub, nothing stored) | Redis |
@@ -214,7 +214,7 @@ sequenceDiagram
 - An admin adds a member to a unit, sets the role and, for secondary/employee, the schedule (`always` or weekly rules).
 - The member automatically gets access to all gates and services of the contract; the admin can **restrict** gates and services at contract, unit or member level (see 3.1).
 - Suspending, restricting or editing a membership takes effect **immediately** for remote opens, and for BLE opens at the member's next app sync (at most 7 days, see 4.2).
-- Admins can **regenerate a device secret** (e.g. after a security incident). For `online` devices the new secret is pushed via MQTT; for `ble_only` devices it is configured on site.
+- Admins can **regenerate a device secret** (e.g. after a security incident). The controller gets it, like its actuator list, from a new NVS image ([ADR-0012](adr/0012-firmware-stack-and-provisioning.md)), for both connectivity modes; pushing it over MQTT (`cmd/config`, see 6) is planned, not implemented.
 - To provision or replace a controller's board without changing its secret, a super admin reads its **provisioning data** (current secret and gates) in the CMS, confirming their password; every read is audited ([ADR-0013](adr/0013-provisioning-data-without-rotating.md)).
 - Each contract has one or more **device networks** (SSID, encrypted password, netmask, gateway); every controller and actuator is anchored to one, links only join devices on the same network, and provisioning data (controller and actuator) carries the network and the pair keys, under the same controls ([ADR-0014](adr/0014-actuator-http-api-and-local-provisioning.md)).
 - Every change is written to an **audit log** (who changed what, when).
@@ -290,6 +290,10 @@ erDiagram
     CONTRACT ||--o{ UNIT : contains
     CONTRACT ||--o{ GATE : has
     CONTRACT ||--o{ CONTROLLER : has
+    CONTRACT ||--o{ ACTUATOR : has
+    CONTRACT ||--o{ DEVICE_NETWORK : has
+    DEVICE_NETWORK |o--o{ CONTROLLER : "joined by"
+    DEVICE_NETWORK |o--o{ ACTUATOR : "joined by"
     GATE ||--o| ACTUATOR : "opened by"
     CONTROLLER ||--o{ CONTROLLER_ACTUATOR : drives
     ACTUATOR ||--o{ CONTROLLER_ACTUATOR : "driven by"
@@ -318,20 +322,35 @@ erDiagram
         smallint max_secondary_per_unit
         smallint max_employee_per_unit
         timestamptz created_at
+        timestamptz deleted_at "nullable, soft delete"
     }
     UNIT {
         uuid id PK
         uuid contract_id FK
         string label "e.g. Apt 4B"
+        timestamptz deleted_at "nullable, soft delete"
     }
     GATE {
         uuid id PK
         uuid contract_id FK
         string name
+        timestamptz deleted_at "nullable, soft delete"
+    }
+    DEVICE_NETWORK {
+        uuid id PK
+        uuid contract_id FK
+        string name "unique per contract"
+        string ssid
+        string password_encrypted "WPA2 passphrase"
+        inet netmask
+        inet gateway
     }
     CONTROLLER {
         uuid id PK
         uuid contract_id FK
+        uuid network_id FK "nullable, same contract"
+        string name "unique per contract"
+        string description "nullable"
         inet ip_address "static, unique per contract"
         string firmware_version
         string ble_name "unique"
@@ -344,7 +363,9 @@ erDiagram
     }
     ACTUATOR {
         uuid id PK
+        uuid contract_id FK "always the gate's"
         uuid gate_id FK "unique: one actuator per gate"
+        uuid network_id FK "nullable, same contract"
         inet ip_address "static"
         string firmware_version
     }
@@ -436,6 +457,7 @@ erDiagram
         uuid id PK
         string email
         string role "super_admin | staff"
+        timestamptz deleted_at "nullable, soft delete"
     }
     AUDIT_LOG {
         uuid id PK
@@ -465,7 +487,7 @@ Notes:
 - Every access event belongs to a membership (no membership means no access to device data). Events store a **snapshot** of the user's name and phone, the unit, the contract and the gate name **as the app showed them** at the time; if the controller reports first, the backend fills them provisionally and the app's values replace them later ([ADR-0003](adr/0003-client-generated-event-ids.md)). The app includes `membershipId`, `deviceIdentifier`, `direction` and `occurredAt` in the BLE request (covered by the HMAC); the controller forwards them, and the backend matches them against the membership and the user's devices, so the log is complete even when the controller reports before the app. The log stays accurate even if those change or the membership is deleted later; the foreign keys are still used for filtering and joins.
 - **Controllers and actuators are separate tables** ([ADR-0006](adr/0006-controller-and-actuator-devices.md)): every column is `NOT NULL` where it must be, and foreign keys guarantee an actuator is only linked to controllers.
 - **`controller_actuator`** is a many-to-many link: a controller can drive several gates and a gate can be opened from several controllers. Each pair has its own **local key**, so one controller can be removed or re-keyed without touching the others.
-- The actuator's contract comes from its gate; the API validates that linked controllers belong to the same contract.
+- The actuator stores its contract, and a composite foreign key `(gate_id, contract_id)` keeps it equal to its gate's. Each device's `network_id` is likewise a composite foreign key with `contract_id`, so its network is always its own contract's ([ADR-0014](adr/0014-actuator-http-api-and-local-provisioning.md)). The API validates that linked controllers belong to the same contract and network.
 - `ip_address` uses PostgreSQL's `inet` type, so invalid addresses are rejected. Uniqueness across both tables within a site is validated in the API.
 - Controller secrets and local keys are **encrypted** (not hashed) in the database: the backend must send controller secrets to authorised apps, and each controller its actuators' IPs and keys (and each actuator its controllers' IPs and keys, at installation).
 - **CMS users** (`cms_user`) are a separate entity from app users (`app_user`): different login, different permissions. App and CMS tokens use different JWT audiences and signing keys, so an app token can't call CMS endpoints.
@@ -475,18 +497,20 @@ Notes:
 
   Permissions are checked through a single guard.
 
-## 6. MQTT topics (draft)
+## 6. MQTT topics
 
 | Topic | Direction | Purpose | QoS |
 |---|---|---|---|
 | `bluty/{deviceId}/cmd/open` | backend → controller | Open command `{"eventId", "gateId", "direction": "entry" \| "exit", "expiresAt"}`, `expiresAt` in epoch milliseconds (now + 15 s): ignored after it (ADR-0015) | 1 |
-| `bluty/{deviceId}/cmd/config` | backend → controller | Secret regeneration; actuator list (`gateId`, IP, local key) | 1 |
+| `bluty/{deviceId}/cmd/config` | backend → controller | **Planned, not implemented:** secret regeneration; actuator list (`gateId`, IP, local key). Only its name exists in the backend; nothing publishes it and the firmware subscribes only to `cmd/open` | 1 |
 | `bluty/{deviceId}/events/access` | device → backend | Access events. BLE opens: `{"eventId", "gateId", "membershipId", "deviceIdentifier", "direction", "occurredAt", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the fields of the app's signed BLE command (ADR-0011) plus what happened at the gate; the app's report of the same event wins (ADR-0003). Remote opens: `{"eventId", "channel": "remote", "gateId", "result": "granted" \| "failed", "reason": null \| "actuator_unreachable" \| "actuator_rejected"}`, the controller's answer to a `cmd/open` (ADR-0015) | 1 |
 | `bluty/{deviceId}/status` | device → backend | Heartbeat every 60 s `{"online": true, "firmware": "1.2.0", "rssi": -61}` (`firmware` up to 32 printable characters and `rssi` an integer from -127 to 0, both optional); Last Will `{"online": false}` | 1 |
 
-Until the firmware speaks MQTT, a simulated controller (`npm run device:simulate`, [backend/README.md](../backend/README.md#simulated-controller)) publishes these heartbeats, Last Will, BLE reports and remote answers with its own certificate, for demos and end-to-end tests.
+The `online` controller's firmware publishes and reads these ([firmware/README.md](../firmware/README.md)). For demos and end-to-end tests without the boards, a simulated controller (`npm run device:simulate`, [backend/README.md](../backend/README.md#simulated-controller)) publishes the same heartbeats, Last Will, BLE reports and remote answers with its own certificate.
 
-Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. For `ble_only` controllers, the actuator list is configured on site.
+Each controller may only publish/subscribe under its own `{deviceId}` (enforced by broker ACLs / IoT Core policies). `{deviceId}` is the controller id, which is also the CN of its client certificate; locally the broker is Mosquitto with mutual TLS ([docker/mosquitto/README.md](../docker/mosquitto/README.md)). MQTT applies to `online` controllers only; actuators never talk to the internet. Every controller, `online` or `ble_only`, gets its secret, Wi-Fi settings and actuator list from its NVS image ([ADR-0012](adr/0012-firmware-stack-and-provisioning.md)); a rotated secret or a changed actuator list means building and flashing a new image.
+
+Sessions: the backend keeps a persistent session (24 h expiry), so reports published while it was disconnected reach it when it reconnects; the firmware uses esp-mqtt's default clean session, so a controller gets no commands queued while it was offline. That is intended: `cmd/open` expires after 15 s anyway (ADR-0015).
 
 ## 7. Security overview
 

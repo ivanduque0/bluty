@@ -25,9 +25,9 @@ Two tabs, the same for every role: **Inicio** and **Abrir**.
 | 3 | **My unit** for primary members: users (add, edit, schedules, restrictions, suspend) and the unit's access log | ✅ |
 | 4 | The person's own access history (in *My profile*) | ⏸ on hold, not a priority (the backend already serves `/app/events`) |
 | 5 | **Abrir** over Bluetooth: Enter / Leave, scan, gates of the detected controllers, nothing shown when none is found; fake BLE first, then the ESP32; permissions; the fingerprint / Face ID before opening. With it, the queue of access events (with their direction), uploaded when the network is back | ✅ (tried with the real controller and actuator) |
-| 6 | **Abrir** over the internet: every gate of the active contract (blocked ones greyed, still tappable), the fingerprint / Face ID, `POST /app/gates/:gateId/open`, full-screen results, *Retry* with the same `eventId` | ✅ tried on a phone against `npm run device:simulate` (the controller's firmware doesn't speak MQTT yet) |
+| 6 | **Abrir** over the internet: every gate of the active contract (blocked ones greyed, still tappable), the fingerprint / Face ID, `POST /app/gates/:gateId/open`, full-screen results, *Retry* with the same `eventId` | ✅ (tried on a phone against `npm run device:simulate`, then with the real controller and actuator) |
 
-Next is the controller's firmware MQTT client, to open over the internet with the real ESP32; the own history (stage 4) is on hold, not a priority. *My unit* came before opening because it only talks to the backend, while opening depends on the hardware (the ESP32) and its events only exist once it does. The backend already serves stages 2 to 6: `/app/sync`, `/app/events/batch` (with `direction`), `/app/events`, the unit's members and restrictions, `/app/contracts/:contractId/units/:unitId/events` and `/app/gates/:gateId/open`.
+Every stage but the own history (stage 4) is done; that one is on hold, not a priority. *My unit* came before opening because it only talks to the backend, while opening depends on the hardware (the ESP32) and its events only exist once it does. The backend already serves stages 2 to 6: `/app/sync`, `/app/events/batch` (with `direction`), `/app/events`, the unit's members and restrictions, `/app/contracts/:contractId/units/:unitId/events` and `/app/gates/:gateId/open`.
 
 ## How login works
 
@@ -93,7 +93,7 @@ fvm flutter analyze
 fvm flutter test
 ```
 
-Cubits with `bloc_test`, the repository with `mocktail`, the auth interceptor against a fake HTTP adapter (renewal, concurrent expiry, each way a session ends), the theme's tokens, and the shared widgets, login and home screens with widget tests.
+`test/features/` has a folder per feature (auth, events, home, opening, remote_opening, settings, sync, unit): cubits with `bloc_test`, repositories with `mocktail` (the API ones against a fake HTTP adapter), the domain rules (offline access policy, ADR-0011's exchange, schedules) as plain unit tests, and their screens with widget tests. `test/core/` covers the flavor config, the local database, the auth interceptor (renewal, concurrent expiry, each way a session ends), the theme's tokens and the shared widgets; `test/app/` the app shell and the dev log button. Shared fakes and fixtures are in `test/helpers/`.
 
 ## Theme
 

@@ -2,7 +2,7 @@
 
 > End-to-end access control system for residential buildings: a **Flutter** mobile app, a **web CMS**, a **NestJS** backend, **ESP32** controllers, and **MQTT** messaging — designed to keep working when the network doesn't.
 
-🚧 **Status:** the backend, the CMS and offline opening work end to end: the app opens a gate over Bluetooth with no internet, the ESP32 controller checks the signed command and tells the gate's ESP-01 actuator to pulse its relay, tried on the real boards. The device link over MQTT is in place in the backend: controller status and events, and opening over the internet, tried with a simulated controller. The app opens over the internet too. Next: the MQTT client in the controller's firmware. See [the roadmap](#roadmap), [docs/architecture.md](docs/architecture.md) and the [Architecture Decision Records](docs/adr/).
+🚧 **Status:** the backend, the CMS and offline opening work end to end: the app opens a gate over Bluetooth with no internet, the ESP32 controller checks the signed command and tells the gate's ESP-01 actuator to pulse its relay, tried on the real boards. The device link over MQTT works end to end too: an `online` controller reports its status and events to the backend, and the app opens over the internet, tried on the boards. Next: OTA updates on the controller and the CMS audit log viewer; the person's own history in the app is on hold. See [the roadmap](#roadmap), [docs/architecture.md](docs/architecture.md) and the [Architecture Decision Records](docs/adr/).
 
 ---
 
@@ -45,7 +45,7 @@ Full details: [docs/architecture.md](docs/architecture.md).
 | Opening a gate with no internet | The app applies the access rules and opens via BLE with an HMAC challenge–response, so the device secret never travels over the air; the controller stays a simple actuator — [ADR-0004](docs/adr/0004-ble-challenge-response.md) |
 | Several gates per site with cheap hardware | One ESP32 controller forwards commands over the local network to an ESP-01 relay per gate — [ADR-0006](docs/adr/0006-controller-and-actuator-devices.md) |
 | Role and schedule rules enforced both online and offline | Simple weekly rules evaluated identically in the backend and in the app — [ADR-0005](docs/adr/0005-role-based-access-with-weekly-schedules.md) |
-| Reliable device messaging over unstable networks | MQTT with QoS 1, persistent sessions and mutual TLS — [ADR-0002](docs/adr/0002-mqtt-for-device-communication.md) |
+| Reliable device messaging over unstable networks | MQTT with QoS 1, Last Will and mutual TLS; open commands expire after 15 s, so one missed while offline is never run late — [ADR-0002](docs/adr/0002-mqtt-for-device-communication.md) |
 | Access log for sites without internet | The app queues BLE events and uploads them when the phone is back online |
 
 ## Tech stack
@@ -77,8 +77,8 @@ bluty/
 - [x] **M1 — Core backend:** contracts, units, gates, members, roles and schedules, access decision, access events (idempotent), Docker Compose, CI.
 - [x] **M2 — Device link:** MQTT commands and events, simulated device, heartbeats.
 - [ ] **M3 — Web CMS:** ✅ admin login, contracts/units/members management, schedule editor, access log, devices with their networks and provisioning data. Pending: the audit log viewer (every change is already audited in the backend).
-- [ ] **M3b — Mobile app:** ✅ login bound to the phone, offline sync, *My unit* (members, schedules, the unit's access log), opening over Bluetooth with the offline event queue, opening over the internet (tried with the simulated controller). The person's own history is on hold.
-- [ ] **M4 — Firmware:** ✅ ESP32 controller with BLE opening (NimBLE, HMAC challenge–response) and ESP-01 actuators driving the relay over the local network, provisioned from NVS images, unit tests in CI. Pending: MQTT over TLS (online mode), OTA updates and flash encryption on the controller.
+- [ ] **M3b — Mobile app:** ✅ login bound to the phone, offline sync, *My unit* (members, schedules, the unit's access log), opening over Bluetooth with the offline event queue, opening over the internet (tried with the simulated controller and on the boards). The person's own history is on hold.
+- [ ] **M4 — Firmware:** ✅ ESP32 controller with BLE opening (NimBLE, HMAC challenge–response) and ESP-01 actuators driving the relay over the local network, provisioned from NVS images, unit tests in CI; online controllers over MQTT with mutual TLS (heartbeats, remote opening, BLE backup reports), tried on the boards. Pending: OTA updates on the controller. Future improvement: flash encryption on the controller, so a stolen board doesn't give away its secret and keys (it burns eFuses for good, so it's only worth it for a real installation; the ESP-01 can't have it, ADR-0012).
 - [x] **M5 — Offline access:** BLE opening from the app with local access rules, 7-day sync window and event upload.
 - [ ] **M6 — Cloud & observability:** AWS deployment, AWS IoT Core, metrics dashboards.
 - [ ] **M7 — AI features:** natural-language assistant over access events, anomaly detection.

@@ -27,7 +27,7 @@ All commands run in `firmware/controller/` with ESP-IDF activated.
 idf.py build
 ```
 
-It ends with `Project build complete`. The first build downloads `espressif/cjson` and takes a few minutes; later ones only rebuild what changed. If `sdkconfig.defaults` changed, delete `sdkconfig` first so the build picks the change up.
+It ends with `Project build complete`. The first build downloads `espressif/cjson` and `espressif/mqtt` and takes a few minutes; later ones only rebuild what changed. If `sdkconfig.defaults` changed, delete `sdkconfig` first so the build picks the change up.
 
 ### 2. Flash the firmware
 
@@ -53,19 +53,36 @@ What to expect:
 |---|---|
 | `Unprovisioned: not provisioned (no bluty namespace); not advertising` | No image was flashed yet: step 4 |
 | `Unprovisioned: <key> is missing` / `is not …` | The image is incomplete or wrong: build it again |
+| `Unprovisioned: can't read the nvs partition (…); not advertising` | The `nvs` partition couldn't be opened (the firmware never erases it to recover): flash the firmware (step 2) and the image (step 4) again, or start over (below) |
 | `Controller <id> (BLUTY-…), N gate(s)` then `Advertising as BLUTY-…` | Provisioned and waiting for a phone |
+| `The link to the actuators didn't start (…)` | Wi-Fi or the link's task couldn't start: BLE still answers, but no gate opens, and an `online` controller doesn't start MQTT either. Restart the controller and report it |
+| `ble_only: no MQTT` | A `ble_only` controller (no MQTT settings in its image): it only opens over BLE |
+| `The link to the broker didn't start (…): BLE only` | The MQTT task couldn't start: it opens over BLE only until a restart |
 | `Phone connected` / `Phone disconnected (reason …)` | A phone came and went |
 | `Joined <ssid>` | Connected to the device network, with its static IP |
 | `Not connected to <ssid> (reason <n>); retrying` | It can't join (or lost) the network and keeps trying; logged once per reason and then once a minute (the reasons are ESP-IDF's `wifi_err_reason_t`: e.g. 201 no access point with that SSID in range, 15 or 204 wrong password). BLE keeps working, but no gate opens meanwhile |
 | `Open gate <id> (entry, event …)` | An accepted command; the gate's actuator is called next |
 | `Gate <id>: actuator <ip> opened` | The actuator answered `204`: its relay pulsed |
-| `Gate <id>: actuator <ip> answered <code> to …` | The actuator refused (ADR-0014: `403` this controller's IP isn't one of its controllers, `400` bad body, `409` nonce expired, `401` wrong link key, `423` relay already pulsing) |
+| `Gate <id>: actuator <ip> answered <code> to …` | The actuator refused (ADR-0014: `403` this controller's IP isn't one of its controllers, `400` bad body, `409` nonce expired, `401` wrong link key, `423` relay already pulsing). `… to GET /nonce` means it refused before any `POST /open` (usually `403`); the outcome is `actuator_rejected` either way |
 | `Gate <id>: actuator <ip> sent a nonce that isn't 32 hex characters …` | The answer to `GET /nonce` was empty, cut short or not a nonce (something else at that IP?) |
 | `Gate <id>: not opened, the link to the actuators is busy or down` | Wi-Fi or the link didn't start (see the line at boot), or opens are piling up because the network doesn't answer |
 | `Gate <id>: no memory for the HTTP client` | Out of memory: restart the controller and report it |
-| `Gate <id>: actuator <ip> unreachable (…)` | No answer within 2 s: the actuator is off, out of the network, or at another IP. There is no retry; the phone already showed the gate as opened |
+| `Gate <id>: actuator <ip> unreachable (…)` / `unreachable on POST /open (…)` | No answer within 2 s (to `GET /nonce`, or to `POST /open` after a nonce): the actuator is off, out of the network, or at another IP. There is no retry. Over BLE the phone already showed the gate as opened (the outcome only goes into the backup report); over the internet the outcome goes back to the backend as the remote report and the app shows the failure |
 | `Command rejected, status 0x0N` | `01` bad HMAC, `02` nonce missing, used or expired, `03` gate not on this controller, `04` bad request |
 | `Host task stack left: N bytes` | Free stack after each answer: it must never get near 0 |
+| `No time from SNTP yet: not connecting to the broker` | `online` only, once a minute: no answer from the SNTP servers yet (no internet on the device network, or no DNS through its gateway). It doesn't connect until the clock is set, so the backend sees it offline; BLE keeps working |
+| `SNTP didn't start (…); trying again` | `online` only: tried again every 10 s |
+| `Time set by SNTP` | `online` only: the clock is set; it connects to the broker next |
+| `The MQTT client didn't start (…): BLE only` | `online` only: it opens over BLE only until a restart |
+| `Connected to <url>: online (heap free N bytes, lowest N)` | Connected with mutual TLS and subscribed to `cmd/open`; the CMS shows it online with its signal. The heap figures size TLS on the board |
+| `Disconnected from the broker; N BLE report(s) kept` | Lost the connection; it reconnects on its own and sends the kept BLE backup reports then |
+| `Broker unreachable (TLS 0x…, socket errno N)` | No TLS connection to the broker: it's down, the image has the wrong IP, or this computer's IP isn't in the broker's certificate (`docker/mosquitto/certs.sh broker <ip>`, then restart mosquitto). It keeps retrying |
+| `The broker refused the connection (N)` | The broker answered but refused it: check the controller's certificate (CN = its controller id, signed by the CA) and the broker's ACLs |
+| `cmd/open <id>: gate <id> (entry\|exit)` | A remote open, handed to the gate's actuator; the outcome goes back as the remote report |
+| `cmd/open ignored: not a valid command` / `cmd/open <id> ignored: expired` / `… gate <id> isn't one of this controller's` | Dropped, with no report: the backend answers `controller_timeout` to the app |
+| `Answer to cmd/open <id> lost: not connected` | The connection dropped during the remote open: its outcome isn't sent (the backend already answered `controller_timeout`) |
+| `BLE report of <id> not kept: the backend would refuse it` | A BLE open whose event id or device identifier the backend would refuse: no backup report for it |
+| `Busy: an event was dropped (kind N)` | The MQTT task's queue was full: report it |
 | `W spi_flash: Detected size(4096k) larger than … (2048k)` | Harmless: the board has 4 MB, the firmware uses less than 2 |
 
 ### 4. Provision it (once per controller, or after a new secret, a new link or a network change)
@@ -102,7 +119,7 @@ What to expect:
    rm ~/nvs.bin
    ```
 
-4. Check the log (step 3): `Advertising as BLUTY-…`, with the name the CMS shows for that controller.
+4. Check the log (step 3): `Advertising as BLUTY-…`, with the name the CMS shows for that controller. An `online` controller also logs `Time set by SNTP` and then `Connected to mqtts://…: online`; the CMS then shows it online, with its Wi-Fi signal.
 
 Changing a gate, a link, the network or regenerating the secret means building and flashing a new image the same way. An image from before the networks (no Wi-Fi settings or actuators' IPs and keys) is now unprovisioned: build it again from the CMS.
 

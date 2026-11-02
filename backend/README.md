@@ -26,12 +26,12 @@ Health check: `GET http://localhost:3000/health`
 
 ### API documentation
 
-Outside production the API serves:
+Outside production (or with `API_DOCS_ENABLED=true`) the API serves:
 
 - **http://localhost:3000/docs**: interactive reference ([Scalar](https://scalar.com)). Log in with `POST /cms/auth/login`, then paste the `accessToken` into the `cms` bearer auth to try protected endpoints.
 - **http://localhost:3000/openapi.json**: the raw OpenAPI 3 spec.
 
-The spec is generated from the controllers and DTOs by the `@nestjs/swagger` CLI plugin (JSDoc comments become descriptions and examples). [`openapi.json`](openapi.json) is committed: it is the API contract the CMS and mobile app clients will be generated from. After changing an endpoint or DTO, run `npm run openapi:generate` and commit the result; CI fails if the committed spec is outdated.
+The spec is generated from the controllers and DTOs by the `@nestjs/swagger` CLI plugin (JSDoc comments become descriptions and examples). [`openapi.json`](openapi.json) is committed: it is the API contract the CMS and mobile app clients are generated from. After changing an endpoint or DTO, run `npm run openapi:generate`, then `npm run api:types` in `cms/` and `fvm dart run swagger_parser` in `mobile/`, and commit the results; CI fails if the spec or either client is outdated.
 
 ### Docker image
 
@@ -56,7 +56,7 @@ npm run cms:create-super-admin -- --email you@example.com --name "Your Name"
 
 ### End-to-end tests
 
-E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test), the MQTT ones against the local broker, which must be running with its certificates (see [docker/mosquitto/README.md](../docker/mosquitto/README.md)), and the Redis ones (`pending-openings`, `remote-opening`) against the local Redis (`docker compose up -d redis`). The other e2e tests don't need Redis: without `REDIS_URL` the app keeps replies in memory. They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
+E2E tests run against a separate `bluty_test` database configured in [`.env.test`](.env.test), the MQTT ones (`mqtt-connection`, `controller-status`, `controller-events`, `remote-opening`, `device-simulator`) against the local broker, which must be running with its certificates (see [docker/mosquitto/README.md](../docker/mosquitto/README.md)), and the Redis ones (`pending-openings`, `remote-opening`, `device-simulator`) against the local Redis (`docker compose up -d redis`). The other e2e tests don't need Redis: without `REDIS_URL` the app keeps replies in memory. They truncate every table before each case, so the setup refuses to run against any database whose name doesn't end in `_test`. Migrations are applied automatically before the suite.
 
 If your PostgreSQL volume existed before the test database was added, create it once:
 
@@ -89,7 +89,8 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 
 | Variable | Description | Default |
 |---|---|---|
-| `NODE_ENV` | `development`, `test` or `production`. API docs are disabled in production | `development` |
+| `NODE_ENV` | `development`, `test` or `production`. API docs are disabled in production unless `API_DOCS_ENABLED` says otherwise | `development` |
+| `API_DOCS_ENABLED` | Optional, `true` or `false`: serves `/docs` and `/openapi.json` or not, whatever `NODE_ENV` says. Unset: only outside production | — |
 | `DATABASE_URL` | PostgreSQL connection string | — |
 | `PORT` | HTTP port | `3000` |
 | `CMS_JWT_SECRET` | Secret for CMS access tokens (32+ chars) | — |
@@ -115,7 +116,7 @@ Validated at startup ([`src/shared/config/env.validation.ts`](src/shared/config/
 - The API doesn't wait for the broker to start, and retries every 5 s while it's down or refuses the connection. Shutting down doesn't wait for pending publishes. `publish` without `MQTT_URL` throws `MqttUnavailableError`.
 - `npm run openapi:generate` and `npm run cms:create-super-admin` run with `MQTT_URL` empty: they don't need the broker.
 
-**Controller status** (`devices/`): `ControllerStatusMonitor` subscribes to `bluty/+/status` ([topics](../docs/architecture.md#6-mqtt-topics-draft)). A heartbeat sets the controller `online` with `lastSeenAt` (the time it arrived), and the firmware version and RSSI it reports (a field left out keeps its value); its Last Will sets it `offline`. Every 60 s, controllers still `online` without a heartbeat for 3 minutes become `offline`. Reports for unknown ids, `ble_only` controllers or with an invalid payload are logged and change nothing. Each write is a single `UPDATE`, so a heartbeat and the sweep never overwrite each other.
+**Controller status** (`devices/`): `ControllerStatusMonitor` subscribes to `bluty/+/status` ([topics](../docs/architecture.md#6-mqtt-topics)). A heartbeat sets the controller `online` with `lastSeenAt` (the time it arrived), and the firmware version and RSSI it reports (a field left out keeps its value); its Last Will sets it `offline`. Every 60 s, controllers still `online` without a heartbeat for 3 minutes become `offline`. Reports for unknown ids, `ble_only` controllers or with an invalid payload are logged and change nothing. Each write is a single `UPDATE`, so a heartbeat and the sweep never overwrite each other.
 
 ### Remote opening (wait for the controller)
 
@@ -127,7 +128,7 @@ A remote opening ([below](#remote-opening)) waits on the app's HTTP request, up 
 
 ### Simulated controller
 
-[`devices/simulator/`](src/devices/simulator) is an `online` controller without hardware, for demos and tests: a plain MQTT client (not a Nest app) that speaks what the firmware will ([topics](../docs/architecture.md#6-mqtt-topics-draft)). It connects to the local broker with the controller's own certificate (its id as CN; created with `docker/mosquitto/certs.sh client <id>` when missing, but the CA must exist: `certs.sh init`), client id = controller id, and a Last Will `{"online": false}`.
+[`devices/simulator/`](src/devices/simulator) is an `online` controller without hardware, for demos and tests: a plain MQTT client (not a Nest app) that speaks what the firmware speaks ([topics](../docs/architecture.md#6-mqtt-topics)). It connects to the local broker with the controller's own certificate (its id as CN; created with `docker/mosquitto/certs.sh client <id>` when missing, but the CA must exist: `certs.sh init`), client id = controller id, and a Last Will `{"online": false}`.
 
 ```bash
 npm run device:simulate -- --controller <controller id> [--broker mqtts://localhost:8883]
@@ -135,6 +136,7 @@ npm run device:simulate -- --controller <controller id> [--broker mqtts://localh
   [--delay <ms>] [--firmware <version>] [--rssi <dBm>]
 npm run device:simulate -- ble-open --controller <id> --gate <id> --membership <id>
   --device <identifier> [--direction entry|exit] [--fail actuator_unreachable|actuator_rejected]
+  [--broker <url>]
 ```
 
 - **Running** (the first form): a heartbeat `{"online": true, "firmware", "rssi"}` on connecting (also after each reconnect) and every `--heartbeat` seconds (60 by default; firmware `simulator-1.0.0`, RSSI `-60`). Each `cmd/open` is checked as the firmware must: a malformed one is dropped and one past its `expiresAt` is ignored (both logged); otherwise, after `--delay` ms, it answers on `events/access` with `{"eventId", "channel": "remote", "gateId", "result", "reason"}`: `granted`, `failed` with the `--fail` reason, or nothing with `--no-reply` (the opening ends in `controller_timeout`). A `--delay` longer than the 15 s wait shows the late-`granted` rule. **Ctrl+C** drops the socket without a DISCONNECT, as a power cut would: the broker publishes the Last Will and the controller turns `offline` at once.
@@ -249,13 +251,13 @@ The access log ([ADR-0003](../docs/adr/0003-client-generated-event-ids.md)). Eve
 
 - Each uploaded event gets its own result (`stored`, `duplicate` or `rejected` with a reason), so valid events are kept and the app can empty its queue. Rejected: not the user's membership, gate of another building, a reason that doesn't fit the result, more than 5 minutes in the future or more than 30 days old.
 - Ingestion is one `INSERT … ON CONFLICT` that applies the ADR's merge rules, where the app always wins: a repeated app report only refreshes the names the app showed, keeping the first result and the time; an app report for an event only the controller had sent also replaces its result and reason. An id that belongs to another member or gate, or to a remote opening (channel `remote`, even of the same member and gate), is never overwritten (`event_id_conflict`).
-- **From controllers** (MQTT, `bluty/{id}/events/access`, [payload](../docs/architecture.md#6-mqtt-topics-draft)): the backup for when the app never reports. Stored with the controller's result and the names from the backend's data (`snapshotFromApp: false`); if the app already reported, it only sets `reportedByDevice`; an id of another member or gate, or of a remote opening, is left alone (`event_id_conflict`, logged). A controller may only report gates whose actuator is linked to it, for members of the gate's contract, in the same time window; anything else (or a payload that isn't an event) is logged and ignored.
+- **From controllers** (MQTT, `bluty/{id}/events/access`, [payload](../docs/architecture.md#6-mqtt-topics)): the backup for when the app never reports. Stored with the controller's result and the names from the backend's data (`snapshotFromApp: false`); if the app already reported, it only sets `reportedByDevice`; an id of another member or gate, or of a remote opening, is left alone (`event_id_conflict`, logged). A controller may only report gates whose actuator is linked to it, for members of the gate's contract, in the same time window; anything else (or a payload that isn't an event) is logged and ignored.
 - Lists use keyset pagination (`cursor` from `nextCursor`), stable while new events arrive.
 - Name searches use a column without accents in lower case, and names and phones have trigram indexes, so "contains" searches stay fast on a large log ([ADR-0009](../docs/adr/0009-searching-people-by-name-and-phone.md)).
 
 ### Remote opening
 
-Opening a gate over the internet, through its controller ([ADR-0015](../docs/adr/0015-remote-opening.md), [architecture, section 4.1](../docs/architecture.md#41-remote-open-online)). Its own OpenAPI tag, `App: remote opening`, which the mobile client doesn't generate yet.
+Opening a gate over the internet, through its controller ([ADR-0015](../docs/adr/0015-remote-opening.md), [architecture, section 4.1](../docs/architecture.md#41-remote-open-online)). Its own OpenAPI tag, `App: remote opening`, from which the mobile app generates its own client (`AppRemoteOpeningClient`).
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
@@ -265,7 +267,7 @@ Opening a gate over the internet, through its controller ([ADR-0015](../docs/adr
 - **The backend records every attempt itself** (channel `remote`, `occurredAt` = the server's time of the request, the bound device's identifier, names from the backend's data, `reportedByApp: true`): the app doesn't queue remote opens. Denied → `denied` with the rule's reason, at once.
 - The command goes to one controller linked to the gate's actuator, with `connectivity` and `status` `online`, the one heard from last. None, or the API runs without `MQTT_URL` or is disconnected from the broker → `failed · controller_offline`, at once, nothing sent.
 - Otherwise the attempt is stored as `failed · controller_timeout` first (a crash while waiting leaves that), the wait is registered (`PendingOpenings.waitFor`), and then `cmd/open {eventId, gateId, direction, expiresAt}` is published, `expiresAt` being epoch ms when the wait ends. The publish itself is bounded by the same wait. The reply sets `granted` or `failed` with the controller's reason (`actuator_unreachable`, `actuator_rejected`); no reply → stays `controller_timeout`.
-- **Controller reports** (`bluty/{id}/events/access` with `"channel": "remote"`, [payload](../docs/architecture.md#6-mqtt-topics-draft)) are handled by `RemoteReportsListener`; the BLE listener skips them, and it skips BLE ones. A report counts only for a gate whose actuator is linked to that controller and an event of channel `remote` on that gate; it always sets `reportedByDevice`. **A late `granted` turns a stored `controller_timeout` into `granted`**; any other late report changes nothing else. Then it wakes the waiting request, on whichever instance holds it. Invalid or not allowed reports are logged and ignored.
+- **Controller reports** (`bluty/{id}/events/access` with `"channel": "remote"`, [payload](../docs/architecture.md#6-mqtt-topics)) are handled by `RemoteReportsListener`; the BLE listener skips them, and it skips BLE ones. A report counts only for a gate whose actuator is linked to that controller and an event of channel `remote` on that gate; it always sets `reportedByDevice`. **A late `granted` turns a stored `controller_timeout` into `granted`**; any other late report changes nothing else. Then it wakes the waiting request, on whichever instance holds it. Invalid or not allowed reports are logged and ignored.
 - The wait (15 s) is the `REMOTE_OPENING_TIMEOUT_MS` provider; the e2e tests shorten it.
 
 ### Restrictions
@@ -292,7 +294,7 @@ ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/000
 | `POST` / `GET` | `/cms/contracts/:contractId/controllers` | Register (returns its secret, once) / list controllers |
 | `PATCH` / `DELETE` | `…/controllers/:controllerId` | Change name, description, IP, network or connectivity / delete with its links |
 | `POST` | `…/controllers/:controllerId/rotate-secret` | New secret for the BLE challenge–response (returned once) |
-| `POST` | `…/controllers/:controllerId/provisioning` | The current secret (not rotated), gate ids, its IP, its network (`ssid`, `password`, `netmask`, `gateway`) and its linked actuators with their pair keys, to provision the ESP32; asks for the caller's password, rate-limited per user, audited ([ADR-0013](../docs/adr/0013-provisioning-data-without-rotating.md), [ADR-0014](../docs/adr/0014-actuator-http-api-and-local-provisioning.md)) |
+| `POST` | `…/controllers/:controllerId/provisioning` | The current secret (not rotated), gate ids, its IP, its network (`ssid`, `password`, `netmask`, `gateway`), its `connectivity` (an `online` one also takes the MQTT broker and certificate flags of `tools/provision.py`) and its linked actuators with their pair keys, to provision the ESP32; asks for the caller's password, rate-limited per user, audited ([ADR-0013](../docs/adr/0013-provisioning-data-without-rotating.md), [ADR-0014](../docs/adr/0014-actuator-http-api-and-local-provisioning.md)) |
 | `GET` | `…/controllers/:controllerId/actuators` | Actuators the controller may drive |
 | `POST` / `DELETE` | `…/controllers/:controllerId/actuators/:actuatorId` | Link two devices on the same network (returns the pair's key) / unlink |
 | `POST` | `…/controllers/:controllerId/actuators/:actuatorId/rotate-key` | New key for the pair (returned once) |
@@ -309,7 +311,7 @@ ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/000
 - IP addresses are unique across a contract's controllers **and** actuators, since they share the site's network (`409 IP_ADDRESS_TAKEN`). Device changes lock the contract's row, so concurrent requests can't take the same IP.
 - One actuator per gate (`409 GATE_ALREADY_HAS_ACTUATOR`), and a gate can't be deleted while it has one (`409 GATE_HAS_ACTUATOR`).
 - Devices are deleted for real: no history points to them, and the audit log keeps a snapshot.
-- Each controller includes its MQTT `status` (`online` / `offline`), `lastSeenAt` and `rssi` (Wi-Fi signal in dBm), kept up to date by its heartbeats ([Device link](#device-link-mqtt)).
+- Each controller includes its MQTT `status` (`online` / `offline`), `lastSeenAt`, `firmwareVersion` and `rssi` (Wi-Fi signal in dBm), kept up to date by its heartbeats ([Device link](#device-link-mqtt)).
 
 Deleting a contract doesn't touch its units and gates: every unit and gate operation checks that the contract is active, so they become inaccessible with it. The full reference is at `/docs`.
 
@@ -329,10 +331,10 @@ src/
 │   ├── http/                    # controller, DTOs, guards, error filter
 │   └── cms-auth.module.ts
 ├── cms-users/               # CMS user accounts (same layout); depends on cms-auth
+│   └── cli/                     # create-super-admin command
 ├── app-auth/                # app login bound to one phone, app sessions, device release from the CMS
 ├── app-sync/                # what the app downloads to open gates over BLE offline
 ├── access-events/           # access log: idempotent ingestion, CMS log and app history
-│   └── cli/                     # create-super-admin command
 ├── contracts/               # contracts and member limits
 ├── units/                   # units of a contract; depends on contracts
 ├── gates/                   # gates of a contract; depends on contracts
@@ -369,6 +371,7 @@ test/
 | Adapters | `*/infrastructure/*.spec.ts` | No |
 | Full HTTP flows | `test/*.e2e-spec.ts` | `bluty_test` |
 | MQTT connection | `test/mqtt-connection.e2e-spec.ts`, against the local broker (`docker compose up -d mosquitto`) | No |
+| Controller status and reports | `test/controller-status.e2e-spec.ts`, `test/controller-events.e2e-spec.ts`: heartbeats, Last Will and BLE reports over the local broker | `bluty_test` |
 | Remote opening replies over Redis | `test/pending-openings.e2e-spec.ts`, against the local Redis (`docker compose up -d redis`), on a channel of its own | No |
 | Remote opening end to end | `test/remote-opening.e2e-spec.ts`: HTTP, the local broker and Redis (on a channel of its own), a simulated controller with its own certificate, a 1.5 s wait | `bluty_test` |
 | Simulated controller | `devices/simulator/*.spec.ts` (payloads, command checks, arguments) and `test/device-simulator.e2e-spec.ts`: the `SimulatedController` against the whole app, the local broker and Redis (heartbeat, remote answers, Last Will, BLE report) | `bluty_test` |
