@@ -33,7 +33,7 @@ sequenceDiagram
     ESP-->>App: nonce
     App->>ESP: {gateId, membershipId, deviceIdentifier, direction, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
     ESP->>ESP: compute the same HMAC, constant-time compare
-    ESP->>ESP: match → forward to the gate's actuator (ADR-0006); discard nonce
+    ESP->>ESP: match → forward to the gate's actuator (ADR-0006), then discard nonce
 ```
 
   - The wire format (GATT UUIDs, framing, key encoding, the controller's signed answer and timeouts) is in [ADR-0011](0011-ble-opening-protocol.md); there the HMAC follows the body instead of being one of its fields.

@@ -340,6 +340,7 @@ erDiagram
         string thing_name "online only"
         enum status "online | offline"
         timestamptz last_seen_at
+        int rssi "Wi-Fi dBm, last heartbeat"
     }
     ACTUATOR {
         uuid id PK
@@ -428,7 +429,7 @@ erDiagram
         string device_identifier "phone that opened"
         string unit_label "snapshot"
         string contract_name "snapshot"
-        boolean snapshot_from_app"
+        boolean snapshot_from_app
         string gate_name "snapshot"
     }
     CMS_USER {

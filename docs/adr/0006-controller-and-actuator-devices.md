@@ -25,7 +25,7 @@ sequenceDiagram
     Act-->>ESP: nonce
     ESP->>Act: POST /open {eventId, HMAC-SHA256(localKey, nonce ‖ eventId)}
     Act->>Act: request from one of its controllers' IPs? HMAC with that pair's key matches (constant-time)?
-    Act->>Act: both yes → relay; discard nonce
+    Act->>Act: both yes → relay, then discard nonce
 ```
 
   - The local key never travels over the network; a captured request can't be replayed.
