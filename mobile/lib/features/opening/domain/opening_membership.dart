@@ -10,6 +10,10 @@ enum RestrictionLevel { contract, unit, membership, unknown }
 /// "Siempre" or "Por horario"; [unknown] for a mode this version doesn't know.
 enum ScheduleMode { always, scheduled, unknown }
 
+/// Who a gate is for. [unknown]: not synced yet, or one this version doesn't
+/// know.
+enum GateType { vehicle, pedestrian, unknown }
+
 /// A weekly window in the contract's local time. `day` as `DateTime.monday`
 /// … `DateTime.sunday`; minutes since midnight, `startMinute` included and
 /// `endMinute` (up to 1440) excluded. Overnight ranges come as two windows.
@@ -28,6 +32,7 @@ abstract class GateAccess with _$GateAccess {
   const factory GateAccess({
     required String name,
     required bool allowed,
+    @Default(GateType.unknown) GateType type,
 
     /// Set when not `allowed`.
     RestrictionLevel? restrictedAt,

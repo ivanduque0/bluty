@@ -51,9 +51,14 @@ OpeningMembership _membership() => const OpeningMembership(
   schedule: [],
   timeZone: 'America/Bogota',
   gates: {
-    'g-car': GateAccess(name: 'Portón vehicular', allowed: true),
+    'g-car': GateAccess(
+      name: 'Portón vehicular',
+      type: GateType.vehicle,
+      allowed: true,
+    ),
     'g-gym': GateAccess(
       name: 'Gimnasio',
+      type: GateType.pedestrian,
       allowed: false,
       restrictedAt: RestrictionLevel.contract,
     ),
@@ -142,6 +147,18 @@ void main() {
     );
     // Both can be opened: the backend decides.
     expect(find.text('Abrir'), findsNWidgets(2));
+  });
+
+  testWidgets('each gate shows its type, the blocked one with a lock too', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    expect(find.byIcon(Icons.directions_car_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.directions_walk_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Vehicular')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Peatonal')), findsOneWidget);
   });
 
   testWidgets('a grey gate can still be tried: the backend says why', (

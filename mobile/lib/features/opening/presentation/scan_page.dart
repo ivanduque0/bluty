@@ -7,6 +7,7 @@ import 'package:bluty/features/opening/domain/access_decision.dart';
 import 'package:bluty/features/opening/domain/ble_protocol.dart';
 import 'package:bluty/features/opening/domain/nearby_accesses.dart';
 import 'package:bluty/features/opening/presentation/denial_text.dart';
+import 'package:bluty/features/opening/presentation/gate_icon.dart';
 import 'package:bluty/features/opening/presentation/opening_cubit.dart';
 import 'package:bluty/features/opening/presentation/scan_cubit.dart';
 import 'package:bluty/features/opening/presentation/switch_to_internet_button.dart';
@@ -424,19 +425,11 @@ class _GateRow extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: granted ? c.primarySoft : c.surfaceAlt,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                granted
-                    ? Icons.sensor_door_outlined
-                    : Icons.lock_outline_rounded,
-                color: granted ? c.primaryText : c.inkMuted,
-              ),
+            GateIcon(
+              type: gate.type,
+              granted: granted,
+              color: c.primaryText,
+              background: c.primarySoft,
             ),
             const SizedBox(width: 12),
             Expanded(

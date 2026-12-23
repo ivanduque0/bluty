@@ -312,6 +312,8 @@
   "signalWeak": "weak signal",
   "gateEntry": "Entry",
   "gateExit": "Exit",
+  "gateTypeVehicle": "Vehicle",
+  "gateTypePedestrian": "Pedestrian",
   "openGate": "Open",
   "deniedRestrictedByBuilding": "Restricted by the building",
   "deniedRestrictedForUnit": "Restricted for your unit",

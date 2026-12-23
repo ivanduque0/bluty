@@ -35,6 +35,7 @@ abstract class NearbyGate with _$NearbyGate {
     /// The membership it opens with (or the one that says why it can't).
     required String membershipId,
     required AccessDecision decision,
+    @Default(GateType.unknown) GateType type,
   }) = _NearbyGate;
 }
 
@@ -173,5 +174,6 @@ NearbyGate? _gate(
     name: membership.gates[gateId]!.name,
     membershipId: membership.id,
     decision: decision,
+    type: membership.gates[gateId]!.type,
   );
 }

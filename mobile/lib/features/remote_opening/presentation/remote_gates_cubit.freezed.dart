@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RemoteGate {
 
- String get gateId; String get name; AccessDecision get decision;
+ String get gateId; String get name; AccessDecision get decision; GateType get type;
 /// Create a copy of RemoteGate
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $RemoteGateCopyWith<RemoteGate> get copyWith => _$RemoteGateCopyWithImpl<RemoteG
 @override
 bool operator ==(Object other) {
   final _this = this as RemoteGate;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RemoteGate&&(identical(other.gateId, _this.gateId) || other.gateId == _this.gateId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.decision, _this.decision) || other.decision == _this.decision));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RemoteGate&&(identical(other.gateId, _this.gateId) || other.gateId == _this.gateId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.decision, _this.decision) || other.decision == _this.decision)&&(identical(other.type, _this.type) || other.type == _this.type));
 }
 
 
 @override
 int get hashCode {
   final _this = this as RemoteGate;
-  return Object.hash(runtimeType,_this.gateId,_this.name,_this.decision);
+  return Object.hash(runtimeType,_this.gateId,_this.name,_this.decision,_this.type);
 }
 
 @override
 String toString() {
   final _this = this as RemoteGate;
-  return 'RemoteGate(gateId: ${_this.gateId}, name: ${_this.name}, decision: ${_this.decision})';
+  return 'RemoteGate(gateId: ${_this.gateId}, name: ${_this.name}, decision: ${_this.decision}, type: ${_this.type})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $RemoteGateCopyWith<$Res>  {
   factory $RemoteGateCopyWith(RemoteGate value, $Res Function(RemoteGate) _then) = _$RemoteGateCopyWithImpl;
 @useResult
 $Res call({
- String gateId, String name, AccessDecision decision
+ String gateId, String name, AccessDecision decision, GateType type
 });
 
 
@@ -68,12 +68,13 @@ class _$RemoteGateCopyWithImpl<$Res>
 
 /// Create a copy of RemoteGate
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? gateId = null,Object? name = null,Object? decision = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? gateId = null,Object? name = null,Object? decision = null,Object? type = null,}) {
   return _then(RemoteGate(
 gateId: null == gateId ? _self.gateId : gateId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,decision: null == decision ? _self.decision : decision // ignore: cast_nullable_to_non_nullable
-as AccessDecision,
+as AccessDecision,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as GateType,
   ));
 }
 /// Create a copy of RemoteGate
@@ -167,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String gateId,  String name,  AccessDecision decision)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String gateId,  String name,  AccessDecision decision,  GateType type)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RemoteGate() when $default != null:
-return $default(_that.gateId,_that.name,_that.decision);case _:
+return $default(_that.gateId,_that.name,_that.decision,_that.type);case _:
   return orElse();
 
 }
@@ -188,10 +189,10 @@ return $default(_that.gateId,_that.name,_that.decision);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String gateId,  String name,  AccessDecision decision)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String gateId,  String name,  AccessDecision decision,  GateType type)  $default,) {final _that = this;
 switch (_that) {
 case _RemoteGate():
-return $default(_that.gateId,_that.name,_that.decision);case _:
+return $default(_that.gateId,_that.name,_that.decision,_that.type);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +209,10 @@ return $default(_that.gateId,_that.name,_that.decision);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String gateId,  String name,  AccessDecision decision)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String gateId,  String name,  AccessDecision decision,  GateType type)?  $default,) {final _that = this;
 switch (_that) {
 case _RemoteGate() when $default != null:
-return $default(_that.gateId,_that.name,_that.decision);case _:
+return $default(_that.gateId,_that.name,_that.decision,_that.type);case _:
   return null;
 
 }
@@ -223,12 +224,13 @@ return $default(_that.gateId,_that.name,_that.decision);case _:
 
 
 class _RemoteGate implements RemoteGate {
-  const _RemoteGate({required this.gateId, required this.name, required this.decision});
+  const _RemoteGate({required this.gateId, required this.name, required this.decision, this.type = GateType.unknown});
   
 
 @override final  String gateId;
 @override final  String name;
 @override final  AccessDecision decision;
+@override@JsonKey() final  GateType type;
 
 /// Create a copy of RemoteGate
 /// with the given fields replaced by the non-null parameter values.
@@ -240,18 +242,18 @@ _$RemoteGateCopyWith<_RemoteGate> get copyWith => __$RemoteGateCopyWithImpl<_Rem
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RemoteGate&&(identical(other.gateId, gateId) || other.gateId == gateId)&&(identical(other.name, name) || other.name == name)&&(identical(other.decision, decision) || other.decision == decision));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RemoteGate&&(identical(other.gateId, gateId) || other.gateId == gateId)&&(identical(other.name, name) || other.name == name)&&(identical(other.decision, decision) || other.decision == decision)&&(identical(other.type, type) || other.type == type));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,gateId,name,decision);
+    return Object.hash(runtimeType,gateId,name,decision,type);
 }
 
 @override
 String toString() {
-    return 'RemoteGate(gateId: $gateId, name: $name, decision: $decision)';
+    return 'RemoteGate(gateId: $gateId, name: $name, decision: $decision, type: $type)';
 }
 
 
@@ -262,7 +264,7 @@ abstract mixin class _$RemoteGateCopyWith<$Res> implements $RemoteGateCopyWith<$
   factory _$RemoteGateCopyWith(_RemoteGate value, $Res Function(_RemoteGate) _then) = __$RemoteGateCopyWithImpl;
 @override @useResult
 $Res call({
- String gateId, String name, AccessDecision decision
+ String gateId, String name, AccessDecision decision, GateType type
 });
 
 
@@ -279,12 +281,13 @@ class __$RemoteGateCopyWithImpl<$Res>
 
 /// Create a copy of RemoteGate
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? gateId = null,Object? name = null,Object? decision = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? gateId = null,Object? name = null,Object? decision = null,Object? type = null,}) {
   return _then(_RemoteGate(
 gateId: null == gateId ? _self.gateId : gateId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,decision: null == decision ? _self.decision : decision // ignore: cast_nullable_to_non_nullable
-as AccessDecision,
+as AccessDecision,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as GateType,
   ));
 }
 

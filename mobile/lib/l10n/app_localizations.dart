@@ -1370,6 +1370,18 @@ abstract class AppLocalizations {
   /// **'Exit'**
   String get gateExit;
 
+  /// No description provided for @gateTypeVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get gateTypeVehicle;
+
+  /// No description provided for @gateTypePedestrian.
+  ///
+  /// In en, this message translates to:
+  /// **'Pedestrian'**
+  String get gateTypePedestrian;
+
   /// No description provided for @openGate.
   ///
   /// In en, this message translates to:

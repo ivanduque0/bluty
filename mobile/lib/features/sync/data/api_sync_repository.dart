@@ -243,6 +243,7 @@ class ApiSyncRepository implements SyncRepository {
             membershipId: id,
             gateId: gate.gateId,
             name: gate.name,
+            type: Value(gate.type.json),
             allowed: gate.allowed,
             restrictedAt: Value(
               gate.restrictedAt == null

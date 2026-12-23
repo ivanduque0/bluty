@@ -61,6 +61,7 @@ export 'models/app_membership_dto_role.dart';
 export 'models/gate_restriction_dto_created_by_type.dart';
 export 'models/service_restriction_dto_service.dart';
 export 'models/service_restriction_dto_created_by_type.dart';
+export 'models/gate_access_dto_type.dart';
 export 'models/gate_access_dto_restricted_at.dart';
 export 'models/service_access_dto_service.dart';
 export 'models/service_access_dto_restricted_at.dart';

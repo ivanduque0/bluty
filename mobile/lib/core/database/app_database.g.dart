@@ -1205,6 +1205,15 @@ class $GateAccessesTable extends GateAccesses
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _allowedMeta = const VerificationMeta(
     'allowed',
   );
@@ -1235,6 +1244,7 @@ class $GateAccessesTable extends GateAccesses
     membershipId,
     gateId,
     name,
+    type,
     allowed,
     restrictedAt,
   ];
@@ -1277,6 +1287,12 @@ class $GateAccessesTable extends GateAccesses
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
     if (data.containsKey('allowed')) {
       context.handle(
         _allowedMeta,
@@ -1315,6 +1331,10 @@ class $GateAccessesTable extends GateAccesses
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      ),
       allowed: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}allowed'],
@@ -1337,6 +1357,9 @@ class GateAccessesData extends DataClass
   final String membershipId;
   final String gateId;
   final String name;
+
+  /// "vehicle" or "pedestrian"; null until the first sync that brings it.
+  final String? type;
   final bool allowed;
 
   /// Widest level that restricts it ("contract", "unit", "membership").
@@ -1345,6 +1368,7 @@ class GateAccessesData extends DataClass
     required this.membershipId,
     required this.gateId,
     required this.name,
+    this.type,
     required this.allowed,
     this.restrictedAt,
   });
@@ -1354,6 +1378,9 @@ class GateAccessesData extends DataClass
     map['membership_id'] = Variable<String>(membershipId);
     map['gate_id'] = Variable<String>(gateId);
     map['name'] = Variable<String>(name);
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>(type);
+    }
     map['allowed'] = Variable<bool>(allowed);
     if (!nullToAbsent || restrictedAt != null) {
       map['restricted_at'] = Variable<String>(restrictedAt);
@@ -1366,6 +1393,7 @@ class GateAccessesData extends DataClass
       membershipId: Value(membershipId),
       gateId: Value(gateId),
       name: Value(name),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
       allowed: Value(allowed),
       restrictedAt: restrictedAt == null && nullToAbsent
           ? const Value.absent()
@@ -1382,6 +1410,7 @@ class GateAccessesData extends DataClass
       membershipId: serializer.fromJson<String>(json['membershipId']),
       gateId: serializer.fromJson<String>(json['gateId']),
       name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<String?>(json['type']),
       allowed: serializer.fromJson<bool>(json['allowed']),
       restrictedAt: serializer.fromJson<String?>(json['restrictedAt']),
     );
@@ -1393,6 +1422,7 @@ class GateAccessesData extends DataClass
       'membershipId': serializer.toJson<String>(membershipId),
       'gateId': serializer.toJson<String>(gateId),
       'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String?>(type),
       'allowed': serializer.toJson<bool>(allowed),
       'restrictedAt': serializer.toJson<String?>(restrictedAt),
     };
@@ -1402,12 +1432,14 @@ class GateAccessesData extends DataClass
     String? membershipId,
     String? gateId,
     String? name,
+    Value<String?> type = const Value.absent(),
     bool? allowed,
     Value<String?> restrictedAt = const Value.absent(),
   }) => GateAccessesData(
     membershipId: membershipId ?? this.membershipId,
     gateId: gateId ?? this.gateId,
     name: name ?? this.name,
+    type: type.present ? type.value : this.type,
     allowed: allowed ?? this.allowed,
     restrictedAt: restrictedAt.present ? restrictedAt.value : this.restrictedAt,
   );
@@ -1418,6 +1450,7 @@ class GateAccessesData extends DataClass
           : this.membershipId,
       gateId: data.gateId.present ? data.gateId.value : this.gateId,
       name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
       allowed: data.allowed.present ? data.allowed.value : this.allowed,
       restrictedAt: data.restrictedAt.present
           ? data.restrictedAt.value
@@ -1431,6 +1464,7 @@ class GateAccessesData extends DataClass
           ..write('membershipId: $membershipId, ')
           ..write('gateId: $gateId, ')
           ..write('name: $name, ')
+          ..write('type: $type, ')
           ..write('allowed: $allowed, ')
           ..write('restrictedAt: $restrictedAt')
           ..write(')'))
@@ -1439,7 +1473,7 @@ class GateAccessesData extends DataClass
 
   @override
   int get hashCode =>
-      Object.hash(membershipId, gateId, name, allowed, restrictedAt);
+      Object.hash(membershipId, gateId, name, type, allowed, restrictedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1447,6 +1481,7 @@ class GateAccessesData extends DataClass
           other.membershipId == this.membershipId &&
           other.gateId == this.gateId &&
           other.name == this.name &&
+          other.type == this.type &&
           other.allowed == this.allowed &&
           other.restrictedAt == this.restrictedAt);
 }
@@ -1455,6 +1490,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
   final Value<String> membershipId;
   final Value<String> gateId;
   final Value<String> name;
+  final Value<String?> type;
   final Value<bool> allowed;
   final Value<String?> restrictedAt;
   final Value<int> rowid;
@@ -1462,6 +1498,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
     this.membershipId = const Value.absent(),
     this.gateId = const Value.absent(),
     this.name = const Value.absent(),
+    this.type = const Value.absent(),
     this.allowed = const Value.absent(),
     this.restrictedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1470,6 +1507,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
     required String membershipId,
     required String gateId,
     required String name,
+    this.type = const Value.absent(),
     required bool allowed,
     this.restrictedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1481,6 +1519,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
     Expression<String>? membershipId,
     Expression<String>? gateId,
     Expression<String>? name,
+    Expression<String>? type,
     Expression<bool>? allowed,
     Expression<String>? restrictedAt,
     Expression<int>? rowid,
@@ -1489,6 +1528,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
       if (membershipId != null) 'membership_id': membershipId,
       if (gateId != null) 'gate_id': gateId,
       if (name != null) 'name': name,
+      if (type != null) 'type': type,
       if (allowed != null) 'allowed': allowed,
       if (restrictedAt != null) 'restricted_at': restrictedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1499,6 +1539,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
     Value<String>? membershipId,
     Value<String>? gateId,
     Value<String>? name,
+    Value<String?>? type,
     Value<bool>? allowed,
     Value<String?>? restrictedAt,
     Value<int>? rowid,
@@ -1507,6 +1548,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
       membershipId: membershipId ?? this.membershipId,
       gateId: gateId ?? this.gateId,
       name: name ?? this.name,
+      type: type ?? this.type,
       allowed: allowed ?? this.allowed,
       restrictedAt: restrictedAt ?? this.restrictedAt,
       rowid: rowid ?? this.rowid,
@@ -1524,6 +1566,9 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
     }
     if (allowed.present) {
       map['allowed'] = Variable<bool>(allowed.value);
@@ -1543,6 +1588,7 @@ class GateAccessesCompanion extends UpdateCompanion<GateAccessesData> {
           ..write('membershipId: $membershipId, ')
           ..write('gateId: $gateId, ')
           ..write('name: $name, ')
+          ..write('type: $type, ')
           ..write('allowed: $allowed, ')
           ..write('restrictedAt: $restrictedAt, ')
           ..write('rowid: $rowid')
@@ -5305,6 +5351,7 @@ typedef $$GateAccessesTableCreateCompanionBuilder =
       required String membershipId,
       required String gateId,
       required String name,
+      Value<String?> type,
       required bool allowed,
       Value<String?> restrictedAt,
       Value<int> rowid,
@@ -5314,6 +5361,7 @@ typedef $$GateAccessesTableUpdateCompanionBuilder =
       Value<String> membershipId,
       Value<String> gateId,
       Value<String> name,
+      Value<String?> type,
       Value<bool> allowed,
       Value<String?> restrictedAt,
       Value<int> rowid,
@@ -5359,6 +5407,11 @@ class $$GateAccessesTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5415,6 +5468,11 @@ class $$GateAccessesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get allowed => $composableBuilder(
     column: $table.allowed,
     builder: (column) => ColumnOrderings(column),
@@ -5463,6 +5521,9 @@ class $$GateAccessesTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
 
   GeneratedColumn<bool> get allowed =>
       $composableBuilder(column: $table.allowed, builder: (column) => column);
@@ -5527,6 +5588,7 @@ class $$GateAccessesTableTableManager
                 Value<String> membershipId = const Value.absent(),
                 Value<String> gateId = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String?> type = const Value.absent(),
                 Value<bool> allowed = const Value.absent(),
                 Value<String?> restrictedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5534,6 +5596,7 @@ class $$GateAccessesTableTableManager
                 membershipId: membershipId,
                 gateId: gateId,
                 name: name,
+                type: type,
                 allowed: allowed,
                 restrictedAt: restrictedAt,
                 rowid: rowid,
@@ -5543,6 +5606,7 @@ class $$GateAccessesTableTableManager
                 required String membershipId,
                 required String gateId,
                 required String name,
+                Value<String?> type = const Value.absent(),
                 required bool allowed,
                 Value<String?> restrictedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5550,6 +5614,7 @@ class $$GateAccessesTableTableManager
                 membershipId: membershipId,
                 gateId: gateId,
                 name: name,
+                type: type,
                 allowed: allowed,
                 restrictedAt: restrictedAt,
                 rowid: rowid,

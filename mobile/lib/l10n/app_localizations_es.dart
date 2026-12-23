@@ -757,6 +757,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gateExit => 'Salida';
 
   @override
+  String get gateTypeVehicle => 'Vehicular';
+
+  @override
+  String get gateTypePedestrian => 'Peatonal';
+
+  @override
   String get openGate => 'Abrir';
 
   @override

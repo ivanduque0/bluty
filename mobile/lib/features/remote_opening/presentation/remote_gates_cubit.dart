@@ -1,6 +1,7 @@
 import 'package:bluty/features/home/domain/profile_repository.dart';
 import 'package:bluty/features/opening/domain/access_decision.dart';
 import 'package:bluty/features/opening/domain/access_policy.dart';
+import 'package:bluty/features/opening/domain/opening_membership.dart';
 import 'package:bluty/features/opening/domain/opening_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -16,6 +17,7 @@ abstract class RemoteGate with _$RemoteGate {
     required String gateId,
     required String name,
     required AccessDecision decision,
+    @Default(GateType.unknown) GateType type,
   }) = _RemoteGate;
 }
 
@@ -60,6 +62,7 @@ class RemoteGatesCubit extends Cubit<RemoteGatesState> {
           RemoteGate(
             gateId: gateId,
             name: gate.name,
+            type: gate.type,
             decision: evaluateInternetAccess(
               membership: membership,
               gateId: gateId,

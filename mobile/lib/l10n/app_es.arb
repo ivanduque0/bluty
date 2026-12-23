@@ -212,6 +212,8 @@
   "signalWeak": "señal débil",
   "gateEntry": "Entrada",
   "gateExit": "Salida",
+  "gateTypeVehicle": "Vehicular",
+  "gateTypePedestrian": "Peatonal",
   "openGate": "Abrir",
   "deniedRestrictedByBuilding": "Restringido por el edificio",
   "deniedRestrictedForUnit": "Restringido para tu unidad",

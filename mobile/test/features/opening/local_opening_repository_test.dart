@@ -75,9 +75,12 @@ void main() {
               ),
             );
       }
-      for (final (gate, name, allowed, level) in [
-        ('g1', 'Portón vehicular', true, null),
-        ('g2', 'Gimnasio', false, 'unit'),
+      for (final (gate, name, type, allowed, level) in [
+        ('g1', 'Portón vehicular', 'vehicle', true, null),
+        ('g2', 'Gimnasio', 'pedestrian', false, 'unit'),
+        // Synced before gates had a type, and one this version doesn't know.
+        ('g3', 'Piscina', null, true, null),
+        ('g4', 'Muelle', 'boat', true, null),
       ]) {
         await db
             .into(db.gateAccesses)
@@ -86,6 +89,7 @@ void main() {
                 membershipId: 'm1',
                 gateId: gate,
                 name: name,
+                type: Value(type),
                 allowed: allowed,
                 restrictedAt: Value(level),
               ),
@@ -135,9 +139,16 @@ void main() {
           ],
           timeZone: 'America/Caracas',
           gates: {
-            'g1': GateAccess(name: 'Portón vehicular', allowed: true),
+            'g1': GateAccess(
+              name: 'Portón vehicular',
+              type: GateType.vehicle,
+              allowed: true,
+            ),
+            'g3': GateAccess(name: 'Piscina', allowed: true),
+            'g4': GateAccess(name: 'Muelle', allowed: true),
             'g2': GateAccess(
               name: 'Gimnasio',
+              type: GateType.pedestrian,
               allowed: false,
               restrictedAt: RestrictionLevel.unit,
             ),

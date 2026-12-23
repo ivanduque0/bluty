@@ -302,7 +302,7 @@ as List<String>,
 mixin _$NearbyGate {
 
  String get gateId; String get name;/// The membership it opens with (or the one that says why it can't).
- String get membershipId; AccessDecision get decision;
+ String get membershipId; AccessDecision get decision; GateType get type;
 /// Create a copy of NearbyGate
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -314,20 +314,20 @@ $NearbyGateCopyWith<NearbyGate> get copyWith => _$NearbyGateCopyWithImpl<NearbyG
 @override
 bool operator ==(Object other) {
   final _this = this as NearbyGate;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyGate&&(identical(other.gateId, _this.gateId) || other.gateId == _this.gateId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.membershipId, _this.membershipId) || other.membershipId == _this.membershipId)&&(identical(other.decision, _this.decision) || other.decision == _this.decision));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyGate&&(identical(other.gateId, _this.gateId) || other.gateId == _this.gateId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.membershipId, _this.membershipId) || other.membershipId == _this.membershipId)&&(identical(other.decision, _this.decision) || other.decision == _this.decision)&&(identical(other.type, _this.type) || other.type == _this.type));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NearbyGate;
-  return Object.hash(runtimeType,_this.gateId,_this.name,_this.membershipId,_this.decision);
+  return Object.hash(runtimeType,_this.gateId,_this.name,_this.membershipId,_this.decision,_this.type);
 }
 
 @override
 String toString() {
   final _this = this as NearbyGate;
-  return 'NearbyGate(gateId: ${_this.gateId}, name: ${_this.name}, membershipId: ${_this.membershipId}, decision: ${_this.decision})';
+  return 'NearbyGate(gateId: ${_this.gateId}, name: ${_this.name}, membershipId: ${_this.membershipId}, decision: ${_this.decision}, type: ${_this.type})';
 }
 
 
@@ -338,7 +338,7 @@ abstract mixin class $NearbyGateCopyWith<$Res>  {
   factory $NearbyGateCopyWith(NearbyGate value, $Res Function(NearbyGate) _then) = _$NearbyGateCopyWithImpl;
 @useResult
 $Res call({
- String gateId, String name, String membershipId, AccessDecision decision
+ String gateId, String name, String membershipId, AccessDecision decision, GateType type
 });
 
 
@@ -355,13 +355,14 @@ class _$NearbyGateCopyWithImpl<$Res>
 
 /// Create a copy of NearbyGate
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? gateId = null,Object? name = null,Object? membershipId = null,Object? decision = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? gateId = null,Object? name = null,Object? membershipId = null,Object? decision = null,Object? type = null,}) {
   return _then(NearbyGate(
 gateId: null == gateId ? _self.gateId : gateId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,membershipId: null == membershipId ? _self.membershipId : membershipId // ignore: cast_nullable_to_non_nullable
 as String,decision: null == decision ? _self.decision : decision // ignore: cast_nullable_to_non_nullable
-as AccessDecision,
+as AccessDecision,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as GateType,
   ));
 }
 /// Create a copy of NearbyGate
@@ -455,10 +456,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String gateId,  String name,  String membershipId,  AccessDecision decision)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String gateId,  String name,  String membershipId,  AccessDecision decision,  GateType type)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NearbyGate() when $default != null:
-return $default(_that.gateId,_that.name,_that.membershipId,_that.decision);case _:
+return $default(_that.gateId,_that.name,_that.membershipId,_that.decision,_that.type);case _:
   return orElse();
 
 }
@@ -476,10 +477,10 @@ return $default(_that.gateId,_that.name,_that.membershipId,_that.decision);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String gateId,  String name,  String membershipId,  AccessDecision decision)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String gateId,  String name,  String membershipId,  AccessDecision decision,  GateType type)  $default,) {final _that = this;
 switch (_that) {
 case _NearbyGate():
-return $default(_that.gateId,_that.name,_that.membershipId,_that.decision);case _:
+return $default(_that.gateId,_that.name,_that.membershipId,_that.decision,_that.type);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -496,10 +497,10 @@ return $default(_that.gateId,_that.name,_that.membershipId,_that.decision);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String gateId,  String name,  String membershipId,  AccessDecision decision)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String gateId,  String name,  String membershipId,  AccessDecision decision,  GateType type)?  $default,) {final _that = this;
 switch (_that) {
 case _NearbyGate() when $default != null:
-return $default(_that.gateId,_that.name,_that.membershipId,_that.decision);case _:
+return $default(_that.gateId,_that.name,_that.membershipId,_that.decision,_that.type);case _:
   return null;
 
 }
@@ -511,7 +512,7 @@ return $default(_that.gateId,_that.name,_that.membershipId,_that.decision);case 
 
 
 class _NearbyGate implements NearbyGate {
-  const _NearbyGate({required this.gateId, required this.name, required this.membershipId, required this.decision});
+  const _NearbyGate({required this.gateId, required this.name, required this.membershipId, required this.decision, this.type = GateType.unknown});
   
 
 @override final  String gateId;
@@ -519,6 +520,7 @@ class _NearbyGate implements NearbyGate {
 /// The membership it opens with (or the one that says why it can't).
 @override final  String membershipId;
 @override final  AccessDecision decision;
+@override@JsonKey() final  GateType type;
 
 /// Create a copy of NearbyGate
 /// with the given fields replaced by the non-null parameter values.
@@ -530,18 +532,18 @@ _$NearbyGateCopyWith<_NearbyGate> get copyWith => __$NearbyGateCopyWithImpl<_Nea
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NearbyGate&&(identical(other.gateId, gateId) || other.gateId == gateId)&&(identical(other.name, name) || other.name == name)&&(identical(other.membershipId, membershipId) || other.membershipId == membershipId)&&(identical(other.decision, decision) || other.decision == decision));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NearbyGate&&(identical(other.gateId, gateId) || other.gateId == gateId)&&(identical(other.name, name) || other.name == name)&&(identical(other.membershipId, membershipId) || other.membershipId == membershipId)&&(identical(other.decision, decision) || other.decision == decision)&&(identical(other.type, type) || other.type == type));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,gateId,name,membershipId,decision);
+    return Object.hash(runtimeType,gateId,name,membershipId,decision,type);
 }
 
 @override
 String toString() {
-    return 'NearbyGate(gateId: $gateId, name: $name, membershipId: $membershipId, decision: $decision)';
+    return 'NearbyGate(gateId: $gateId, name: $name, membershipId: $membershipId, decision: $decision, type: $type)';
 }
 
 
@@ -552,7 +554,7 @@ abstract mixin class _$NearbyGateCopyWith<$Res> implements $NearbyGateCopyWith<$
   factory _$NearbyGateCopyWith(_NearbyGate value, $Res Function(_NearbyGate) _then) = __$NearbyGateCopyWithImpl;
 @override @useResult
 $Res call({
- String gateId, String name, String membershipId, AccessDecision decision
+ String gateId, String name, String membershipId, AccessDecision decision, GateType type
 });
 
 
@@ -569,13 +571,14 @@ class __$NearbyGateCopyWithImpl<$Res>
 
 /// Create a copy of NearbyGate
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? gateId = null,Object? name = null,Object? membershipId = null,Object? decision = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? gateId = null,Object? name = null,Object? membershipId = null,Object? decision = null,Object? type = null,}) {
   return _then(_NearbyGate(
 gateId: null == gateId ? _self.gateId : gateId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,membershipId: null == membershipId ? _self.membershipId : membershipId // ignore: cast_nullable_to_non_nullable
 as String,decision: null == decision ? _self.decision : decision // ignore: cast_nullable_to_non_nullable
-as AccessDecision,
+as AccessDecision,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as GateType,
   ));
 }
 

@@ -285,7 +285,7 @@ as int,
 /// @nodoc
 mixin _$GateAccess {
 
- String get name; bool get allowed;/// Set when not `allowed`.
+ String get name; bool get allowed; GateType get type;/// Set when not `allowed`.
  RestrictionLevel? get restrictedAt;
 /// Create a copy of GateAccess
 /// with the given fields replaced by the non-null parameter values.
@@ -298,20 +298,20 @@ $GateAccessCopyWith<GateAccess> get copyWith => _$GateAccessCopyWithImpl<GateAcc
 @override
 bool operator ==(Object other) {
   final _this = this as GateAccess;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GateAccess&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.allowed, _this.allowed) || other.allowed == _this.allowed)&&(identical(other.restrictedAt, _this.restrictedAt) || other.restrictedAt == _this.restrictedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GateAccess&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.allowed, _this.allowed) || other.allowed == _this.allowed)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.restrictedAt, _this.restrictedAt) || other.restrictedAt == _this.restrictedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as GateAccess;
-  return Object.hash(runtimeType,_this.name,_this.allowed,_this.restrictedAt);
+  return Object.hash(runtimeType,_this.name,_this.allowed,_this.type,_this.restrictedAt);
 }
 
 @override
 String toString() {
   final _this = this as GateAccess;
-  return 'GateAccess(name: ${_this.name}, allowed: ${_this.allowed}, restrictedAt: ${_this.restrictedAt})';
+  return 'GateAccess(name: ${_this.name}, allowed: ${_this.allowed}, type: ${_this.type}, restrictedAt: ${_this.restrictedAt})';
 }
 
 
@@ -322,7 +322,7 @@ abstract mixin class $GateAccessCopyWith<$Res>  {
   factory $GateAccessCopyWith(GateAccess value, $Res Function(GateAccess) _then) = _$GateAccessCopyWithImpl;
 @useResult
 $Res call({
- String name, bool allowed, RestrictionLevel? restrictedAt
+ String name, bool allowed, GateType type, RestrictionLevel? restrictedAt
 });
 
 
@@ -339,11 +339,12 @@ class _$GateAccessCopyWithImpl<$Res>
 
 /// Create a copy of GateAccess
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? allowed = null,Object? restrictedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? allowed = null,Object? type = null,Object? restrictedAt = freezed,}) {
   return _then(GateAccess(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,allowed: null == allowed ? _self.allowed : allowed // ignore: cast_nullable_to_non_nullable
-as bool,restrictedAt: freezed == restrictedAt ? _self.restrictedAt : restrictedAt // ignore: cast_nullable_to_non_nullable
+as bool,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as GateType,restrictedAt: freezed == restrictedAt ? _self.restrictedAt : restrictedAt // ignore: cast_nullable_to_non_nullable
 as RestrictionLevel?,
   ));
 }
@@ -429,10 +430,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  bool allowed,  RestrictionLevel? restrictedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  bool allowed,  GateType type,  RestrictionLevel? restrictedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GateAccess() when $default != null:
-return $default(_that.name,_that.allowed,_that.restrictedAt);case _:
+return $default(_that.name,_that.allowed,_that.type,_that.restrictedAt);case _:
   return orElse();
 
 }
@@ -450,10 +451,10 @@ return $default(_that.name,_that.allowed,_that.restrictedAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  bool allowed,  RestrictionLevel? restrictedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  bool allowed,  GateType type,  RestrictionLevel? restrictedAt)  $default,) {final _that = this;
 switch (_that) {
 case _GateAccess():
-return $default(_that.name,_that.allowed,_that.restrictedAt);case _:
+return $default(_that.name,_that.allowed,_that.type,_that.restrictedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -470,10 +471,10 @@ return $default(_that.name,_that.allowed,_that.restrictedAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  bool allowed,  RestrictionLevel? restrictedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  bool allowed,  GateType type,  RestrictionLevel? restrictedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _GateAccess() when $default != null:
-return $default(_that.name,_that.allowed,_that.restrictedAt);case _:
+return $default(_that.name,_that.allowed,_that.type,_that.restrictedAt);case _:
   return null;
 
 }
@@ -485,11 +486,12 @@ return $default(_that.name,_that.allowed,_that.restrictedAt);case _:
 
 
 class _GateAccess implements GateAccess {
-  const _GateAccess({required this.name, required this.allowed, this.restrictedAt});
+  const _GateAccess({required this.name, required this.allowed, this.type = GateType.unknown, this.restrictedAt});
   
 
 @override final  String name;
 @override final  bool allowed;
+@override@JsonKey() final  GateType type;
 /// Set when not `allowed`.
 @override final  RestrictionLevel? restrictedAt;
 
@@ -503,18 +505,18 @@ _$GateAccessCopyWith<_GateAccess> get copyWith => __$GateAccessCopyWithImpl<_Gat
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GateAccess&&(identical(other.name, name) || other.name == name)&&(identical(other.allowed, allowed) || other.allowed == allowed)&&(identical(other.restrictedAt, restrictedAt) || other.restrictedAt == restrictedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GateAccess&&(identical(other.name, name) || other.name == name)&&(identical(other.allowed, allowed) || other.allowed == allowed)&&(identical(other.type, type) || other.type == type)&&(identical(other.restrictedAt, restrictedAt) || other.restrictedAt == restrictedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,name,allowed,restrictedAt);
+    return Object.hash(runtimeType,name,allowed,type,restrictedAt);
 }
 
 @override
 String toString() {
-    return 'GateAccess(name: $name, allowed: $allowed, restrictedAt: $restrictedAt)';
+    return 'GateAccess(name: $name, allowed: $allowed, type: $type, restrictedAt: $restrictedAt)';
 }
 
 
@@ -525,7 +527,7 @@ abstract mixin class _$GateAccessCopyWith<$Res> implements $GateAccessCopyWith<$
   factory _$GateAccessCopyWith(_GateAccess value, $Res Function(_GateAccess) _then) = __$GateAccessCopyWithImpl;
 @override @useResult
 $Res call({
- String name, bool allowed, RestrictionLevel? restrictedAt
+ String name, bool allowed, GateType type, RestrictionLevel? restrictedAt
 });
 
 
@@ -542,11 +544,12 @@ class __$GateAccessCopyWithImpl<$Res>
 
 /// Create a copy of GateAccess
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? allowed = null,Object? restrictedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? allowed = null,Object? type = null,Object? restrictedAt = freezed,}) {
   return _then(_GateAccess(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,allowed: null == allowed ? _self.allowed : allowed // ignore: cast_nullable_to_non_nullable
-as bool,restrictedAt: freezed == restrictedAt ? _self.restrictedAt : restrictedAt // ignore: cast_nullable_to_non_nullable
+as bool,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as GateType,restrictedAt: freezed == restrictedAt ? _self.restrictedAt : restrictedAt // ignore: cast_nullable_to_non_nullable
 as RestrictionLevel?,
   ));
 }

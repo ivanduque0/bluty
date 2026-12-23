@@ -46,6 +46,13 @@ const _controllersSchema6 =
     'CREATE TABLE controllers (id TEXT NOT NULL PRIMARY KEY, '
     'contract_id TEXT NOT NULL, name TEXT, ble_name TEXT NOT NULL)';
 
+/// `gate_accesses` as schemas 1 to 7 had it (before the gates' type).
+const _gateAccessesBeforeSchema8 =
+    'CREATE TABLE gate_accesses (membership_id TEXT NOT NULL REFERENCES '
+    'memberships (id) ON DELETE CASCADE, gate_id TEXT NOT NULL, '
+    'name TEXT NOT NULL, allowed INTEGER NOT NULL, restricted_at TEXT, '
+    'PRIMARY KEY (membership_id, gate_id))';
+
 PendingEventsCompanion _pendingEvent(String id) =>
     PendingEventsCompanion.insert(
       id: id,
@@ -226,6 +233,7 @@ void main() {
         setup: (raw) => raw
           ..execute(_membershipsBeforeSchema5)
           ..execute(_controllersBeforeSchema6)
+          ..execute(_gateAccessesBeforeSchema8)
           ..execute(
             'CREATE TABLE users (id TEXT NOT NULL PRIMARY KEY, '
             'full_name TEXT NOT NULL, phone TEXT NOT NULL)',
@@ -261,6 +269,7 @@ void main() {
         setup: (raw) => raw
           ..execute(_membershipsBeforeSchema5)
           ..execute(_controllersBeforeSchema6)
+          ..execute(_gateAccessesBeforeSchema8)
           ..execute(
             "INSERT INTO memberships VALUES ('m1', 'primary', 0, 'always', "
             "'un1', 'Apto 301', 'c1', 'Torres del Parque', "
@@ -291,6 +300,7 @@ void main() {
         setup: (raw) => raw
           ..execute(_membershipsSchema5)
           ..execute(_controllersBeforeSchema6)
+          ..execute(_gateAccessesBeforeSchema8)
           ..execute(
             "INSERT INTO controllers VALUES ('ctl1', 'c1', 'BLUTY-AAA')",
           )
@@ -310,6 +320,7 @@ void main() {
         setup: (raw) => raw
           ..execute(_membershipsSchema5)
           ..execute(_controllersSchema6)
+          ..execute(_gateAccessesBeforeSchema8)
           ..userVersion = 6,
       ),
     );
@@ -317,6 +328,32 @@ void main() {
     expect(await db.select(db.pendingEvents).get(), isEmpty);
     await db.into(db.pendingEvents).insert(_pendingEvent('e1'));
     expect(await db.select(db.pendingEvents).get(), hasLength(1));
+  });
+
+  test("upgrading from schema 7 adds the gates' type, unknown until the next "
+      'sync, and keeps the queue', () async {
+    await db.close();
+    db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(_membershipsSchema5)
+          ..execute(_controllersSchema6)
+          ..execute(_gateAccessesBeforeSchema8)
+          ..execute(
+            "INSERT INTO memberships VALUES ('m1', 'primary', 0, 'always', "
+            "'un1', 'Apto 301', 'c1', 'Torres del Parque', "
+            "'America/Caracas', 0, 2, 4, 3)",
+          )
+          ..execute(
+            "INSERT INTO gate_accesses VALUES ('m1', 'g1', 'Garage', 1, NULL)",
+          )
+          ..userVersion = 7,
+      ),
+    );
+
+    final gate = await db.select(db.gateAccesses).getSingle();
+
+    expect((gate.name, gate.allowed, gate.type), ('Garage', true, null));
   });
 
   test('the queue of attempts survives signing out and syncing, to the '
@@ -341,6 +378,7 @@ void main() {
         setup: (raw) => raw
           ..execute(_membershipsBeforeSchema5)
           ..execute(_controllersBeforeSchema6)
+          ..execute(_gateAccessesBeforeSchema8)
           ..userVersion = 3,
       ),
     );

@@ -63,6 +63,11 @@ class LocalOpeningRepository implements OpeningRepository {
               if (g.membershipId == m.id)
                 g.gateId: GateAccess(
                   name: g.name,
+                  type: switch (g.type) {
+                    'vehicle' => GateType.vehicle,
+                    'pedestrian' => GateType.pedestrian,
+                    _ => GateType.unknown,
+                  },
                   allowed: g.allowed,
                   restrictedAt: _level(g.restrictedAt),
                 ),

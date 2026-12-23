@@ -58,6 +58,9 @@ class GateAccesses extends Table {
       text().references(Memberships, #id, onDelete: KeyAction.cascade)();
   TextColumn get gateId => text()();
   TextColumn get name => text()();
+
+  /// "vehicle" or "pedestrian"; null until the first sync that brings it.
+  TextColumn get type => text().nullable()();
   BoolColumn get allowed => boolean()();
 
   /// Widest level that restricts it ("contract", "unit", "membership").
@@ -206,9 +209,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// 2: [Users] and [Preferences]. 3: the bound phone in [Users].
   /// 4: [DeviceSettings]. 5: the contract's limits in [Memberships].
-  /// 6: the controllers' names. 7: [PendingEvents].
+  /// 6: the controllers' names. 7: [PendingEvents]. 8: the gates' type.
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -229,6 +232,7 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 6) await migrator.addColumn(controllers, controllers.name);
       if (from < 7) await migrator.createTable(pendingEvents);
+      if (from < 8) await migrator.addColumn(gateAccesses, gateAccesses.type);
     },
     // SQLite leaves foreign keys (and so the cascades) off unless asked.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

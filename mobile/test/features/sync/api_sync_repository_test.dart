@@ -6,6 +6,7 @@ import 'package:bluty/api/generated/clients/app_sync_client.dart';
 import 'package:bluty/api/generated/models/effective_access_dto.dart';
 import 'package:bluty/api/generated/models/gate_access_dto.dart';
 import 'package:bluty/api/generated/models/gate_access_dto_restricted_at.dart';
+import 'package:bluty/api/generated/models/gate_access_dto_type.dart';
 import 'package:bluty/api/generated/models/schedule_window_dto.dart';
 import 'package:bluty/api/generated/models/schedule_window_dto_day_of_week.dart';
 import 'package:bluty/api/generated/models/service_access_dto.dart';
@@ -80,12 +81,14 @@ SyncMembershipDto _membership(
       GateAccessDto(
         restrictedAt: null,
         gateId: 'g1',
+        type: GateAccessDtoType.vehicle,
         name: 'Main gate',
         allowed: true,
       ),
       GateAccessDto(
         restrictedAt: GateAccessDtoRestrictedAt.unit,
         gateId: 'g2',
+        type: GateAccessDtoType.pedestrian,
         name: 'Garage',
         allowed: false,
       ),
@@ -237,8 +240,14 @@ void main() {
         db.gateAccesses,
       )..where((g) => g.membershipId.equals('m1'))).get();
       expect(
-        {for (final g in gates) (g.gateId, g.name, g.allowed, g.restrictedAt)},
-        {('g1', 'Main gate', true, null), ('g2', 'Garage', false, 'unit')},
+        {
+          for (final g in gates)
+            (g.gateId, g.name, g.type, g.allowed, g.restrictedAt),
+        },
+        {
+          ('g1', 'Main gate', 'vehicle', true, null),
+          ('g2', 'Garage', 'pedestrian', false, 'unit'),
+        },
       );
 
       final services = await db.select(db.serviceAccesses).get();
