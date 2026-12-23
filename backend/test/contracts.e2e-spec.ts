@@ -221,6 +221,33 @@ describe('Contracts, units and gates (e2e)', () => {
       ]);
     });
 
+    it('stores the type of a gate: vehicle by default, kept by a rename', async () => {
+      const { id } = await createContract();
+      const gates = `/cms/contracts/${id}/gates`;
+      const gate = (
+        await auth(http().post(gates)).send({ name: 'Door' }).expect(201)
+      ).body as { id: string; type: string };
+      expect(gate.type).toBe('vehicle');
+
+      await auth(http().patch(`${gates}/${gate.id}`))
+        .send({ name: 'Door', type: 'pedestrian' })
+        .expect(200);
+      await auth(http().patch(`${gates}/${gate.id}`))
+        .send({ name: 'Side door' })
+        .expect(200);
+      const listed = await auth(http().get(gates)).expect(200);
+      expect(listed.body).toEqual([
+        expect.objectContaining({ name: 'Side door', type: 'pedestrian' }),
+      ]);
+
+      await auth(http().post(gates))
+        .send({ name: 'Other', type: 'elevator' })
+        .expect(400);
+      await auth(http().patch(`${gates}/${gate.id}`))
+        .send({ name: 'Side door', type: null })
+        .expect(400);
+    });
+
     it('refuses to delete a gate while an actuator is installed on it', async () => {
       const { id } = await createContract();
       const gate = (

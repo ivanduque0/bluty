@@ -6,8 +6,8 @@ import type {
 import { effectiveAccess } from './effective-access.js';
 
 const gates = [
-  { id: 'main', name: 'Main gate' },
-  { id: 'pedestrian', name: 'Pedestrian door' },
+  { id: 'main', name: 'Main gate', type: 'vehicle' as const },
+  { id: 'pedestrian', name: 'Pedestrian door', type: 'pedestrian' as const },
 ];
 
 function restrictions(input: {
@@ -48,12 +48,14 @@ describe('effectiveAccess', () => {
       {
         gateId: 'main',
         name: 'Main gate',
+        type: 'vehicle',
         allowed: false,
         restrictedAt: 'unit',
       },
       {
         gateId: 'pedestrian',
         name: 'Pedestrian door',
+        type: 'pedestrian',
         allowed: false,
         restrictedAt: 'membership',
       },

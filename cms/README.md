@@ -14,7 +14,7 @@ Web administration panel for Bluty: buildings, units, gates, members, schedules,
 | CMS users  | `/cms-users` | Admin accounts. Everyone sees them; super admins create, delete and set passwords                                                                                                                                                                                                                                                                                     |
 | My account | `/account`   | Your details and your password                                                                                                                                                                                                                                                                                                                                        |
 
-Staff and super admins use the same panel; what only super admins can do is hidden for staff and also refused by the API.
+Staff and super admins use the same panel (technicians can't log in: they only use the [board programmer](../firmware/programmer/README.md)); what only super admins can do is hidden for staff and also refused by the API.
 
 ## How it talks to the API
 
@@ -51,7 +51,7 @@ cp .env.example .env
 | `CMS_PROXY_SECRET`      | Same value as in `backend/.env`. Lets the API trust the browser IP this server forwards, so login limits count per person instead of per CMS server                                                                         | —                       |
 | `TRUSTED_PROXY_HOPS`    | Proxies in front of the CMS that append the browser's IP to `X-Forwarded-For` (browsers can send that header too, so only their entries are trusted). `0`: nothing in front, no IP forwarded. Behind one load balancer: `1` | `0`                     |
 
-**With Docker** (from the repository root), together with the whole stack: PostgreSQL, the migrate job, the MQTT broker, Redis and the API. The broker needs its certificates first (`docker/mosquitto/certs.sh init`, see [docker/mosquitto/README.md](../docker/mosquitto/README.md)); the full setup is in [Getting started](../README.md#getting-started):
+**With Docker** (from the repository root), together with the whole stack: PostgreSQL, the migrate job, the MQTT broker, Redis and the API. The full setup is in [Getting started](../README.md#getting-started):
 
 ```bash
 docker compose up -d --build                                # compiled, non-root image

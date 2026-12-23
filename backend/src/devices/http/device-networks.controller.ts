@@ -60,7 +60,10 @@ const uuid = () => new ParseUUIDPipe();
 @ApiTags('Device networks')
 @ApiBearerAuth(CMS_BEARER_AUTH)
 @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
-@ApiForbiddenResponse({ description: 'Only super admins manage devices' })
+@ApiForbiddenResponse({
+  description:
+    'Only super admins manage devices; technicians only read what a board needs',
+})
 @ApiNotFoundResponse({
   type: DomainErrorResponseDto,
   description: 'CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND',
@@ -100,6 +103,7 @@ export class DeviceNetworksController {
 
   /** List a contract's networks, ordered by name, without passwords. */
   @Get()
+  @CmsRoles('super_admin', 'technician')
   async list(
     @Param('contractId', uuid()) contractId: string,
   ): Promise<DeviceNetworkResponseDto[]> {

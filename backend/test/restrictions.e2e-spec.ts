@@ -118,12 +118,14 @@ describe('Restrictions (e2e)', () => {
         {
           gateId: mainGate,
           name: 'Main gate',
+          type: 'vehicle',
           allowed: false,
           restrictedAt: 'contract',
         },
         {
           gateId: sideGate,
           name: 'Side door',
+          type: 'vehicle',
           allowed: true,
           restrictedAt: null,
         },

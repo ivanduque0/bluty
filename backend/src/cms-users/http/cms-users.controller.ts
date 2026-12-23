@@ -70,7 +70,7 @@ export class CmsUsersController {
 
   /**
    * Change your own password, confirming the current one. Ends every session, including
-   * this one, and returns a fresh session to keep working. Any CMS role. Audited.
+   * this one, and returns a fresh session to keep working. Super admins and staff. Audited.
    */
   // Declared before the ":id" routes, so "me" isn't read as an id.
   @Post('me/password')
@@ -91,7 +91,7 @@ export class CmsUsersController {
     return this.changeOwnPassword.execute(actor, body);
   }
 
-  /** List active CMS users. Any CMS role. */
+  /** List active CMS users. Super admins and staff. */
   @Get()
   async list(): Promise<CmsUserResponseDto[]> {
     return (await this.listCmsUsers.execute()).map(CmsUserResponseDto.from);

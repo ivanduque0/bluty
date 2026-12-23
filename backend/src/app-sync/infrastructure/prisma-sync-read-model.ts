@@ -54,7 +54,7 @@ export class PrismaSyncReadModel extends SyncReadModel {
     if (contractIds.length === 0) return [];
     return this.db.gate.findMany({
       where: { contractId: { in: contractIds }, deletedAt: null },
-      select: { id: true, contractId: true, name: true },
+      select: { id: true, contractId: true, name: true, type: true },
       orderBy: { name: 'asc' },
     });
   }

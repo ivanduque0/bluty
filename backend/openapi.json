@@ -248,7 +248,7 @@
             "cms": []
           }
         ],
-        "summary": "Change your own password, confirming the current one. Ends every session, including\nthis one, and returns a fresh session to keep working. Any CMS role. Audited.",
+        "summary": "Change your own password, confirming the current one. Ends every session, including\nthis one, and returns a fresh session to keep working. Super admins and staff. Audited.",
         "tags": [
           "CMS users"
         ]
@@ -281,7 +281,7 @@
             "cms": []
           }
         ],
-        "summary": "List active CMS users. Any CMS role.",
+        "summary": "List active CMS users. Super admins and staff.",
         "tags": [
           "CMS users"
         ]
@@ -1070,7 +1070,7 @@
     },
     "/cms/contracts/{contractId}/gates/{gateId}": {
       "patch": {
-        "operationId": "Gates_rename",
+        "operationId": "Gates_update",
         "parameters": [
           {
             "name": "contractId",
@@ -1139,7 +1139,7 @@
             "cms": []
           }
         ],
-        "summary": "Rename a gate. Audited with before/after.",
+        "summary": "Change a gate's name and, when sent, its type. Audited with before/after.",
         "tags": [
           "Gates"
         ]
@@ -4053,7 +4053,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4116,7 +4116,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4196,7 +4196,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4257,7 +4257,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4317,7 +4317,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4397,7 +4397,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4473,7 +4473,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4541,7 +4541,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4610,7 +4610,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4678,7 +4678,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, CONTROLLER_NOT_FOUND, ACTUATOR_NOT_FOUND, DEVICE_LINK_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4750,7 +4750,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4813,7 +4813,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4893,7 +4893,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -4954,7 +4954,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -5034,7 +5034,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND, GATE_NOT_FOUND, ACTUATOR_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -5119,7 +5119,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -5182,7 +5182,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -5262,7 +5262,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -5323,7 +5323,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -5413,7 +5413,7 @@
             "description": "Missing or invalid access token"
           },
           "403": {
-            "description": "Only super admins manage devices"
+            "description": "Only super admins manage devices; technicians only read what a board needs"
           },
           "404": {
             "description": "CONTRACT_NOT_FOUND or NETWORK_NOT_FOUND",
@@ -6174,7 +6174,8 @@
           "role": {
             "enum": [
               "super_admin",
-              "staff"
+              "staff",
+              "technician"
             ],
             "type": "string",
             "example": "super_admin"
@@ -6232,7 +6233,8 @@
           "role": {
             "enum": [
               "super_admin",
-              "staff"
+              "staff",
+              "technician"
             ],
             "type": "string",
             "example": "staff"
@@ -6268,7 +6270,8 @@
           "role": {
             "enum": [
               "super_admin",
-              "staff"
+              "staff",
+              "technician"
             ],
             "type": "string",
             "example": "staff"
@@ -6517,6 +6520,14 @@
             "example": "Main gate",
             "minLength": 1,
             "maxLength": 80
+          },
+          "type": {
+            "description": "Who it is for. When omitted, a new gate is a vehicle one and an existing one keeps its type.",
+            "enum": [
+              "vehicle",
+              "pedestrian"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -6538,6 +6549,14 @@
             "type": "string",
             "example": "Main gate"
           },
+          "type": {
+            "description": "Who it is for.",
+            "enum": [
+              "vehicle",
+              "pedestrian"
+            ],
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -6551,6 +6570,7 @@
           "id",
           "contractId",
           "name",
+          "type",
           "createdAt",
           "updatedAt"
         ]
@@ -7266,6 +7286,14 @@
       "GateAccessDto": {
         "type": "object",
         "properties": {
+          "type": {
+            "description": "Who it is for.",
+            "enum": [
+              "vehicle",
+              "pedestrian"
+            ],
+            "type": "string"
+          },
           "restrictedAt": {
             "nullable": true,
             "description": "Widest level that restricts it; null when allowed.",
@@ -7289,6 +7317,7 @@
           }
         },
         "required": [
+          "type",
           "restrictedAt",
           "gateId",
           "name",

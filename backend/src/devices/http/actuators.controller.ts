@@ -59,7 +59,10 @@ const uuid = () => new ParseUUIDPipe();
 @ApiTags('Actuators')
 @ApiBearerAuth(CMS_BEARER_AUTH)
 @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
-@ApiForbiddenResponse({ description: 'Only super admins manage devices' })
+@ApiForbiddenResponse({
+  description:
+    'Only super admins manage devices; technicians only read what a board needs',
+})
 @ApiNotFoundResponse({
   type: DomainErrorResponseDto,
   description:
@@ -100,6 +103,7 @@ export class ActuatorsController {
 
   /** List a contract's actuators, ordered by IP address. */
   @Get()
+  @CmsRoles('super_admin', 'technician')
   async list(
     @Param('contractId', uuid()) contractId: string,
   ): Promise<ActuatorResponseDto[]> {
@@ -140,6 +144,7 @@ export class ActuatorsController {
    * rate-limited per user. Audited, without secrets.
    */
   @Post(':actuatorId/provisioning')
+  @CmsRoles('super_admin', 'technician')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @UseGuards(ThrottlerGuard)

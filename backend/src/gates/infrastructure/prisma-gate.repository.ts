@@ -3,7 +3,7 @@ import { isUniqueViolation } from '../../shared/infrastructure/prisma-errors.js'
 import type { PrismaExecutor } from '../../shared/infrastructure/prisma-executor.js';
 import { GateRepository } from '../application/ports/gate.repository.js';
 import { GateNameTakenError } from '../domain/gate-errors.js';
-import type { Gate } from '../domain/gate.js';
+import type { Gate, GateType } from '../domain/gate.js';
 
 export class PrismaGateRepository extends GateRepository {
   constructor(private readonly db: PrismaExecutor) {
@@ -57,7 +57,11 @@ export class PrismaGateRepository extends GateRepository {
     return count > 0;
   }
 
-  async create(gate: { contractId: string; name: string }): Promise<Gate> {
+  async create(gate: {
+    contractId: string;
+    name: string;
+    type: GateType;
+  }): Promise<Gate> {
     // The partial unique index (contract_id, name) WHERE deleted_at IS NULL covers the
     // race between existsActiveName and this insert.
     try {
@@ -68,10 +72,13 @@ export class PrismaGateRepository extends GateRepository {
     }
   }
 
-  async rename(id: string, name: string): Promise<Gate> {
+  async update(
+    id: string,
+    changes: { name: string; type: GateType },
+  ): Promise<Gate> {
     try {
       return toDomain(
-        await this.db.gate.update({ where: { id }, data: { name } }),
+        await this.db.gate.update({ where: { id }, data: changes }),
       );
     } catch (error) {
       if (isUniqueViolation(error)) throw new GateNameTakenError();
@@ -89,6 +96,7 @@ function toDomain(row: GateRow): Gate {
     id: row.id,
     contractId: row.contractId,
     name: row.name,
+    type: row.type,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     deletedAt: row.deletedAt,

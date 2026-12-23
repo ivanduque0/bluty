@@ -15,7 +15,13 @@ import {
 
 export type LoginState =
   | { error?: undefined }
-  | { error: 'invalid_credentials' | 'too_many_attempts' | 'unavailable' };
+  | {
+      error:
+        | 'invalid_credentials'
+        | 'no_access'
+        | 'too_many_attempts'
+        | 'unavailable';
+    };
 
 const loginSchema = z.object({
   email: z.string().trim().min(1),
@@ -29,7 +35,20 @@ const loginSchema = z.object({
   locale: z.string().optional(),
 });
 
-/** Logs in through the API and keeps the tokens in httpOnly cookies. */
+/** Ends the session on the API; the caller goes on even if it can't be told. */
+async function revoke(refreshToken: string): Promise<void> {
+  await fetch(`${apiUrl()}/cms/auth/logout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+    cache: 'no-store',
+  }).catch(() => undefined);
+}
+
+/**
+ * Logs in through the API and keeps the tokens in httpOnly cookies. Technicians have
+ * an account but no access to the CMS (the API refuses them its routes too).
+ */
 export async function login(
   _previous: LoginState,
   form: FormData,
@@ -60,7 +79,20 @@ export async function login(
     };
   }
 
-  writeSession(await cookies(), (await response.json()) as SessionTokens);
+  const tokens = (await response.json()) as SessionTokens;
+  const account = await fetch(`${apiUrl()}/cms/auth/me`, {
+    headers: { Authorization: `Bearer ${tokens.accessToken}` },
+    cache: 'no-store',
+  }).catch(() => null);
+  const role = account?.ok
+    ? ((await account.json()) as { role: string }).role
+    : undefined;
+  if (role !== 'super_admin' && role !== 'staff') {
+    await revoke(tokens.refreshToken);
+    return { error: role ? 'no_access' : 'unavailable' };
+  }
+
+  writeSession(await cookies(), tokens);
   const prefix = locale && locale !== routing.defaultLocale ? `/${locale}` : '';
   redirect(`${prefix}${next ?? '/'}`);
 }
@@ -69,14 +101,7 @@ export async function login(
 export async function logout(form: FormData): Promise<void> {
   const store = await cookies();
   const refreshToken = store.get(REFRESH_COOKIE)?.value;
-  if (refreshToken) {
-    await fetch(`${apiUrl()}/cms/auth/logout`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-      cache: 'no-store',
-    }).catch(() => undefined);
-  }
+  if (refreshToken) await revoke(refreshToken);
   clearSession(store);
   const locale = form.get('locale');
   redirect(

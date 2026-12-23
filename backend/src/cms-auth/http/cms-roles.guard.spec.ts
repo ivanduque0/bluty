@@ -21,11 +21,30 @@ function guardRequiring(roles: CmsRole[] | undefined): CmsRolesGuard {
 
 const superAdmin: CmsPrincipal = { id: 'u1', role: 'super_admin' };
 const staff: CmsPrincipal = { id: 'u2', role: 'staff' };
+const technician: CmsPrincipal = { id: 'u3', role: 'technician' };
 
 describe('CmsRolesGuard', () => {
-  it('allows any authenticated CMS user when no roles are required', () => {
-    expect(guardRequiring(undefined).canActivate(contextFor(staff))).toBe(true);
-    expect(guardRequiring([]).canActivate(contextFor(staff))).toBe(true);
+  it.each([
+    ['no roles', undefined],
+    ['an empty list', []],
+  ])('with %s, allows the roles that use the CMS only', (_case, roles) => {
+    const guard = guardRequiring(roles);
+
+    expect(guard.canActivate(contextFor(superAdmin))).toBe(true);
+    expect(guard.canActivate(contextFor(staff))).toBe(true);
+    // A route that forgets to name its roles stays closed to technicians.
+    expect(() => guard.canActivate(contextFor(technician))).toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('allows a technician where the route names the role', () => {
+    const guard = guardRequiring(['super_admin', 'technician']);
+
+    expect(guard.canActivate(contextFor(technician))).toBe(true);
+    expect(() => guard.canActivate(contextFor(staff))).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('allows users with a required role', () => {

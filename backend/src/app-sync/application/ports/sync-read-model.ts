@@ -3,6 +3,7 @@ import type {
   ScheduleMode,
 } from '../../../access/domain/access-policy.js';
 import type { ScheduleRule } from '../../../access/domain/schedule.js';
+import type { GateType } from '../../../gates/domain/gate.js';
 
 export interface SyncMembership {
   id: string;
@@ -28,6 +29,7 @@ export interface SyncGate {
   id: string;
   contractId: string;
   name: string;
+  type: GateType;
 }
 
 export interface SyncController {

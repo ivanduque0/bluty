@@ -7,8 +7,9 @@ import type { NameFormState } from '@/components/page/name-form-dialog';
 import { actionApi, endSession } from '@/lib/api/action-api';
 
 const nameSchema = z.string().trim().min(1).max(80);
+const typeSchema = z.enum(['vehicle', 'pedestrian']).optional();
 
-/** Creates a gate (no `gateId` in the form) or renames one. */
+/** Creates a gate (no `gateId` in the form) or changes one's name and type. */
 export async function saveGate(
   _previous: NameFormState,
   form: FormData,
@@ -20,9 +21,12 @@ export async function saveGate(
 
   const parsed = nameSchema.safeParse(name);
   if (!parsed.success) return { error: 'invalid', value: name };
+  // The form only offers valid types: anything else isn't the user's to fix.
+  const type = typeSchema.safeParse(form.get('type') ?? undefined);
+  if (!type.success) return { error: 'unavailable', value: name };
 
   const api = (await actionApi()) ?? (await endSession(locale));
-  const body = { name: parsed.data };
+  const body = { name: parsed.data, ...(type.data && { type: type.data }) };
   const result = await (
     gateId
       ? api.PATCH('/cms/contracts/{contractId}/gates/{gateId}', {

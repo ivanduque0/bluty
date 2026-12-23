@@ -277,7 +277,7 @@ App users log in with **only their phone number**. The account is bound to **one
 
 ### 4.7 CMS login
 
-CMS users (`super_admin`, `staff`) log in with **email + password**; the CMS has no sign-up, the first super admin is created from the command line.
+CMS users (`super_admin`, `staff`) and technicians (`technician`, who only use the board programmer) log in with **email + password**; the CMS has no sign-up, the first super admin is created from the command line.
 
 - Passwords hashed with **Argon2id**. Unknown emails, wrong passwords and deleted accounts return the same error, and an unknown email still runs a dummy hash, so responses don't reveal which emails exist.
 - **Access token:** short-lived JWT (15 min, audience `bluty-cms`, its own secret). **Refresh token:** opaque `<id>.<secret>`, only a SHA-256 hash stored, **rotated on every use**. Presenting an already rotated token is treated as theft and revokes all of that user's sessions, except within **10 seconds** of its rotation: then two requests of the same browser raced to renew (e.g. a page and a prefetch), so the loser gets `REFRESH_TOKEN_JUST_ROTATED`, nothing is revoked, and the CMS reloads the page with the cookies the winner set. App refresh tokens rotate the same way, with two differences: within the 10 seconds the app gets the generic invalid-token error (still revoking nothing), and a reuse after them revokes only that device's sessions (app tokens are bound to the phone, see 4.6). A token ended any other way (logout, password change, account deletion) is just refused, so a browser still holding one can't end the sessions started since.
@@ -343,6 +343,7 @@ erDiagram
         uuid id PK
         uuid contract_id FK
         string name
+        enum type "vehicle | pedestrian"
         timestamptz deleted_at "nullable, soft delete"
     }
     DEVICE_NETWORK {
@@ -475,7 +476,7 @@ erDiagram
         uuid id PK
         string email "unique"
         string full_name
-        string role "super_admin | staff"
+        string role "super_admin | staff | technician"
         timestamptz deleted_at "nullable, soft delete"
     }
     CMS_REFRESH_TOKEN {
@@ -522,11 +523,13 @@ Notes:
 - `ip_address` uses PostgreSQL's `inet` type, so invalid addresses are rejected. Uniqueness across both tables within a site is validated in the API.
 - Controller secrets and local keys are **encrypted** (not hashed) in the database: the backend must send controller secrets to authorised apps, and each controller its actuators' IPs and keys (and each actuator its controllers' IPs and keys, at installation).
 - **CMS users** (`cms_user`) are a separate entity from app users (`app_user`): different login, different permissions. App and CMS tokens use different JWT audiences and signing keys, so an app token can't call CMS endpoints.
-- CMS roles: **`super_admin`** (owner of the platform) and **`staff`** (people who operate the CMS day to day). Both have full access to every contract and feature, **except**:
+- CMS roles: **`super_admin`** (owner of the platform), **`staff`** (people who operate the CMS day to day) and **`technician`** (people who install the boards). The first two have full access to every contract and feature, **except**:
   - **managing CMS accounts**: only `super_admin` can create or delete CMS accounts and reset another account's password;
   - **devices** (controllers, actuators, their links, secrets and keys): only `super_admin`, reads included. A mistaken change there stops gates from opening, and staff work on operations, not installations.
 
-  Permissions are checked through a single guard.
+  A **technician** has no access to the CMS: its login refuses them. They sign in to the board programmer ([`firmware/programmer`](../firmware/programmer/README.md)) and the API only lets them list contracts, gates, networks (without passwords), controllers, their links and actuators, and read a board's provisioning data with their own password, audited like a super admin's.
+
+  Permissions are checked through a single guard. A route that names no roles is for `super_admin` and `staff`, so a new one stays closed to technicians until it says otherwise.
 
 ## 6. MQTT topics
 
@@ -553,7 +556,7 @@ Offline backlog: an `online` controller's BLE backup reports go through a backlo
 | CMS authentication | Email + password (Argon2id); 15-min JWT with its own audience and secret; rotating refresh tokens with reuse detection; rate-limited login (see 4.7) |
 | Authorisation | Membership, role, schedule and restrictions checked by the backend (remote opens) and by the app (BLE opens) |
 | Member self-management | Primary members can only act on secondary/employee memberships of their own unit; ownership checked in the API on every request (protects against IDOR) |
-| CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts, reset their passwords and manage devices; enforced by a single permission guard |
+| CMS permissions | CMS roles `super_admin` and `staff`; same access to operations, but only `super_admin` can create or delete CMS accounts, reset their passwords and manage devices. A `technician` can't use the CMS, only read what the board programmer needs; enforced by a single permission guard |
 | Device identity | Unique X.509 certificate per `online` device, mutual TLS to the broker |
 | BLE opening | Challenge–response (HMAC-SHA256 over a single-use device nonce) with a per-device secret that never travels over BLE; secret kept in platform secure storage (Keychain / Keystore); app refuses to open after 7 days without sync. Accepted risks in [ADR-0004](adr/0004-ble-challenge-response.md) |
 | Local network | Controller → actuator HMAC challenge–response (local key never sent) + source IP filter; devices on a dedicated Wi-Fi network separate from residents |

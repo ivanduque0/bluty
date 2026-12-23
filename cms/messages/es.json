@@ -19,6 +19,7 @@
     "logout": "Cerrar sesión",
     "errors": {
       "invalid_credentials": "Correo o contraseña incorrectos.",
+      "no_access": "Tu cuenta de técnico no tiene acceso al CMS. Úsala en el programador.",
       "too_many_attempts": "Demasiados intentos. Espera un minuto e intenta de nuevo.",
       "unavailable": "No se pudo conectar con el servidor. Intenta de nuevo."
     },
@@ -32,7 +33,8 @@
   },
   "roles": {
     "super_admin": "Superadministrador",
-    "staff": "Personal"
+    "staff": "Personal",
+    "technician": "Técnico"
   },
   "nav": {
     "section": "Administración",
@@ -413,7 +415,7 @@
       "title": "Datos de provisión de {name}",
       "description": "Para cargar el controlador (o reemplazar su placa) con su secreto actual, sin rotarlo: así ninguna app tiene que volver a sincronizar. Confirma tu contraseña.",
       "shownDescription": "Cópialos para tools/provision.py, como explica firmware/FLASHING.md.",
-      "onlineSteps": "Es un controlador en línea: antes, en la raíz del repositorio, crea su certificado con docker/mosquitto/certs.sh client {id} y agrega la IP de este computador al certificado del broker con docker/mosquitto/certs.sh broker {placeholder}, y reemplaza {placeholder} por esa IP en los dos comandos (firmware/FLASHING.md).",
+      "onlineSteps": "Es un controlador en línea: antes, en la raíz del repositorio, crea su certificado con docker/mosquitto/certs.sh client {id} y reemplaza {placeholder} por la IP de este computador (firmware/FLASHING.md).",
       "submit": "Ver datos",
       "controllerId": "ID del controlador",
       "secret": "Secreto",
@@ -736,7 +738,8 @@
     "you": "Tú",
     "roles": {
       "super_admin": "Superadministrador",
-      "staff": "Personal"
+      "staff": "Personal",
+      "technician": "Técnico"
     },
     "rowActions": "Acciones de «{name}»",
     "delete": "Eliminar",
@@ -762,10 +765,12 @@
       "role": "Rol",
       "roles": {
         "staff": "Personal",
+        "technician": "Técnico",
         "super_admin": "Superadministrador"
       },
       "roleDescriptions": {
         "staff": "Opera el día a día: contratos, unidades, miembros, horarios y restricciones.",
+        "technician": "Solo programa las placas con el programador. No entra al CMS.",
         "super_admin": "Además gestiona los usuarios del CMS y los dispositivos."
       },
       "password": "Contraseña inicial",
@@ -950,17 +955,26 @@
     "title": "Puertas",
     "description": "Los accesos del edificio que los miembros pueden abrir: portones, puertas peatonales, ascensores…",
     "name": "Puerta",
+    "type": "Tipo",
+    "types": {
+      "vehicle": "Vehicular",
+      "pedestrian": "Peatonal"
+    },
+    "typeDescriptions": {
+      "vehicle": "Portones y barreras para autos.",
+      "pedestrian": "Puertas para personas; el relé se activa por más tiempo."
+    },
     "createdAt": "Creada",
     "actions": "Acciones",
     "new": "Nueva puerta",
-    "rename": "Renombrar",
+    "edit": "Editar",
     "rowActions": "Acciones de «{name}»",
     "empty": "Este contrato no tiene puertas",
     "emptyDescription": "Agrega los accesos del edificio para luego instalarles un dispositivo y abrirlos desde la app.",
     "form": {
       "createTitle": "Nueva puerta",
       "createDescription": "Cada miembro podrá usarla, salvo que se le restrinja.",
-      "editTitle": "Renombrar puerta",
+      "editTitle": "Editar puerta",
       "editDescription": "El cambio queda registrado en la auditoría.",
       "label": "Nombre",
       "labelPlaceholder": "Portón principal",
@@ -971,7 +985,7 @@
       "save": "Guardar",
       "saving": "Guardando…",
       "created": "Puerta creada.",
-      "saved": "Puerta renombrada.",
+      "saved": "Puerta actualizada.",
       "errors": {
         "invalid": "El nombre debe tener entre 1 y 80 caracteres.",
         "taken": "Ya hay una puerta con ese nombre en este contrato.",

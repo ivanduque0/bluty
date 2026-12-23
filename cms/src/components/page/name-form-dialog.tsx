@@ -34,10 +34,11 @@ export type NameFormState = {
 };
 
 /**
- * Create or rename something that only has a name (a unit, a gate). The texts come
+ * Create or rename something that has a name (a unit, a gate). The texts come
  * from `namespace` (createTitle, label, errors.taken…). The form posts `name`, `locale`
  * and the `hidden` fields to `action`. Opens from its `trigger`, or from outside
- * through `open`/`onOpenChange` (e.g. a row's menu).
+ * through `open`/`onOpenChange` (e.g. a row's menu). `children` are more fields of the
+ * form, under the name.
  */
 export function NameFormDialog({
   namespace,
@@ -48,6 +49,7 @@ export function NameFormDialog({
   trigger,
   open: openProp,
   onOpenChange,
+  children,
 }: {
   namespace: string;
   action: (previous: NameFormState, form: FormData) => Promise<NameFormState>;
@@ -58,6 +60,7 @@ export function NameFormDialog({
   trigger?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  children?: ReactNode;
 }) {
   const t = useTranslations(namespace);
   const [openState, setOpenState] = useState(false);
@@ -85,7 +88,9 @@ export function NameFormDialog({
           current={current}
           maxLength={maxLength}
           onSaved={() => setOpen(false)}
-        />
+        >
+          {children}
+        </NameForm>
       </DialogContent>
     </Dialog>
   );
@@ -98,6 +103,7 @@ function NameForm({
   current,
   maxLength,
   onSaved,
+  children,
 }: {
   namespace: string;
   action: (previous: NameFormState, form: FormData) => Promise<NameFormState>;
@@ -105,6 +111,7 @@ function NameForm({
   current?: string;
   maxLength: number;
   onSaved: () => void;
+  children?: ReactNode;
 }) {
   const t = useTranslations(namespace);
   const locale = useLocale();
@@ -156,6 +163,7 @@ function NameForm({
             <FieldDescription>{t('labelDescription')}</FieldDescription>
           )}
         </Field>
+        {children}
       </div>
 
       <DialogFooter className="mt-6">

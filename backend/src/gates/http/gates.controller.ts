@@ -21,7 +21,10 @@ import {
 } from '@nestjs/swagger';
 import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token-issuer.js';
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
-import { CmsRolesGuard } from '../../cms-auth/http/cms-roles.guard.js';
+import {
+  CmsRoles,
+  CmsRolesGuard,
+} from '../../cms-auth/http/cms-roles.guard.js';
 import { CurrentCmsPrincipal } from '../../cms-auth/http/current-cms-principal.decorator.js';
 import { DomainErrorResponseDto } from '../../shared/http/dto/error-response.dto.js';
 import { CMS_BEARER_AUTH } from '../../shared/http/openapi.js';
@@ -29,7 +32,7 @@ import {
   CreateGateUseCase,
   DeleteGateUseCase,
   ListGatesUseCase,
-  RenameGateUseCase,
+  UpdateGateUseCase,
 } from '../application/use-cases/gate.use-cases.js';
 import { GatesErrorFilter } from './gates-error.filter.js';
 import { GateInputDto, GateResponseDto } from './dto/gate.dto.js';
@@ -48,7 +51,7 @@ export class GatesController {
   constructor(
     private readonly createGate: CreateGateUseCase,
     private readonly listGates: ListGatesUseCase,
-    private readonly renameGate: RenameGateUseCase,
+    private readonly updateGate: UpdateGateUseCase,
     private readonly deleteGate: DeleteGateUseCase,
   ) {}
 
@@ -64,32 +67,39 @@ export class GatesController {
     @Body() body: GateInputDto,
   ): Promise<GateResponseDto> {
     return GateResponseDto.from(
-      await this.createGate.execute(actor, contractId, body.name),
+      await this.createGate.execute(actor, contractId, body.name, body.type),
     );
   }
 
   /** List a contract's active gates, ordered by name. */
   @Get()
+  @CmsRoles('super_admin', 'staff', 'technician')
   async list(
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
   ): Promise<GateResponseDto[]> {
     return (await this.listGates.execute(contractId)).map(GateResponseDto.from);
   }
 
-  /** Rename a gate. Audited with before/after. */
+  /** Change a gate's name and, when sent, its type. Audited with before/after. */
   @Patch(':gateId')
   @ApiConflictResponse({
     type: DomainErrorResponseDto,
     description: 'GATE_NAME_TAKEN',
   })
-  async rename(
+  async update(
     @CurrentCmsPrincipal() actor: CmsPrincipal,
     @Param('contractId', new ParseUUIDPipe()) contractId: string,
     @Param('gateId', new ParseUUIDPipe()) gateId: string,
     @Body() body: GateInputDto,
   ): Promise<GateResponseDto> {
     return GateResponseDto.from(
-      await this.renameGate.execute(actor, contractId, gateId, body.name),
+      await this.updateGate.execute(
+        actor,
+        contractId,
+        gateId,
+        body.name,
+        body.type,
+      ),
     );
   }
 

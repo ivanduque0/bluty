@@ -106,7 +106,7 @@ export interface paths {
     put?: never;
     /**
      * Change your own password, confirming the current one. Ends every session, including
-     *     this one, and returns a fresh session to keep working. Any CMS role. Audited.
+     *     this one, and returns a fresh session to keep working. Super admins and staff. Audited.
      */
     post: operations['CmsUsers_changePassword'];
     delete?: never;
@@ -122,7 +122,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List active CMS users. Any CMS role. */
+    /** List active CMS users. Super admins and staff. */
     get: operations['CmsUsers_list'];
     put?: never;
     /** Create a CMS user. Super admins only; recorded in the audit log. */
@@ -281,8 +281,8 @@ export interface paths {
     delete: operations['Gates_remove'];
     options?: never;
     head?: never;
-    /** Rename a gate. Audited with before/after. */
-    patch: operations['Gates_rename'];
+    /** Change a gate's name and, when sent, its type. Audited with before/after. */
+    patch: operations['Gates_update'];
     trace?: never;
   };
   '/cms/contracts/{contractId}/units/{unitId}/members': {
@@ -1272,7 +1272,7 @@ export interface components {
        * @example super_admin
        * @enum {string}
        */
-      role: 'super_admin' | 'staff';
+      role: 'super_admin' | 'staff' | 'technician';
       /** @example 8d0f5c1e-3b2a-4f6d-9c7e-1a2b3c4d5e6f */
       id: string;
       /** @example admin@bluty.dev */
@@ -1296,7 +1296,7 @@ export interface components {
        * @example staff
        * @enum {string}
        */
-      role: 'super_admin' | 'staff';
+      role: 'super_admin' | 'staff' | 'technician';
       /** @example 8d0f5c1e-3b2a-4f6d-9c7e-1a2b3c4d5e6f */
       id: string;
       /** @example staff@bluty.dev */
@@ -1311,7 +1311,7 @@ export interface components {
        * @example staff
        * @enum {string}
        */
-      role: 'super_admin' | 'staff';
+      role: 'super_admin' | 'staff' | 'technician';
       /**
        * Format: email
        * @description Stored in lower case. Must not belong to any CMS user, including deleted ones.
@@ -1430,6 +1430,11 @@ export interface components {
        * @example Main gate
        */
       name: string;
+      /**
+       * @description Who it is for. When omitted, a new gate is a vehicle one and an existing one keeps its type.
+       * @enum {string}
+       */
+      type?: 'vehicle' | 'pedestrian';
     };
     GateResponseDto: {
       /** @example 4e6f8a0b-2c4d-4e6f-8a0b-2c4d6e8f0a1b */
@@ -1438,6 +1443,11 @@ export interface components {
       contractId: string;
       /** @example Main gate */
       name: string;
+      /**
+       * @description Who it is for.
+       * @enum {string}
+       */
+      type: 'vehicle' | 'pedestrian';
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -1726,6 +1736,11 @@ export interface components {
       services: components['schemas']['ServiceRestrictionDto'][];
     };
     GateAccessDto: {
+      /**
+       * @description Who it is for.
+       * @enum {string}
+       */
+      type: 'vehicle' | 'pedestrian';
       /**
        * @description Widest level that restricts it; null when allowed.
        * @example unit
@@ -3283,7 +3298,7 @@ export interface operations {
       };
     };
   };
-  Gates_rename: {
+  Gates_update: {
     parameters: {
       query?: never;
       header?: never;
@@ -5225,7 +5240,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5282,7 +5297,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5334,7 +5349,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5392,7 +5407,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5446,7 +5461,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5504,7 +5519,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5565,7 +5580,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5611,7 +5626,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5664,7 +5679,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5710,7 +5725,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5754,7 +5769,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5811,7 +5826,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5863,7 +5878,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5921,7 +5936,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5988,7 +6003,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6048,7 +6063,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6105,7 +6120,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6157,7 +6172,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6224,7 +6239,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6291,7 +6306,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Only super admins manage devices */
+      /** @description Only super admins manage devices; technicians only read what a board needs */
       403: {
         headers: {
           [name: string]: unknown;

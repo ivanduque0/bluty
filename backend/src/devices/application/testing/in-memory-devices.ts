@@ -483,10 +483,12 @@ export async function createDevicesTestKit() {
   const mainGate = await gates.create({
     contractId: contract.id,
     name: 'Main gate',
+    type: 'vehicle',
   });
   const sideDoor = await gates.create({
     contractId: contract.id,
     name: 'Side door',
+    type: 'pedestrian',
   });
 
   return {

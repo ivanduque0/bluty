@@ -69,12 +69,15 @@ const uuid = () => new ParseUUIDPipe();
  * are returned when generated, and a controller's secret again only through provisioning,
  * with the caller's password (ADR-0013); responses that carry them are marked
  * `Cache-Control: no-store` so no proxy or browser cache keeps them. Super admins only:
- * a wrong change here stops gates from opening.
+ * a wrong change here stops gates from opening. Technicians read what a board needs.
  */
 @ApiTags('Controllers')
 @ApiBearerAuth(CMS_BEARER_AUTH)
 @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
-@ApiForbiddenResponse({ description: 'Only super admins manage devices' })
+@ApiForbiddenResponse({
+  description:
+    'Only super admins manage devices; technicians only read what a board needs',
+})
 @ApiNotFoundResponse({
   type: DomainErrorResponseDto,
   description:
@@ -127,6 +130,7 @@ export class ControllerDevicesController {
 
   /** List a contract's controllers, ordered by name. */
   @Get()
+  @CmsRoles('super_admin', 'technician')
   async list(
     @Param('contractId', uuid()) contractId: string,
   ): Promise<ControllerResponseDto[]> {
@@ -186,6 +190,7 @@ export class ControllerDevicesController {
    * in. Audited, without secrets.
    */
   @Post(':controllerId/provisioning')
+  @CmsRoles('super_admin', 'technician')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @UseGuards(ThrottlerGuard)
@@ -226,6 +231,7 @@ export class ControllerDevicesController {
 
   /** Actuators this controller may drive. */
   @Get(':controllerId/actuators')
+  @CmsRoles('super_admin', 'technician')
   async links(
     @Param('contractId', uuid()) contractId: string,
     @Param('controllerId', uuid()) controllerId: string,

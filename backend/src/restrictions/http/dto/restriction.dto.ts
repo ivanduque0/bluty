@@ -5,6 +5,7 @@ import {
 } from '../../../access/domain/access-policy.js';
 import type { AuditActorType } from '../../../shared/application/ports/audit-trail.js';
 import type { RestrictionsAtLevel } from '../../application/use-cases/restriction.use-cases.js';
+import { GATE_TYPES, type GateType } from '../../../gates/domain/gate.js';
 import type { EffectiveAccess } from '../../domain/effective-access.js';
 import { SERVICES, type Service } from '../../domain/restriction.js';
 
@@ -75,6 +76,10 @@ export class GateAccessDto {
 
   /** @example "Main gate" */
   name: string;
+
+  /** Who it is for. */
+  @ApiProperty({ enum: GATE_TYPES })
+  type: GateType;
 
   allowed: boolean;
 

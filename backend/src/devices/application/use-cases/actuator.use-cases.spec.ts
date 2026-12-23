@@ -86,6 +86,7 @@ describe('actuator use cases', () => {
     const foreign = await kit.gates.create({
       contractId: other.id,
       name: 'Foreign',
+      type: 'vehicle',
     });
     await kit.gates.softDelete(kit.gate.side.id, kit.clock.now());
 

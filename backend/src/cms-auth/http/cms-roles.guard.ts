@@ -6,12 +6,12 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { CmsRole } from '../domain/cms-role.js';
+import { CMS_PANEL_ROLES, type CmsRole } from '../domain/cms-role.js';
 import type { RequestWithCmsPrincipal } from './cms-jwt.guard.js';
 
 const CMS_ROLES_KEY = 'cmsRoles';
 
-/** Restricts a CMS endpoint to the given roles. Without it, any authenticated CMS user is allowed. */
+/** Restricts a CMS endpoint to the given roles. Without it, those that use the CMS (CMS_PANEL_ROLES). */
 export const CmsRoles = (...roles: CmsRole[]) =>
   SetMetadata(CMS_ROLES_KEY, roles);
 
@@ -28,12 +28,12 @@ export class CmsRolesGuard implements CanActivate {
       CMS_ROLES_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!required || required.length === 0) return true;
+    const allowed = required?.length ? required : CMS_PANEL_ROLES;
 
     const principal = context
       .switchToHttp()
       .getRequest<RequestWithCmsPrincipal>().cmsPrincipal;
-    if (principal && required.includes(principal.role)) return true;
+    if (principal && allowed.includes(principal.role)) return true;
 
     throw new ForbiddenException();
   }

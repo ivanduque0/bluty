@@ -43,6 +43,23 @@ describe('saveGate', () => {
     );
   });
 
+  it('sends the type of the gate, and refuses an unknown one', async () => {
+    const api = apiAnswering(reply(201, { id: gateId }));
+    const save = (type: string) =>
+      saveGate({}, formData({ locale: 'es', contractId, name: 'Door', type }));
+
+    await expect(save('pedestrian')).resolves.toEqual({ saved: true });
+    expect(api.POST).toHaveBeenCalledWith('/cms/contracts/{contractId}/gates', {
+      params: { path: { contractId } },
+      body: { name: 'Door', type: 'pedestrian' },
+    });
+
+    await expect(save('elevator')).resolves.toMatchObject({
+      error: 'unavailable',
+    });
+    expect(api.POST).toHaveBeenCalledTimes(1);
+  });
+
   it('allows names up to 80 characters', async () => {
     apiAnswering(reply(201, { id: gateId }));
     const name = (length: number) => 'x'.repeat(length);

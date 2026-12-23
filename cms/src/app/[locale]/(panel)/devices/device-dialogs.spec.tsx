@@ -478,7 +478,7 @@ describe('ProvisioningDialog', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Es un controlador en línea: antes, en la raíz del repositorio, crea su certificado con docker/mosquitto/certs.sh client ctl-id y agrega la IP de este computador al certificado del broker con docker/mosquitto/certs.sh broker <this-computer-ip>, y reemplaza <this-computer-ip> por esa IP en los dos comandos (firmware/FLASHING.md).',
+        'Es un controlador en línea: antes, en la raíz del repositorio, crea su certificado con docker/mosquitto/certs.sh client ctl-id y reemplaza <this-computer-ip> por la IP de este computador (firmware/FLASHING.md).',
       ),
     ).toBeInTheDocument();
     expect(

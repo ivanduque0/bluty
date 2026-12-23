@@ -19,6 +19,7 @@
     "logout": "Log out",
     "errors": {
       "invalid_credentials": "Wrong email or password.",
+      "no_access": "Your technician account has no access to the CMS. Use it in the programmer.",
       "too_many_attempts": "Too many attempts. Wait a minute and try again.",
       "unavailable": "Couldn't reach the server. Please try again."
     },
@@ -32,7 +33,8 @@
   },
   "roles": {
     "super_admin": "Super admin",
-    "staff": "Staff"
+    "staff": "Staff",
+    "technician": "Technician"
   },
   "nav": {
     "section": "Administration",
@@ -413,7 +415,7 @@
       "title": "Provisioning data of {name}",
       "description": "To load the controller (or replace its board) with its current secret, without rotating it, so no app has to sync again. Confirm your password.",
       "shownDescription": "Copy them for tools/provision.py, as firmware/FLASHING.md explains.",
-      "onlineSteps": "It's an online controller: first, from the repository's root, create its certificate with docker/mosquitto/certs.sh client {id} and add this computer's IP to the broker's certificate with docker/mosquitto/certs.sh broker {placeholder}, and replace {placeholder} with that IP in both commands (firmware/FLASHING.md).",
+      "onlineSteps": "It's an online controller: first, from the repository's root, create its certificate with docker/mosquitto/certs.sh client {id} and replace {placeholder} with this computer's IP (firmware/FLASHING.md).",
       "submit": "Show data",
       "controllerId": "Controller ID",
       "secret": "Secret",
@@ -736,7 +738,8 @@
     "you": "You",
     "roles": {
       "super_admin": "Super admin",
-      "staff": "Staff"
+      "staff": "Staff",
+      "technician": "Technician"
     },
     "rowActions": "Actions for “{name}”",
     "delete": "Delete",
@@ -762,10 +765,12 @@
       "role": "Role",
       "roles": {
         "staff": "Staff",
+        "technician": "Technician",
         "super_admin": "Super admin"
       },
       "roleDescriptions": {
         "staff": "Runs day-to-day operations: contracts, units, members, schedules and restrictions.",
+        "technician": "Only programs boards, with the programmer. No access to the CMS.",
         "super_admin": "Also manages CMS users and devices."
       },
       "password": "Initial password",
@@ -950,17 +955,26 @@
     "title": "Gates",
     "description": "The building entrances members can open: gates, doors, elevators…",
     "name": "Gate",
+    "type": "Type",
+    "types": {
+      "vehicle": "Vehicle",
+      "pedestrian": "Pedestrian"
+    },
+    "typeDescriptions": {
+      "vehicle": "Gates and barriers for cars.",
+      "pedestrian": "Doors for people; the relay closes for longer."
+    },
     "createdAt": "Created",
     "actions": "Actions",
     "new": "New gate",
-    "rename": "Rename",
+    "edit": "Edit",
     "rowActions": "Actions for “{name}”",
     "empty": "This contract has no gates",
     "emptyDescription": "Add the building entrances to then install a device on them and open them from the app.",
     "form": {
       "createTitle": "New gate",
       "createDescription": "Every member will be able to use it unless restricted.",
-      "editTitle": "Rename gate",
+      "editTitle": "Edit gate",
       "editDescription": "The change is recorded in the audit log.",
       "label": "Name",
       "labelPlaceholder": "Main gate",
@@ -971,7 +985,7 @@
       "save": "Save",
       "saving": "Saving…",
       "created": "Gate created.",
-      "saved": "Gate renamed.",
+      "saved": "Gate updated.",
       "errors": {
         "invalid": "The name must be 1 to 80 characters long.",
         "taken": "There is already a gate with that name in this contract.",

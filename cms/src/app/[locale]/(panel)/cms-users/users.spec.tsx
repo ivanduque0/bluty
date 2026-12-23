@@ -121,4 +121,25 @@ describe('CreateUserDialog', () => {
       'luis@bluty.dev',
     );
   });
+
+  it('creates a technician, still one after a failed save', async () => {
+    vi.mocked(createCmsUser).mockResolvedValue({ emailTaken: true });
+    renderWithIntl(<CreateUserDialog trigger={<button>Abrir</button>} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Técnico/ }));
+    const submit = () =>
+      fireEvent.submit(
+        screen.getByRole('button', { name: 'Crear usuario' }).closest('form')!,
+      );
+
+    submit();
+    await screen.findByText(/correo/i, { selector: '[data-slot=field-error]' });
+    submit();
+
+    await waitFor(() => expect(createCmsUser).toHaveBeenCalledTimes(2));
+    for (const [, form] of vi.mocked(createCmsUser).mock.calls) {
+      expect(form.get('role')).toBe('technician');
+    }
+    expect(screen.getByRole('radio', { name: /Técnico/ })).toBeChecked();
+  });
 });

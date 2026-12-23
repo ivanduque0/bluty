@@ -6,7 +6,7 @@ import {
 import { FixedClock } from '../../../shared/testing/fixed-clock.js';
 import { InMemoryAuditTrail } from '../../../shared/testing/in-memory-audit-trail.js';
 import { GateNameTakenError } from '../../domain/gate-errors.js';
-import type { Gate } from '../../domain/gate.js';
+import type { Gate, GateType } from '../../domain/gate.js';
 import { GateRepository } from '../ports/gate.repository.js';
 import {
   GatesUnitOfWork,
@@ -60,7 +60,11 @@ export class InMemoryGateRepository extends GateRepository {
     return Promise.resolve(this.taken(contractId, name, exceptId));
   }
 
-  create(input: { contractId: string; name: string }): Promise<Gate> {
+  create(input: {
+    contractId: string;
+    name: string;
+    type: GateType;
+  }): Promise<Gate> {
     // Mirrors the partial unique index: unique among the contract's active rows.
     if (this.taken(input.contractId, input.name))
       throw new GateNameTakenError();
@@ -76,11 +80,11 @@ export class InMemoryGateRepository extends GateRepository {
     return Promise.resolve(created);
   }
 
-  rename(id: string, name: string): Promise<Gate> {
+  update(id: string, changes: { name: string; type: GateType }): Promise<Gate> {
     const current = this.rows.get(id)!;
-    if (this.taken(current.contractId, name, id))
+    if (this.taken(current.contractId, changes.name, id))
       throw new GateNameTakenError();
-    const updated = { ...current, name, updatedAt: this.clock.now() };
+    const updated = { ...current, ...changes, updatedAt: this.clock.now() };
     this.rows.set(id, updated);
     return Promise.resolve(updated);
   }

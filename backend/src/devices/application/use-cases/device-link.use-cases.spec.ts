@@ -91,6 +91,7 @@ describe('device link use cases', () => {
     const foreignGate = await kit.gates.create({
       contractId: other.id,
       name: 'Foreign',
+      type: 'vehicle',
     });
     const foreign = await kit.actuators.create({
       contractId: other.id,

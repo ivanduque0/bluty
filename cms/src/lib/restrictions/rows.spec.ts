@@ -80,10 +80,17 @@ describe('blockedFromAccess', () => {
           {
             gateId: 'g1',
             name: 'Main gate',
+            type: 'vehicle',
             allowed: false,
             restrictedAt: 'contract',
           },
-          { gateId: 'g2', name: 'Pool', allowed: true, restrictedAt: null },
+          {
+            gateId: 'g2',
+            name: 'Pool',
+            type: 'pedestrian',
+            allowed: true,
+            restrictedAt: null,
+          },
         ],
       }),
     );

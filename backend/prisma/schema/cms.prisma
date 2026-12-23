@@ -1,9 +1,10 @@
 // CMS users and the audit log of changes made from the CMS or the app.
 
-/// Role of a CMS user.
+/// Role of a CMS user. A technician only programs boards: no access to the CMS.
 enum CmsRole {
   super_admin
   staff
+  technician
 }
 
 /// Who made a change: a CMS user or an app member (primary resident).

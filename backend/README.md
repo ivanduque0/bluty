@@ -164,7 +164,7 @@ npm run device:simulate -- ble-open --controller <id> --gate <id> --membership <
 | `POST` | `/cms/auth/login` | — | Email + password → access token (JWT) + refresh token. Rate-limited |
 | `POST` | `/cms/auth/refresh` | — | Rotates the refresh token. Reusing a rotated token revokes all sessions, unless it was rotated less than 10 s ago (a race between two requests): then 401 `REFRESH_TOKEN_JUST_ROTATED` and nothing is revoked. One ended otherwise (logout, password change) is just refused. Rate-limited |
 | `POST` | `/cms/auth/logout` | — | Revokes a refresh token |
-| `GET` | `/cms/auth/me` | CMS | Current CMS user |
+| `GET` | `/cms/auth/me` | CMS, `technician` | Current CMS user |
 | `GET` | `/cms/users` | CMS | List CMS users |
 | `POST` | `/cms/users` | `super_admin` | Create a CMS user (audited) |
 | `DELETE` | `/cms/users/:id` | `super_admin` | Soft-delete a CMS user and revoke its sessions (audited) |
@@ -172,6 +172,7 @@ npm run device:simulate -- ble-open --controller <id> --gate <id> --membership <
 | `PUT` | `/cms/users/:id/password` | `super_admin` | Set another user's password (not your own): ends all their sessions (audited) |
 
 - **Rate limits** (login, refresh, own password change): 5/minute per account (login per email, refresh per session, password per user) and 20/minute per browser IP. The CMS calls the API from its server, so it forwards the browser's IP in `X-Client-IP`, believed only with `X-CMS-Proxy-Secret` = `CMS_PROXY_SECRET`; anyone else is counted by their connection's IP.
+- **Roles:** `super_admin`, `staff` and `technician`. A route that names no roles (*CMS* above) is for the first two. A technician only reaches what the [board programmer](../firmware/programmer/README.md) needs: list contracts, gates, networks, controllers, their links and actuators, and read provisioning data. `test/technician.e2e-spec.ts` tries every CMS route.
 - A wrong current password is `400 WRONG_CURRENT_PASSWORD`, not `401`: the session is fine.
 
 ### App authentication
@@ -203,8 +204,8 @@ Managed by any CMS user (`super_admin` or `staff`). Every write is audited; dele
 | `GET` / `PATCH` / `DELETE` | `/cms/contracts/:contractId` | Get / update details and limits / soft-delete |
 | `POST` / `GET` | `/cms/contracts/:contractId/units` | Add / list units (labels unique among active units) |
 | `PATCH` / `DELETE` | `/cms/contracts/:contractId/units/:unitId` | Rename / soft-delete a unit |
-| `POST` / `GET` | `/cms/contracts/:contractId/gates` | Add / list gates (names unique among active gates) |
-| `PATCH` / `DELETE` | `/cms/contracts/:contractId/gates/:gateId` | Rename / soft-delete a gate |
+| `POST` / `GET` | `/cms/contracts/:contractId/gates` | Add / list gates (names unique among active gates; `type` is `vehicle` by default, or `pedestrian`) |
+| `PATCH` / `DELETE` | `/cms/contracts/:contractId/gates/:gateId` | Change a gate's name and type / soft-delete it |
 
 ### Members
 
@@ -238,7 +239,7 @@ Primary members manage the secondary members and employees of their own unit ([a
 
 `GET /app/sync` (app token) returns what the app needs to open gates over BLE without internet ([architecture, section 4.2](../docs/architecture.md)), and records the sync time on the device:
 
-- Each membership with its role, `suspended`, schedule and contract (time zone, and the limits of members per role in a unit, `max…PerUnit`, which a primary sees before adding someone), and its **effective access** (contract, unit and member restrictions already combined). The app only evaluates the schedule.
+- Each membership with its role, `suspended`, schedule and contract (time zone, and the limits of members per role in a unit, `max…PerUnit`, which a primary sees before adding someone), and its **effective access** (contract, unit and member restrictions already combined; each gate with its `type`, `vehicle` or `pedestrian`). The app only evaluates the schedule.
 - Controllers (name as the CMS shows it, BLE name, **secret** and the gates they open), only for buildings where the user has a membership that isn't suspended.
 - `validityDays` (7): the app refuses BLE opens when the last sync is older. The response is `Cache-Control: no-store`.
 - The app sends its device identifier in `X-Device-Identifier`; the server compares it and never returns it. `409 DEVICE_MISMATCH` or `401` mean: log out and wipe local data, secrets included.
@@ -292,7 +293,7 @@ Gates and services (`remote_open`, `ble_open`) are allowed by default. A restric
 
 ### Devices
 
-ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md)), and the Wi-Fi networks they join ([ADR-0014](../docs/adr/0014-actuator-http-api-and-local-provisioning.md)). **Super admins only**, reads included: a wrong change stops gates from opening (`403` for staff).
+ESP32 controllers and ESP-01 actuators of a contract ([ADR-0006](../docs/adr/0006-controller-and-actuator-devices.md)), and the Wi-Fi networks they join ([ADR-0014](../docs/adr/0014-actuator-http-api-and-local-provisioning.md)). **Super admins only**, reads included: a wrong change stops gates from opening (`403` for staff). A `technician` only reads what programming a board needs: the lists and the provisioning data.
 
 | Method | Path | Description |
 |---|---|---|

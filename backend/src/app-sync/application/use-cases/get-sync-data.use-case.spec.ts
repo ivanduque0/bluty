@@ -50,9 +50,14 @@ describe('GetSyncDataUseCase', () => {
       })
     ).id;
     kit.readModel.gates = [
-      { id: 'main', contractId: 'torres', name: 'Main gate' },
-      { id: 'side', contractId: 'torres', name: 'Side door' },
-      { id: 'q-main', contractId: 'quinta', name: 'Entrance' },
+      { id: 'main', contractId: 'torres', name: 'Main gate', type: 'vehicle' },
+      {
+        id: 'side',
+        contractId: 'torres',
+        name: 'Side door',
+        type: 'pedestrian',
+      },
+      { id: 'q-main', contractId: 'quinta', name: 'Entrance', type: 'vehicle' },
     ];
     kit.readModel.controllers = [
       {
@@ -103,8 +108,18 @@ describe('GetSyncDataUseCase', () => {
       ],
       access: {
         gates: [
-          { gateId: 'main', allowed: true, restrictedAt: null },
-          { gateId: 'side', allowed: false, restrictedAt: 'unit' },
+          {
+            gateId: 'main',
+            type: 'vehicle',
+            allowed: true,
+            restrictedAt: null,
+          },
+          {
+            gateId: 'side',
+            type: 'pedestrian',
+            allowed: false,
+            restrictedAt: 'unit',
+          },
         ],
         services: [
           { service: 'remote_open', allowed: false, restrictedAt: 'contract' },

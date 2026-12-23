@@ -222,10 +222,12 @@ export async function createRestrictionsTestKit() {
   const main = await gates.create({
     contractId: base.contract.id,
     name: 'Main gate',
+    type: 'vehicle',
   });
   const pedestrian = await gates.create({
     contractId: base.contract.id,
     name: 'Pedestrian door',
+    type: 'pedestrian',
   });
   const user = await base.users.create({
     fullName: 'María Gómez',

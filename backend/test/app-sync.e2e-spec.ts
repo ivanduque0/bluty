@@ -56,7 +56,10 @@ describe('App sync (e2e)', () => {
       await created(http().post(`${contract}/gates`), { name: 'Main gate' })
     ).id;
     sideDoor = (
-      await created(http().post(`${contract}/gates`), { name: 'Side door' })
+      await created(http().post(`${contract}/gates`), {
+        name: 'Side door',
+        type: 'pedestrian',
+      })
     ).id;
     unit = `${contract}/units/${
       (await created(http().post(`${contract}/units`), { label: 'Apt 4B' })).id
@@ -137,8 +140,18 @@ describe('App sync (e2e)', () => {
           schedule: [{ dayOfWeek: 'monday', start: '08:00', end: '17:00' }],
           access: {
             gates: [
-              { gateId: mainGate, allowed: true, restrictedAt: null },
-              { gateId: sideDoor, allowed: false, restrictedAt: 'unit' },
+              {
+                gateId: mainGate,
+                type: 'vehicle',
+                allowed: true,
+                restrictedAt: null,
+              },
+              {
+                gateId: sideDoor,
+                type: 'pedestrian',
+                allowed: false,
+                restrictedAt: 'unit',
+              },
             ],
             services: [
               { service: 'remote_open', allowed: true },

@@ -16,7 +16,7 @@ import {
 } from './dto/app-user-summary.dto.js';
 import { MembershipsErrorFilter } from './memberships-error.filter.js';
 
-/** App users and their units across all buildings, for the CMS. Any CMS role. */
+/** App users and their units across all buildings, for the CMS. Super admins and staff. */
 @ApiTags('App users')
 @ApiBearerAuth(CMS_BEARER_AUTH)
 @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })

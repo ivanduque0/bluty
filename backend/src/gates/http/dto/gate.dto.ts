@@ -1,6 +1,12 @@
 import { Transform } from 'class-transformer';
-import { IsString, MaxLength, MinLength } from 'class-validator';
-import type { Gate } from '../../domain/gate.js';
+import {
+  IsIn,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
+import { GATE_TYPES, type Gate, type GateType } from '../../domain/gate.js';
 
 export class GateInputDto {
   /**
@@ -14,6 +20,11 @@ export class GateInputDto {
   @MinLength(1)
   @MaxLength(80)
   name: string;
+
+  /** Who it is for. When omitted, a new gate is a vehicle one and an existing one keeps its type. */
+  @ValidateIf((dto: GateInputDto) => dto.type !== undefined)
+  @IsIn(GATE_TYPES)
+  type?: GateType;
 }
 
 export class GateResponseDto {
@@ -26,6 +37,9 @@ export class GateResponseDto {
   /** @example "Main gate" */
   name: string;
 
+  /** Who it is for. */
+  type: GateType;
+
   createdAt: Date;
 
   updatedAt: Date;
@@ -35,6 +49,7 @@ export class GateResponseDto {
       id: gate.id,
       contractId: gate.contractId,
       name: gate.name,
+      type: gate.type,
       createdAt: gate.createdAt,
       updatedAt: gate.updatedAt,
     };

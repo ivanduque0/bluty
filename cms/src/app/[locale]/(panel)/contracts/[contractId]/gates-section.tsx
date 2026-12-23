@@ -1,6 +1,13 @@
 'use client';
 
-import { DoorOpenIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  CarIcon,
+  DoorOpenIcon,
+  FootprintsIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -16,6 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
 import {
   Table,
   TableBody,
@@ -30,7 +38,9 @@ import { deleteGate, saveGate } from './gate-actions';
 type Contract = components['schemas']['ContractResponseDto'];
 type Gate = components['schemas']['GateResponseDto'];
 
-/** The gates of a contract, on its page: create, rename and delete. */
+const TYPE_ICONS = { vehicle: CarIcon, pedestrian: FootprintsIcon };
+
+/** The gates of a contract, on its page: create, edit and delete. */
 export function GatesSection({
   contract,
   gates,
@@ -70,6 +80,7 @@ export function GatesSection({
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead className="pl-4">{t('name')}</TableHead>
+                  <TableHead>{t('type')}</TableHead>
                   <TableHead>{t('createdAt')}</TableHead>
                   <TableHead className="w-12 pr-4">
                     <span className="sr-only">{t('actions')}</span>
@@ -94,17 +105,19 @@ function GateRow({ gate, contract }: { gate: Gate; contract: Contract }) {
   const format = useFormatter();
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
   const onOpenChange = (open: boolean) => !open && setDialog(null);
+  const TypeIcon = TYPE_ICONS[gate.type];
 
   return (
     <TableRow>
       <TableCell className="pl-4">
         <div className="flex items-center gap-3">
           <div className="bg-accent text-accent-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-            <DoorOpenIcon className="size-4" />
+            <TypeIcon className="size-4" />
           </div>
           <span className="truncate font-medium">{gate.name}</span>
         </div>
       </TableCell>
+      <TableCell>{t(`types.${gate.type}`)}</TableCell>
       <TableCell className="text-muted-foreground">
         {/* In the building's own time zone. */}
         {format.dateTime(new Date(gate.createdAt), {
@@ -117,7 +130,7 @@ function GateRow({ gate, contract }: { gate: Gate; contract: Contract }) {
           label={t('rowActions', { name: gate.name })}
           actions={[
             {
-              label: t('rename'),
+              label: t('edit'),
               icon: PencilIcon,
               onSelect: () => setDialog('edit'),
             },
@@ -168,7 +181,46 @@ function GateFormDialog({
       trigger={trigger}
       open={open}
       onOpenChange={onOpenChange}
-    />
+    >
+      <GateTypeField current={gate?.type} />
+    </NameFormDialog>
+  );
+}
+
+/** Mounted only while the dialog is open, so it starts from the current type. */
+function GateTypeField({ current = 'vehicle' }: { current?: Gate['type'] }) {
+  const t = useTranslations('gates');
+  const [type, setType] = useState(current);
+
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">{t('type')}</FieldLegend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {(['vehicle', 'pedestrian'] as const).map((value) => (
+          <label
+            key={value}
+            className="has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+          >
+            <input
+              type="radio"
+              name="type"
+              value={value}
+              // Not `checked`: React resets the form after each submit, and this is what
+              // it resets to, so a failed save keeps the choice.
+              defaultChecked={type === value}
+              onChange={() => setType(value)}
+              className="accent-primary mt-0.5"
+            />
+            <span className="grid gap-0.5">
+              <span className="text-sm font-medium">{t(`types.${value}`)}</span>
+              <span className="text-muted-foreground text-xs">
+                {t(`typeDescriptions.${value}`)}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </FieldSet>
   );
 }
 

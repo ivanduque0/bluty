@@ -44,11 +44,18 @@ model Unit {
   @@map("unit")
 }
 
+/// Who a gate is for. A pedestrian door usually needs its relay closed for longer.
+enum GateType {
+  vehicle
+  pedestrian
+}
+
 /// Names are unique among the contract's active gates (partial unique index in the migration).
 model Gate {
   id         String    @id @default(uuid()) @db.Uuid
   contractId String    @map("contract_id") @db.Uuid
   name       String
+  type       GateType  @default(vehicle)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt  DateTime? @map("deleted_at") @db.Timestamptz

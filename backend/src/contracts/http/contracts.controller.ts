@@ -21,7 +21,10 @@ import {
 } from '@nestjs/swagger';
 import type { CmsPrincipal } from '../../cms-auth/application/ports/access-token-issuer.js';
 import { CmsJwtGuard } from '../../cms-auth/http/cms-jwt.guard.js';
-import { CmsRolesGuard } from '../../cms-auth/http/cms-roles.guard.js';
+import {
+  CmsRoles,
+  CmsRolesGuard,
+} from '../../cms-auth/http/cms-roles.guard.js';
 import { CurrentCmsPrincipal } from '../../cms-auth/http/current-cms-principal.decorator.js';
 import {
   DomainErrorResponseDto,
@@ -42,7 +45,7 @@ import {
   UpdateContractDto,
 } from './dto/contract.dto.js';
 
-/** Contracts are managed by super admins and staff alike. */
+/** Contracts are managed by super admins and staff alike; technicians only list them. */
 @ApiTags('Contracts')
 @ApiBearerAuth(CMS_BEARER_AUTH)
 @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
@@ -75,6 +78,7 @@ export class ContractsController {
 
   /** List active contracts, ordered by name. */
   @Get()
+  @CmsRoles('super_admin', 'staff', 'technician')
   async list(): Promise<ContractResponseDto[]> {
     return (await this.listContracts.execute()).map(ContractResponseDto.from);
   }

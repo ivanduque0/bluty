@@ -123,7 +123,7 @@ function CreateUserForm({ onSaved }: { onSaved: () => void }) {
         <FieldSet>
           <FieldLegend variant="label">{t('role')}</FieldLegend>
           <div className="grid gap-2">
-            {(['staff', 'super_admin'] as const).map((role) => (
+            {(['staff', 'technician', 'super_admin'] as const).map((role) => (
               <label
                 key={role}
                 className="has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-lg border p-3"
@@ -132,7 +132,9 @@ function CreateUserForm({ onSaved }: { onSaved: () => void }) {
                   type="radio"
                   name="role"
                   value={role}
-                  checked={values.role === role}
+                  // Not `checked`: React resets the form after a failed submit, and this
+                  // is what it resets to. Otherwise a retry would post another role.
+                  defaultChecked={values.role === role}
                   onChange={() => set('role')(role)}
                   className="accent-primary mt-0.5"
                 />

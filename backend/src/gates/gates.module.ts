@@ -8,7 +8,7 @@ import {
   CreateGateUseCase,
   DeleteGateUseCase,
   ListGatesUseCase,
-  RenameGateUseCase,
+  UpdateGateUseCase,
 } from './application/use-cases/gate.use-cases.js';
 import { GatesController } from './http/gates.controller.js';
 import { PrismaGateRepository } from './infrastructure/prisma-gate.repository.js';
@@ -29,7 +29,7 @@ import { PrismaGatesUnitOfWork } from './infrastructure/prisma-gates-unit-of-wor
     // Application
     CreateGateUseCase,
     ListGatesUseCase,
-    RenameGateUseCase,
+    UpdateGateUseCase,
     DeleteGateUseCase,
   ],
   exports: [GateRepository],

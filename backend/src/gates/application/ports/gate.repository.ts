@@ -1,4 +1,4 @@
-import type { Gate } from '../../domain/gate.js';
+import type { Gate, GateType } from '../../domain/gate.js';
 
 /** Every method ignores soft-deleted gates. */
 export abstract class GateRepository {
@@ -24,8 +24,15 @@ export abstract class GateRepository {
     exceptGateId?: string,
   ): Promise<boolean>;
   /** Throws GateNameTakenError if an active gate of the contract already has the name. */
-  abstract create(gate: { contractId: string; name: string }): Promise<Gate>;
+  abstract create(gate: {
+    contractId: string;
+    name: string;
+    type: GateType;
+  }): Promise<Gate>;
   /** Throws GateNameTakenError if an active gate of the contract already has the name. */
-  abstract rename(id: string, name: string): Promise<Gate>;
+  abstract update(
+    id: string,
+    changes: { name: string; type: GateType },
+  ): Promise<Gate>;
   abstract softDelete(id: string, at: Date): Promise<void>;
 }

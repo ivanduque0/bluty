@@ -98,6 +98,7 @@ describe('restriction use cases', () => {
       const foreignGate = await kit.gates.create({
         contractId: other.id,
         name: 'Foreign',
+        type: 'vehicle',
       });
       await kit.gates.softDelete(kit.gate.pedestrian.id, kit.clock.now());
 
@@ -195,12 +196,14 @@ describe('restriction use cases', () => {
         {
           gateId: kit.gate.main.id,
           name: 'Main gate',
+          type: 'vehicle',
           allowed: false,
           restrictedAt: 'unit',
         },
         {
           gateId: kit.gate.pedestrian.id,
           name: 'Pedestrian door',
+          type: 'pedestrian',
           allowed: true,
           restrictedAt: null,
         },

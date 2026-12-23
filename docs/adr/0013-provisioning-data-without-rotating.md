@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-22
-- **Updated:** 2026-11-02 (pair keys are read back too, by ADR-0014)
+- **Updated:** 2026-11-02 (pair keys are read back too, by ADR-0014); 2026-12-23 (technicians too)
 
 ## Context
 
@@ -16,14 +16,14 @@ The secret is not hashed but encrypted at rest (AES-256-GCM with `DEVICE_SECRETS
 
 `POST /cms/contracts/:contractId/controllers/:controllerId/provisioning`, with the caller's password in the body, returns `{ controllerId, secret, gateIds }`. The CMS shows it as "Provisioning data" on each controller, with a button that copies it as JSON for `tools/provision.py`, which reads it from stdin (ADR-0014 adds the network and the pair keys to it; the controller's `connectivity` was added on 2026-11-01, so the script asks an `online` controller for its MQTT settings and refuses them for a `ble_only` one).
 
-| Control | How |
-|---|---|
-| Who | `super_admin` only, like every device route; staff get `403` |
-| Step-up | The caller's own password, checked with the same hasher as login (`400 WRONG_CURRENT_PASSWORD` when wrong). An open session alone is not enough |
-| Guessing | Rate-limited per user like changing the password (5 per minute, then `429`) |
-| Record | Audited as `controller.view_provisioning`, without the secret; failed attempts are not audited (the rate limit bounds them) |
-| Caching | `Cache-Control: no-store` |
-| Nothing changes | The secret is not rotated: phones keep working |
+| Control         | How                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who             | `super_admin`, and `technician` (who installs the boards with the programmer); staff get `403`                                                  |
+| Step-up         | The caller's own password, checked with the same hasher as login (`400 WRONG_CURRENT_PASSWORD` when wrong). An open session alone is not enough |
+| Guessing        | Rate-limited per user like changing the password (5 per minute, then `429`)                                                                     |
+| Record          | Audited as `controller.view_provisioning`, without the secret; failed attempts are not audited (the rate limit bounds them)                     |
+| Caching         | `Cache-Control: no-store`                                                                                                                       |
+| Nothing changes | The secret is not rotated: phones keep working                                                                                                  |
 
 `gateIds` are the gates of the actuators the controller is linked to, sorted: the same ones `/app/sync` gives phones, so the controller and the apps agree on which gates it drives.
 
@@ -39,10 +39,10 @@ The pair keys between a controller and its actuators (ADR-0006) are still shown 
 
 ## Accepted risks
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| A super admin's password and session are both compromised | The attacker can read every controller's secret | Audit log shows each read; rotate the affected secrets (ADR-0004) |
-| The secret is copied out of the CMS to build the image | It may be left in a clipboard, a terminal history or the image file | The CMS warns against sharing it; `firmware/FLASHING.md` says to write the image outside the repo and delete it once flashed |
+| Risk                                                                      | Impact                                                              | Mitigation                                                                                                                   |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A super admin's or technician's password and session are both compromised | The attacker can read every controller's secret                     | Audit log shows each read; rotate the affected secrets (ADR-0004)                                                            |
+| The secret is copied out of the CMS to build the image                    | It may be left in a clipboard, a terminal history or the image file | The CMS warns against sharing it; `firmware/FLASHING.md` says to write the image outside the repo and delete it once flashed |
 
 ## Consequences
 

@@ -14,7 +14,7 @@ async function withApi(locale: string): Promise<Api> {
 const userSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   email: z.email().max(254),
-  role: z.enum(['super_admin', 'staff']),
+  role: z.enum(['super_admin', 'staff', 'technician']),
   // OWASP: 12+ characters; spaces count (passphrases are welcome).
   password: z.string().min(12).max(128),
 });

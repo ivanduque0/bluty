@@ -5,10 +5,12 @@ import {
   type Restrictions,
   type Service,
 } from '../../access/domain/access-policy.js';
+import type { GateType } from '../../gates/domain/gate.js';
 
 export interface GateAccess {
   gateId: string;
   name: string;
+  type: GateType;
   allowed: boolean;
   /** Widest level that restricts it, or null if allowed. */
   restrictedAt: RestrictionScope | null;
@@ -32,7 +34,7 @@ export interface EffectiveAccess {
  * Schedules and suspension are not part of this view.
  */
 export function effectiveAccess(
-  gates: readonly { id: string; name: string }[],
+  gates: readonly { id: string; name: string; type: GateType }[],
   restrictions: Restrictions,
 ): EffectiveAccess {
   return {
@@ -41,6 +43,7 @@ export function effectiveAccess(
       return {
         gateId: gate.id,
         name: gate.name,
+        type: gate.type,
         allowed: scope === null,
         restrictedAt: scope,
       };

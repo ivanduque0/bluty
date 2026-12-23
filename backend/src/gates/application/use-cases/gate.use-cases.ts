@@ -8,7 +8,12 @@ import {
   GateNameTakenError,
   GateNotFoundError,
 } from '../../domain/gate-errors.js';
-import { gateSnapshot, type Gate } from '../../domain/gate.js';
+import {
+  DEFAULT_GATE_TYPE,
+  gateSnapshot,
+  type Gate,
+  type GateType,
+} from '../../domain/gate.js';
 import { GatesUnitOfWork } from '../ports/gates-unit-of-work.js';
 import { GateRepository } from '../ports/gate.repository.js';
 
@@ -22,6 +27,7 @@ export class CreateGateUseCase {
     actor: CmsPrincipal,
     contractId: string,
     name: string,
+    type: GateType = DEFAULT_GATE_TYPE,
   ): Promise<Gate> {
     const trimmed = name.trim();
 
@@ -33,7 +39,7 @@ export class CreateGateUseCase {
         throw new GateNameTakenError();
       }
 
-      const gate = await tx.gates.create({ contractId, name: trimmed });
+      const gate = await tx.gates.create({ contractId, name: trimmed, type });
       await tx.audit.record({
         actorType: 'cms_user',
         actorId: actor.id,
@@ -62,8 +68,9 @@ export class ListGatesUseCase {
   }
 }
 
+/** Changes the name and, when given, the type. */
 @Injectable()
-export class RenameGateUseCase {
+export class UpdateGateUseCase {
   constructor(private readonly unitOfWork: GatesUnitOfWork) {}
 
   execute(
@@ -71,6 +78,7 @@ export class RenameGateUseCase {
     contractId: string,
     gateId: string,
     name: string,
+    type?: GateType,
   ): Promise<Gate> {
     const trimmed = name.trim();
 
@@ -84,7 +92,10 @@ export class RenameGateUseCase {
         throw new GateNameTakenError();
       }
 
-      const after = await tx.gates.rename(gateId, trimmed);
+      const after = await tx.gates.update(gateId, {
+        name: trimmed,
+        type: type ?? before.type,
+      });
       await tx.audit.record({
         actorType: 'cms_user',
         actorId: actor.id,
