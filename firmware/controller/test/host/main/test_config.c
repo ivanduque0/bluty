@@ -455,6 +455,23 @@ TEST_CASE("an online load that fails leaves nothing behind, the key least of all
     TEST_ASSERT_EQUAL_MEMORY(&zero, &config, sizeof(config));
 }
 
+TEST_CASE("a broker reached by its IP is checked by its fixed name, a domain by itself", "[config]")
+{
+    const char *ips[] = {"mqtts://192.168.10.2:8883", "mqtts://192.168.10.2", "mqtts://10.0.0.1/path"};
+    for (size_t i = 0; i < sizeof(ips) / sizeof(ips[0]); i++) {
+        TEST_ASSERT_EQUAL_STRING("bluty-broker", bluty_broker_name(ips[i]));
+    }
+    const char *names[] = {"mqtts://broker.example.com:8883",
+                           "mqtts://192.168.10.2.example.com",
+                           "mqtts://192.168.10",
+                           "mqtts://192.168.10.2@example.com",
+                           "mqtts://999.1.1.1",
+                           "mqtts://"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        TEST_ASSERT_NULL(bluty_broker_name(names[i]));
+    }
+}
+
 TEST_CASE("an unprovisioned load never says ok with half a configuration: the problem is set only on failure",
           "[config]")
 {

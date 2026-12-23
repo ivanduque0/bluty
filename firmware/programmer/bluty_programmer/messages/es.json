@@ -1,0 +1,219 @@
+{
+  "app": {
+    "title": "bluty · Programador",
+    "signOut": "Salir",
+    "monitor": "Monitor",
+    "unexpected": "Error inesperado: {error}",
+    "closeTitle": "La placa se está grabando",
+    "closeQuestion": "Si cierras ahora habrá que cargarla de nuevo. ¿Cerrar igual?",
+    "back": "Atrás",
+    "continue": "Continuar",
+    "saveLog": "Guardar registro",
+    "saveFailed": "No se pudo guardar",
+    "noDetail": "sin detalle"
+  },
+  "steps": {
+    "device": "Equipo",
+    "board": "Placa y ajustes",
+    "load": "Cargar"
+  },
+  "board": {
+    "controller": "Controlador ESP32",
+    "actuator": "Actuador ESP-01"
+  },
+  "gate": {
+    "vehicle": "Vehicular",
+    "pedestrian": "Peatonal"
+  },
+  "connection": {
+    "online": "Online",
+    "bluetooth": "Solo Bluetooth"
+  },
+  "port": {
+    "none": "Ningún puerto USB",
+    "search": "Buscar"
+  },
+  "login": {
+    "version": "Programador {version}",
+    "pitch": "Programa una\nplaca sin abrir\nla terminal.",
+    "pitchDetail": "Elige el equipo, conecta la placa por USB\ny carga el firmware con sus datos.",
+    "title": "Inicia sesión",
+    "subtitle": "Con tu cuenta de técnico o superadministrador.",
+    "email": "Correo",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "empty": "Escribe tu correo y tu contraseña.",
+    "server": "Servidor: {server}"
+  },
+  "devices": {
+    "refresh": "Actualizar lista",
+    "noContracts": "No hay contratos",
+    "noContractsDetail": "Crea uno en el CMS para poder programar sus equipos.",
+    "contract": "Contrato",
+    "controllers": "Controladores",
+    "actuators": "Actuadores",
+    "hint": "Los equipos sin red o sin enlaces se completan en el CMS antes de programarlos.",
+    "loading": "Cargando equipos…",
+    "loadFailed": "No se pudo cargar la lista",
+    "empty": "Este contrato todavía no tiene ninguno.",
+    "name": "Nombre",
+    "ip": "IP",
+    "network": "Red",
+    "connection": "Conexión",
+    "links": "Enlaces",
+    "status": "Estado",
+    "noNetwork": "Sin red",
+    "ready": "Listo",
+    "problem": {
+      "network": "Falta la red",
+      "links": "Sin enlaces"
+    }
+  },
+  "setup": {
+    "board": "Placa",
+    "port": "Puerto USB",
+    "actuatorMode": "Ponla en modo de programación",
+    "actuatorModeDetail": "GPIO0 a GND y vuelve a conectar el adaptador.",
+    "controllerMode": "¿No conecta?",
+    "controllerModeDetail": "Mantén pulsado BOOT mientras se detecta.",
+    "detect": "Detectar placa",
+    "detecting": "Detectando…",
+    "detected": "{chip} detectada",
+    "memory": "{size} de memoria",
+    "wrong": "Es una {chip}",
+    "unknown": "Placa desconocida",
+    "needs": "Este equipo necesita una {chip}.",
+    "notDetected": "No se detectó la placa"
+  },
+  "relay": {
+    "title": "Relé",
+    "gateType": "Tipo de puerta",
+    "pulse": "Duración del pulso (ms)",
+    "activeLevel": "El relé se activa con",
+    "low": "Nivel bajo",
+    "high": "Nivel alto",
+    "hint": "La mayoría de los módulos ESP-01 usan nivel bajo.",
+    "invalid": "El pulso debe durar entre 100 y 10000 ms."
+  },
+  "broker": {
+    "title": "Conexión por internet",
+    "notUsed": "Este controlador es solo Bluetooth",
+    "notUsedDetail": "No usa broker ni certificados.",
+    "address": "Broker",
+    "folder": "Carpeta de certificados",
+    "browse": "Elegir carpeta",
+    "certificate": "Certificado del controlador",
+    "status": {
+      "ready": "Ya existe en esa carpeta.",
+      "create": "No existe: se creará con la CA de esa carpeta.",
+      "missing": "No está en esa carpeta y no se puede crear ahí."
+    },
+    "invalid": "El broker debe empezar con mqtts://",
+    "certificateMissing": "Falta el certificado de este controlador."
+  },
+  "review": {
+    "submit": "Cargar placa",
+    "title": "Resumen",
+    "wifi": "Red Wi-Fi",
+    "gates": "Puertas",
+    "pulse": "Pulso",
+    "firmware": "Firmware",
+    "notAvailable": "No disponible",
+    "unknown": "Desconocido",
+    "built": "Compilado",
+    "port": "Puerto",
+    "what": "Qué cargar",
+    "everything": "Todo",
+    "everythingDetail": "Borra la placa y graba el firmware y los datos.",
+    "data": "Solo los datos",
+    "dataDetail": "Conserva el firmware que ya tiene.",
+    "password": "Tu contraseña del CMS",
+    "passwordEmpty": "Escribe tu contraseña: los datos incluyen los secretos del equipo.",
+    "outdated": "Este firmware no tiene los últimos cambios",
+    "outdatedDetail": "Actualízalo con make_dist {kind}, o carga este igual."
+  },
+  "loading": {
+    "title": "Cargando la placa",
+    "keep": "No desconectes la placa.",
+    "percent": "{value} %",
+    "fromCms": "Datos del CMS",
+    "image": "Imagen de la placa",
+    "everything": "Firmware y datos",
+    "data": "Datos del equipo"
+  },
+  "result": {
+    "openMonitor": "Abrir monitor",
+    "another": "Programar otra placa",
+    "title": "{name}: carga completa",
+    "rejected": "La placa no aceptó los datos",
+    "started": "La placa arrancó con sus datos",
+    "complete": "Ya puedes desconectarla e instalarla.",
+    "partial": "Falta confirmar el resto de la lista.",
+    "late": "La placa todavía no confirma el arranque",
+    "lateDetail": "Reiníciala o mira qué imprime en el monitor.",
+    "release": "Quita GPIO0 de GND",
+    "releaseDetail": "Vuelve a conectar el adaptador para que arranque.",
+    "checking": "Comprobando el arranque…",
+    "checkingDetail": "La placa se está reiniciando."
+  },
+  "checks": {
+    "bluetooth": "Bluetooth activo",
+    "wifi": "Conectada al Wi-Fi",
+    "time": "Hora sincronizada",
+    "broker": "Online en el broker",
+    "data": "Datos aceptados"
+  },
+  "failure": {
+    "changePort": "Cambiar puerto",
+    "retry": "Reintentar",
+    "title": "No se pudo cargar la placa",
+    "touched": "La grabación quedó a medias: vuelve a cargarla.",
+    "untouched": "No se grabó nada: la placa quedó como estaba.",
+    "cable": "Usa un cable USB de datos, no solo de carga.",
+    "busy": "Cierra otros programas que usen el puerto.",
+    "actuatorMode": "Pon GPIO0 a GND y vuelve a conectar el adaptador.",
+    "controllerMode": "Mantén pulsado BOOT y vuelve a intentar."
+  },
+  "monitor": {
+    "state": {
+      "connected": "Conectado",
+      "waiting": "Esperando la placa",
+      "closed": "Desconectado"
+    },
+    "pause": "Pausar",
+    "resume": "Seguir",
+    "leave": "Volver",
+    "restart": "Reiniciar placa",
+    "clear": "Limpiar"
+  },
+  "api": {
+    "noAccess": "Tu cuenta no puede programar placas: hace falta un superadministrador o un técnico.",
+    "sessionEnded": "La sesión terminó. Vuelve a iniciar sesión.",
+    "tooMany": "Demasiados intentos. Espera un minuto.",
+    "noConnection": "No hay conexión con {server}. Revisa la dirección y que el backend esté encendido.",
+    "notBluty": "{server} no respondió como el backend de bluty.",
+    "other": "El servidor respondió {status}: {detail}.",
+    "code": {
+      "INVALID_CREDENTIALS": "El correo o la contraseña no son correctos.",
+      "WRONG_CURRENT_PASSWORD": "La contraseña no es correcta.",
+      "INVALID_REFRESH_TOKEN": "La sesión terminó. Vuelve a iniciar sesión.",
+      "DEVICE_WITHOUT_NETWORK": "El equipo no tiene una red asignada en el CMS."
+    }
+  },
+  "flash": {
+    "busy": "No se pudo abrir el puerto: está ocupado o la placa se desconectó.",
+    "noAnswer": "La placa no respondió.",
+    "wrongBoard": "La placa conectada no es la de este equipo.",
+    "failed": "esptool terminó con un error."
+  },
+  "firmware": {
+    "missing": "Falta el firmware en firmware/{kind}/dist ({make}).",
+    "damaged": "El firmware de firmware/{kind}/dist está dañado: vuelve a descargarlo o a generarlo ({make})."
+  },
+  "provisioning": {
+    "dataFailed": "No se pudo preparar los datos: {detail}",
+    "noCertificate": "En {folder} no está el certificado de este controlador ni la CA para crearlo.",
+    "certificateFailed": "No se pudo crear el certificado: {detail}"
+  }
+}

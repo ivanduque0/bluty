@@ -1,0 +1,219 @@
+{
+  "app": {
+    "title": "bluty · Programmer",
+    "signOut": "Sign out",
+    "monitor": "Monitor",
+    "unexpected": "Unexpected error: {error}",
+    "closeTitle": "The board is being written",
+    "closeQuestion": "If you close now, you'll have to load it again. Close anyway?",
+    "back": "Back",
+    "continue": "Continue",
+    "saveLog": "Save log",
+    "saveFailed": "Couldn't save the log",
+    "noDetail": "no details"
+  },
+  "steps": {
+    "device": "Device",
+    "board": "Board and settings",
+    "load": "Load"
+  },
+  "board": {
+    "controller": "ESP32 controller",
+    "actuator": "ESP-01 actuator"
+  },
+  "gate": {
+    "vehicle": "Vehicle",
+    "pedestrian": "Pedestrian"
+  },
+  "connection": {
+    "online": "Online",
+    "bluetooth": "Bluetooth only"
+  },
+  "port": {
+    "none": "No USB port",
+    "search": "Search"
+  },
+  "login": {
+    "version": "Programmer {version}",
+    "pitch": "Program a\nboard without\nthe terminal.",
+    "pitchDetail": "Choose the device, connect the board\nover USB and load its firmware and data.",
+    "title": "Welcome back",
+    "subtitle": "With your technician or super admin account.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "empty": "Enter your email and password.",
+    "server": "Server: {server}"
+  },
+  "devices": {
+    "refresh": "Refresh list",
+    "noContracts": "No contracts",
+    "noContractsDetail": "Create one in the CMS to program its devices.",
+    "contract": "Contract",
+    "controllers": "Controllers",
+    "actuators": "Actuators",
+    "hint": "Devices with no network or no links must be completed in the CMS before programming them.",
+    "loading": "Loading devices…",
+    "loadFailed": "Couldn't load the list",
+    "empty": "This contract doesn't have any yet.",
+    "name": "Name",
+    "ip": "IP",
+    "network": "Network",
+    "connection": "Connection",
+    "links": "Links",
+    "status": "Status",
+    "noNetwork": "No network",
+    "ready": "Ready",
+    "problem": {
+      "network": "Network missing",
+      "links": "No links"
+    }
+  },
+  "setup": {
+    "board": "Board",
+    "port": "USB port",
+    "actuatorMode": "Put it in programming mode",
+    "actuatorModeDetail": "GPIO0 to GND, then plug the adapter in again.",
+    "controllerMode": "Not connecting?",
+    "controllerModeDetail": "Hold BOOT while it's being detected.",
+    "detect": "Detect board",
+    "detecting": "Detecting…",
+    "detected": "{chip} detected",
+    "memory": "{size} of flash",
+    "wrong": "This is an {chip}",
+    "unknown": "Unknown board",
+    "needs": "This device needs an {chip}.",
+    "notDetected": "Board not detected"
+  },
+  "relay": {
+    "title": "Relay",
+    "gateType": "Gate type",
+    "pulse": "Pulse length (ms)",
+    "activeLevel": "The relay turns on with",
+    "low": "Low level",
+    "high": "High level",
+    "hint": "Most ESP-01 modules use low level.",
+    "invalid": "The pulse must last between 100 and 10000 ms."
+  },
+  "broker": {
+    "title": "Internet connection",
+    "notUsed": "This controller is Bluetooth only",
+    "notUsedDetail": "It uses no broker or certificates.",
+    "address": "Broker",
+    "folder": "Certificates folder",
+    "browse": "Choose folder",
+    "certificate": "Controller's certificate",
+    "status": {
+      "ready": "Already in that folder.",
+      "create": "It doesn't exist: it will be created with that folder's CA.",
+      "missing": "It isn't in that folder and can't be created there."
+    },
+    "invalid": "The broker must start with mqtts://",
+    "certificateMissing": "This controller's certificate is missing."
+  },
+  "review": {
+    "submit": "Load board",
+    "title": "Summary",
+    "wifi": "Wi-Fi network",
+    "gates": "Gates",
+    "pulse": "Pulse",
+    "firmware": "Firmware",
+    "notAvailable": "Not available",
+    "unknown": "Unknown",
+    "built": "Built",
+    "port": "Port",
+    "what": "What to load",
+    "everything": "Everything",
+    "everythingDetail": "Erases the board and writes the firmware and the data.",
+    "data": "Only the data",
+    "dataDetail": "Keeps the firmware it already has.",
+    "password": "Your CMS password",
+    "passwordEmpty": "Enter your password: the data includes the device's secrets.",
+    "outdated": "This firmware doesn't have the latest changes",
+    "outdatedDetail": "Update it with make_dist {kind}, or load this one anyway."
+  },
+  "loading": {
+    "title": "Loading the board",
+    "keep": "Don't unplug the board.",
+    "percent": "{value}%",
+    "fromCms": "Data from the CMS",
+    "image": "Board image",
+    "everything": "Firmware and data",
+    "data": "Device data"
+  },
+  "result": {
+    "openMonitor": "Open monitor",
+    "another": "Program another board",
+    "title": "{name}: load complete",
+    "rejected": "The board didn't accept the data",
+    "started": "The board started with its data",
+    "complete": "You can unplug it and install it.",
+    "partial": "The rest of the list isn't confirmed yet.",
+    "late": "The board hasn't confirmed it started",
+    "lateDetail": "Restart it, or see what it prints in the monitor.",
+    "release": "Take GPIO0 off GND",
+    "releaseDetail": "Then plug the adapter in again so it starts.",
+    "checking": "Checking the start…",
+    "checkingDetail": "The board is restarting."
+  },
+  "checks": {
+    "bluetooth": "Bluetooth on",
+    "wifi": "Connected to Wi-Fi",
+    "time": "Time synchronized",
+    "broker": "Online on the broker",
+    "data": "Data accepted"
+  },
+  "failure": {
+    "changePort": "Change port",
+    "retry": "Try again",
+    "title": "The board couldn't be loaded",
+    "touched": "It was left half written: load it again.",
+    "untouched": "Nothing was written: the board is as it was.",
+    "cable": "Use a USB data cable, not a charge-only one.",
+    "busy": "Close other programs using the port.",
+    "actuatorMode": "Connect GPIO0 to GND and plug the adapter in again.",
+    "controllerMode": "Hold BOOT and try again."
+  },
+  "monitor": {
+    "state": {
+      "connected": "Connected",
+      "waiting": "Waiting for the board",
+      "closed": "Disconnected"
+    },
+    "pause": "Pause",
+    "resume": "Resume",
+    "leave": "Back",
+    "restart": "Restart board",
+    "clear": "Clear"
+  },
+  "api": {
+    "noAccess": "Your account can't program boards: it takes a super admin or a technician.",
+    "sessionEnded": "Your session ended. Sign in again.",
+    "tooMany": "Too many attempts. Wait a minute.",
+    "noConnection": "Can't reach {server}. Check the address and that the backend is running.",
+    "notBluty": "{server} didn't answer like bluty's backend.",
+    "other": "The server answered {status}: {detail}.",
+    "code": {
+      "INVALID_CREDENTIALS": "The email or the password isn't right.",
+      "WRONG_CURRENT_PASSWORD": "The password isn't right.",
+      "INVALID_REFRESH_TOKEN": "Your session ended. Sign in again.",
+      "DEVICE_WITHOUT_NETWORK": "The device has no network assigned in the CMS."
+    }
+  },
+  "flash": {
+    "busy": "Couldn't open the port: it's in use or the board was unplugged.",
+    "noAnswer": "The board didn't answer.",
+    "wrongBoard": "The connected board isn't the one for this device.",
+    "failed": "esptool ended with an error."
+  },
+  "firmware": {
+    "missing": "The firmware is missing from firmware/{kind}/dist ({make}).",
+    "damaged": "The firmware in firmware/{kind}/dist is damaged: download it or make it again ({make})."
+  },
+  "provisioning": {
+    "dataFailed": "Couldn't prepare the data: {detail}",
+    "noCertificate": "{folder} has neither this controller's certificate nor the CA to create it.",
+    "certificateFailed": "Couldn't create the certificate: {detail}"
+  }
+}

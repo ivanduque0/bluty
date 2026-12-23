@@ -106,6 +106,20 @@ static esp_err_t read_str(nvs_handle_t handle, const char *key, char *out, size_
     return ESP_OK;
 }
 
+const char *bluty_broker_name(const char *mqtt_url)
+{
+    const char *host = mqtt_url + strlen("mqtts://");
+    size_t length = strcspn(host, ":/");
+    char text[16];
+    uint32_t address;
+    if (length >= sizeof(text)) {
+        return NULL;
+    }
+    memcpy(text, host, length);
+    text[length] = '\0';
+    return parse_ipv4(text, &address) ? BLUTY_BROKER_NAME : NULL;
+}
+
 static esp_err_t read_ip(nvs_handle_t handle, const char *key, uint32_t *out)
 {
     char text[16];

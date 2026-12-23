@@ -1,6 +1,6 @@
 # Building, flashing and provisioning the boards
 
-Step-by-step commands for doing it by hand. Setting up the two SDKs is in [README.md](README.md); why things are this way is in ADR-0011 (BLE protocol), ADR-0012 (stack and provisioning) and ADR-0014 (actuator API, networks and provisioning).
+Step-by-step commands for doing it by hand; the [programmer](programmer/README.md) does the same from a window, except building. Setting up the two SDKs is in [README.md](README.md); why things are this way is in ADR-0011 (BLE protocol), ADR-0012 (stack and provisioning) and ADR-0014 (actuator API, networks and provisioning).
 
 ## Before anything
 
@@ -79,7 +79,7 @@ What to expect:
 | `The MQTT client didn't start (…): BLE only` | `online` only: it opens over BLE only until a restart |
 | `Connected to <url>: online (heap free N bytes, lowest N)` | Connected with mutual TLS and subscribed to `cmd/open`; the CMS shows it online with its signal. The heap figures size TLS on the board |
 | `Disconnected from the broker; N BLE report(s) kept` | Lost the connection; it reconnects on its own and sends the kept BLE backup reports then |
-| `Broker unreachable (TLS 0x…, socket errno N)` | No TLS connection to the broker: it's down, the image has the wrong IP, or this computer's IP isn't in the broker's certificate (`docker/mosquitto/certs.sh broker <ip>`, then restart mosquitto). It keeps retrying |
+| `Broker unreachable (TLS 0x…, socket errno N)` | No TLS connection to the broker: it's down, the image has the wrong IP, or the broker's certificate doesn't have the name `bluty-broker` (created before it existed: `docker compose down`, then `up`, signs it again). It keeps retrying |
 | `The broker refused the connection (N)` | The broker answered but refused it: check the controller's certificate (CN = its controller id, signed by the CA) and the broker's ACLs |
 | `cmd/open <id>: gate <id> (entry\|exit)` | A remote open, handed to the gate's actuator; the outcome goes back as the remote report |
 | `cmd/open ignored: not a valid command` / `cmd/open <id> ignored: expired` / `… gate <id> isn't one of this controller's` | Dropped, with no report: the backend answers `controller_timeout` to the app |
@@ -100,14 +100,13 @@ What to expect:
 
    `pbpaste` is macOS; on Linux, `xclip -selection clipboard -o | python tools/provision.py --output ~/nvs.bin`. Or paste the data into a file outside the repo and run `python tools/provision.py --data ~/controller.json --output ~/nvs.bin` (delete the file afterwards). The data never goes through the command line, so nothing secret ends up in the shell's history.
 
-   An `online` controller (its connectivity in the CMS) also needs its MQTT settings, which never come from the CMS: the CA's key stays on this computer. Once per controller, from the repo's root, create its certificate with its controller id as CN, and make the broker's certificate valid for this computer's IP on the network the board joins (after `docker/mosquitto/certs.sh init`, once; docker/mosquitto/README.md):
+   An `online` controller (its connectivity in the CMS) also needs its MQTT settings, which never come from the CMS: the CA's key stays on this computer. Once per controller, from the repo's root, create its certificate with its controller id as CN (after starting the broker once, which creates the CA; docker/mosquitto/README.md):
 
    ```bash
    docker/mosquitto/certs.sh client <controller id>
-   docker/mosquitto/certs.sh broker <this computer's IP> && docker compose restart mosquitto
    ```
 
-   Then add them to the image (paths from `firmware/controller/`):
+   Then add them to the image, with this computer's IP on the network the board joins (paths from `firmware/controller/`):
 
    ```bash
    C=../../docker/mosquitto/certs

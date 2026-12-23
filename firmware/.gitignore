@@ -6,4 +6,6 @@ sdkconfig.old
 managed_components/
 # A controller's NVS image holds its secret (controller/tools/provision.py)
 nvs.bin
+# The programmer's local settings (programmer/README.md)
+programmer/.env
 __pycache__/

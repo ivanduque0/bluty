@@ -1,0 +1,23 @@
+{
+  "flash_mode": "dout",
+  "flash_freq": "40m",
+  "flash_size": "1MB",
+  "source": "a94cdbd1691b3ba63b4a6222ef26dd552ee0901c5cdd91abd082b790ac65219c",
+  "images": [
+    {
+      "offset": "0x0",
+      "file": "bootloader.bin",
+      "sha256": "1fdca27fb8c9798fe1a50de65a25951a03d9f4c64d80ad60e46fe2c88a55f2c9"
+    },
+    {
+      "offset": "0x8000",
+      "file": "partitions_singleapp.bin",
+      "sha256": "5d1dbc1e3c50d7bc93b123215900b57fdfda24131e76da03999a54fe9b554ec3"
+    },
+    {
+      "offset": "0x10000",
+      "file": "bluty-actuator.bin",
+      "sha256": "6ccda22e9e1baaaff4b6532c04f92d6a3c54adb72dcdea80b84e18b76a689dbd"
+    }
+  ]
+}

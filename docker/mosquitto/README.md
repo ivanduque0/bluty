@@ -12,17 +12,17 @@ The link between the backend and the `online` controllers ([ADR-0002](../../docs
 
 ## Certificates
 
-[`certs.sh`](certs.sh) creates them with `openssl` (EC P-256) in `docker/mosquitto/certs/`, which is git-ignored:
+Docker Compose creates the ones that don't exist when it starts (its one-off `certs` service runs `certs.sh init` before the broker), so there's nothing to run by hand. [`certs.sh`](certs.sh) uses `openssl` (EC P-256) and leaves them in `docker/mosquitto/certs/`, which is git-ignored:
 
 ```bash
 docker/mosquitto/certs.sh init               # CA, the broker's certificate, the backend's
 docker/mosquitto/certs.sh client <id>        # a controller's, with its controller id as CN
-docker/mosquitto/certs.sh broker <ip>…       # the broker's again, also valid for these IPs
+docker/mosquitto/certs.sh broker             # the broker's again, with the same key
 ```
 
 The broker won't start without them. Running the script again keeps what exists; to renew a certificate, delete its `.crt` and `.key` and run it again. Deleting the whole folder creates a new CA, and then every client needs a new certificate.
 
-The broker's certificate is valid for `localhost`, `127.0.0.1` and `mosquitto` (its name inside Compose). A board reaches this computer by its IP on the local network, which TLS checks too: `certs.sh broker 192.168.1.50` signs the certificate again with that IP added (the same key, so nothing else changes; it replaces the IPs a previous run added), then restart the broker (`docker compose restart mosquitto`). If the computer's IP changes, run it again. The board gets the controller's certificate through `firmware/controller/tools/provision.py` ([firmware/FLASHING.md](../../firmware/FLASHING.md)). The API connects with the `MQTT_*` variables in `backend/.env` ([backend/README.md](../../backend/README.md#environment-variables)): to `mqtts://localhost:8883` from the host, or to `mqtts://mosquitto:8883` from its container, which gets the certificates mounted at `/certs`. The API's key is readable by everyone, like the broker's, because the API container runs as a non-root user. The CA's key stays on the machine that runs the script: whoever has it can create a certificate for any controller.
+The broker's certificate is valid for `bluty-broker`, `localhost`, `127.0.0.1` and `mosquitto` (its name inside Compose). A board reaches this computer by its IP on the local network, which can change, so the controller doesn't look for the IP in the certificate: when its broker is an IP, it checks the fixed name `bluty-broker` instead, always signed by this CA. When it's a domain, it checks the domain. A broker certificate created before that name existed is signed again on the next start (`docker compose down`, then `up`). That removes any IP it had, so a controller with a firmware from before needs the new firmware too, not only its data. If the computer's IP changes, only the boards need it: load their data again with the new one. The board gets the controller's certificate through `firmware/controller/tools/provision.py` ([firmware/FLASHING.md](../../firmware/FLASHING.md)). The API connects with the `MQTT_*` variables in `backend/.env` ([backend/README.md](../../backend/README.md#environment-variables)): to `mqtts://localhost:8883` from the host, or to `mqtts://mosquitto:8883` from its container, which gets the certificates mounted at `/certs`. The API's key is readable by everyone, like the broker's, because the API container runs as a non-root user. The CA's key stays on the machine that runs the script: whoever has it can create a certificate for any controller.
 
 ## Try it
 

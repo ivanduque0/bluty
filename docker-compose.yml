@@ -27,8 +27,17 @@ services:
       timeout: 3s
       retries: 10
 
+  # One-off job: creates the MQTT certificates that don't exist yet, then exits. The broker
+  # waits for it. They stay in docker/mosquitto/certs, owned by whoever owns the folder.
+  certs:
+    image: alpine/openssl:3.5.4
+    entrypoint: ['sh', '-c']
+    command:
+      - sh /mosquitto/certs.sh init && chown -R "$$(stat -c %u:%g /mosquitto)" /mosquitto/certs
+    volumes:
+      - ./docker/mosquitto:/mosquitto
+
   # MQTT broker for the controllers (ADR-0002): TLS on 8883 with client certificates.
-  # Create them first with docker/mosquitto/certs.sh init.
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: bluty-mosquitto
@@ -39,6 +48,9 @@ services:
       - ./docker/mosquitto/acl:/mosquitto/config/acl:ro
       - ./docker/mosquitto/certs:/mosquitto/certs:ro
       - mosquitto-data:/mosquitto/data
+    depends_on:
+      certs:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   # Hands a controller's reply to a remote opening to the API instance waiting for it

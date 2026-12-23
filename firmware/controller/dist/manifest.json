@@ -1,0 +1,23 @@
+{
+  "flash_mode": "dio",
+  "flash_freq": "40m",
+  "flash_size": "2MB",
+  "source": "ef4988641e6201e891e79833880009f2e93be27b7a59488948570ad8adb1b2cb",
+  "images": [
+    {
+      "offset": "0x1000",
+      "file": "bootloader.bin",
+      "sha256": "92e7e877cc8859ca4683a9f69aa5bb7a7584ab3763e19842610fed0a09eaff93"
+    },
+    {
+      "offset": "0x8000",
+      "file": "partition-table.bin",
+      "sha256": "a11982a2601a607baadac94c0f21fdb7fdbf910249ed5ba58af40be62c2ee98a"
+    },
+    {
+      "offset": "0x10000",
+      "file": "bluty-controller.bin",
+      "sha256": "a3b3fc476ad53fe320abd9b2c6c0d5189009cb4dec3b4814f340feff2cc02de6"
+    }
+  ]
+}

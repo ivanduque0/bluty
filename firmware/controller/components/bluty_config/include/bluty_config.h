@@ -28,6 +28,8 @@ extern "C" {
 #define BLUTY_MQTT_URL_SIZE 268
 // Each of the CA, the certificate and the key, as provision.py limits them (the NUL not counted).
 #define BLUTY_MAX_TLS_FILE_SIZE 2048
+// In the broker's certificate, whatever its IP (docker/mosquitto/certs.sh).
+#define BLUTY_BROKER_NAME "bluty-broker"
 
 typedef struct {
     char controller_id[BLUTY_ID_SIZE];
@@ -56,6 +58,12 @@ typedef struct {
 // The advertised name, as the backend's bleNameFor makes it: "BLUTY-" and the id's first 12 hex
 // characters, dashes removed, in upper case.
 void bluty_ble_name(const char *controller_id, char out[BLUTY_BLE_NAME_SIZE]);
+
+// The name the broker's certificate must have, for the TLS check: BLUTY_BROKER_NAME when the URL has an IPv4
+// address, which changes with the network it's on, so its certificate can't depend on it; NULL for a domain,
+// which is checked as usual (AWS IoT Core). Either way the certificate must be signed by the
+// controller's CA. `mqtt_url` is one bluty_config_load accepted.
+const char *bluty_broker_name(const char *mqtt_url);
 
 // Reads the provisioning from the default NVS partition (nvs_flash_init must have succeeded).
 // ESP_OK when it's all there and valid; ESP_ERR_NOT_FOUND when something is missing and

@@ -280,6 +280,7 @@ static esp_err_t start_client(void)
     esp_mqtt_client_config_t settings = {
         .broker.address.uri = config->mqtt_url,
         .broker.verification.certificate = config->mqtt_ca,
+        .broker.verification.common_name = bluty_broker_name(config->mqtt_url),
         // The CN the broker's ACLs match on, also the client id (docs/architecture.md §6).
         .credentials.client_id = config->controller_id,
         .credentials.authentication.certificate = config->mqtt_cert,
