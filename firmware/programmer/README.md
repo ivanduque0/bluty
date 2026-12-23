@@ -41,7 +41,7 @@ The texts are in [`messages/en.json`](bluty_programmer/messages/en.json) and [`m
 
 ## Steps
 
-1. **Sign in** with the technician's or super admin's account.
+1. **Sign in** with the technician's or super admin's account. **Remember my password** fills it in the next time; unticking it and signing in erases it.
 2. **Device:** the contract, then a controller or an actuator. One with no network or no links can't be chosen: finish it in the CMS.
 3. **Board and settings:** the USB port, and which chip answers on it. An `online` controller also asks for the broker and the certificates' folder (`docker/mosquitto/certs` by default); if its certificate doesn't exist there, `certs.sh client <id>` creates it when loading. An actuator starts from its gate's type in the CMS, vehicular (1000 ms) or pedestrian (3000 ms), which sets how long the relay closes; another type or duration can be chosen for this load. It also asks for the relay's active level. The CMS doesn't store the duration nor the level: check them on every load, only the data included.
 4. **Load**, with the account's password again:
@@ -57,7 +57,7 @@ The broker proposed is this computer's IP on the controller's network. If that I
 
 ## Secrets
 
-- The password is never stored. `~/.bluty-programmer.json` remembers the email, the language, the certificates' folder and the broker, if it isn't the proposed one.
+- The password is stored only if **Remember my password** is ticked, and only in the computer's keychain (macOS Keychain, Windows Credential Manager), for that server and account. Loading a board still asks for it. `~/.bluty-programmer.json` remembers the email, the language, the certificates' folder and the broker, if it isn't the proposed one.
 - The NVS image holds the device's secrets: it's written to an owner-only temporary folder, deleted after flashing even when it fails.
 - The data is checked by each board's own `tools/provision.py`, before anything on the board is erased.
 
@@ -69,7 +69,7 @@ The broker proposed is this computer's IP on the controller's network. If that I
 | `api.py`, `devices.py` | The CMS API and the device list |
 | `boards.py`, `provisioning.py`, `flasher.py` | Built firmware, NVS image and certificate, esptool |
 | `monitor.py` | The serial port and the boot checks |
-| `settings.py` | Paths and what it remembers |
+| `settings.py`, `credentials.py` | Paths and what it remembers; the password, in the keychain |
 | `i18n.py`, `messages/` | The texts in English and Spanish |
 
 Tests, with no board or backend: `~/.venvs/bluty-programmer/bin/python -m unittest`. They aren't in CI yet.

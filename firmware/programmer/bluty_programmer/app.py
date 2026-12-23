@@ -13,7 +13,7 @@ from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
-from . import __version__, boards, devices, flasher, i18n, provisioning, settings
+from . import __version__, boards, credentials, devices, flasher, i18n, provisioning, settings
 from . import widgets as ui
 from .api import Api, ApiError
 from .devices import ACTUATOR, CONTROLLER
@@ -212,7 +212,7 @@ class App(ctk.CTk):
 
     # 01 Sign in
 
-    def show_login(self, message=""):
+    def show_login(self, message="", keep=None):
         self._new_screen()
         brand = ui.box(self, ui.DEEP, width=420)
         brand.pack(side="left", fill="y")
@@ -233,13 +233,27 @@ class App(ctk.CTk):
         ui.label(form, t("login.title"), 26, bold=True, height=32).pack(fill="x")
         ui.label(form, t("login.subtitle"), 15, ui.INK_SOFT).pack(fill="x", pady=(6, 20))
         email = ui.entry(form, t("login.email"), self.values["email"])
-        password = ui.entry(form, t("login.password"), secret=True)
+        stored = credentials.load(self.values["server"], self.values["email"])
+        password = ui.entry(form, t("login.password"), stored, secret=True)
+        remember = ui.checkbox(form, t("login.remember"), bool(stored) if keep is None else keep)
+        remember.pack(anchor="w", pady=(0, 12))
         problem = ui.label(form, message, 14, ui.DANGER, wraplength=390)
         problem.pack(fill="x", pady=(0, 12))
 
+        remembered = self.values["email"]
+
+        def other_account(*_):
+            """The remembered password is one account's: another email starts without it."""
+            if stored and email.get().strip() != remembered and password.get() == stored:
+                password.delete(0, "end")
+                remember.deselect()
+
+        email.bind("<FocusOut>", other_account, add="+")
+
         def again():
+            other_account()
             self.values["email"] = email.get().strip()
-            self.show_login()
+            self.show_login(keep=bool(remember.get()))
 
         languages = self._languages(area, again)
         languages.place(relx=1, x=-32, y=32, anchor="ne")
@@ -252,23 +266,36 @@ class App(ctk.CTk):
         def submit():
             if enter.cget("state") == "disabled":
                 return
+            other_account()
             if not (email.get().strip() and password.get()):
                 return failed(t("login.empty"))
             self.values["email"] = email.get().strip()
             api, secret = self._api_factory(self.values["server"]), password.get()
-            address = self.values["email"]
+            address, keep, server = self.values["email"], bool(remember.get()), self.values["server"]
             enter.configure(state="disabled", text=t("login.submitting"))
             languages.configure(state="disabled")
             problem.configure(text="")
 
             def sign_in():
                 api.login(address, secret)
-                return api.contracts()
+                contracts = api.contracts()
+                # Only one that works is stored. The keychain may ask the person, so not on the Tk thread.
+                try:
+                    if keep:
+                        credentials.save(server, address, secret)
+                    elif stored:
+                        credentials.forget(server)
+                except credentials.CredentialsError as error:
+                    return contracts, error
+                return contracts, None
 
-            def done(contracts):
-                self.api, self.contracts = api, contracts
+            def done(answer):
+                self.api, (self.contracts, unsaved) = api, answer
                 settings.save(self.values)
                 self.show_devices()
+                if unsaved:
+                    title = t("login.notRemembered") if keep else t("login.notForgotten")
+                    messagebox.showwarning(title, str(unsaved))
 
             self._work(sign_in, done, failed)
 

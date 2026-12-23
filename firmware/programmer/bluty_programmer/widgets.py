@@ -91,6 +91,14 @@ def entry(parent, title, value="", secret=False):
     return field
 
 
+def checkbox(parent, text, checked=False):
+    box_ = ctk.CTkCheckBox(parent, text=text, font=font(14), text_color=INK, fg_color=DEEP, hover_color=PRIMARY,
+                           border_color=INK_MUTED, border_width=2, checkbox_width=20, checkbox_height=20, corner_radius=6)
+    if checked:
+        box_.select()
+    return box_
+
+
 def menu(parent, values, command=None, width=200):
     """Returns the menu; place its `outline`, the border customtkinter's menu doesn't have."""
     outline = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=14, border_width=1, border_color=LINE)

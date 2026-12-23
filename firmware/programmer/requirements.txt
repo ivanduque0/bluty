@@ -2,6 +2,7 @@ customtkinter==6.0.0
 cryptography==51.0.1
 esp-idf-nvs-partition-gen==0.1.9
 esptool==5.7.0
+keyring==25.7.0
 pyserial==3.5
 python-dotenv==1.2.4
 requests==2.34.2

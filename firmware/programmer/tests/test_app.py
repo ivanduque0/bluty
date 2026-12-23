@@ -9,7 +9,7 @@ from unittest import mock
 try:
     import customtkinter as ctk
 
-    from bluty_programmer import app, boards, flasher, i18n, settings
+    from bluty_programmer import app, boards, credentials, flasher, i18n, settings
 except ImportError as error:
     raise unittest.SkipTest(str(error)) from error
 
@@ -22,7 +22,9 @@ FIRMWARE = boards.Firmware("abc", "Nov  2 2026", "dio", "40m", "2MB", ())
 class AppTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(i18n.use, i18n.DEFAULT)
-        for target, name, value in ((settings, "save", mock.Mock()), (app, "ports", lambda: ["/dev/board"]),
+        # Never the real keychain.
+        for target, name, value in ((settings, "save", mock.Mock()), (credentials, "load", mock.Mock(return_value="")),
+                                    (credentials, "save", mock.Mock()), (credentials, "forget", mock.Mock()), (app, "ports", lambda: ["/dev/board"]),
                                     (app.boards, "firmware", lambda kind: FIRMWARE),
                                     (app.provisioning, "build_image", mock.Mock())):
             patch = mock.patch.object(target, name, value)
@@ -50,7 +52,8 @@ class AppTest(unittest.TestCase):
 
     def find(self, text, parent=None):
         for child in (parent or self.window).winfo_children():
-            if isinstance(child, (ctk.CTkButton, ctk.CTkLabel, ctk.CTkRadioButton)) and child.cget("text") == text:
+            if isinstance(child, (ctk.CTkButton, ctk.CTkLabel, ctk.CTkRadioButton,
+                                  ctk.CTkCheckBox)) and child.cget("text") == text:
                 return child
             found = self.find(text, child)
             if found:
@@ -165,6 +168,82 @@ class AppTest(unittest.TestCase):
     def of_type(self, kind, parent=None):
         for child in (parent or self.window).winfo_children():
             yield from [child] if isinstance(child, kind) else self.of_type(kind, child)
+
+    def sign_in(self, typed=""):
+        self.window._api_factory = mock.Mock()
+        self.window._api_factory.return_value.contracts.return_value = []
+        if typed:
+            password = list(self.of_type(ctk.CTkEntry))[1]
+            password.delete(0, "end")
+            password.insert(0, typed)
+        self.find("Sign in").invoke()
+
+    def test_the_password_is_remembered_only_when_asked(self):
+        self.window.show_login()
+        self.assertEqual(self.find("Remember my password").get(), 0)
+        self.sign_in("secret")
+        self.wait(lambda: self.find("No contracts"))
+        credentials.save.assert_not_called()
+        credentials.forget.assert_not_called()
+
+        self.window.show_login()
+        self.find("Remember my password").toggle()
+        self.sign_in("secret")
+        self.wait(lambda: self.find("No contracts"))
+        credentials.save.assert_called_once_with("http://x", "a@b.co", "secret")
+        self.assertNotIn("secret", str(settings.save.call_args_list))
+
+    def test_a_remembered_password_is_filled_in(self):
+        credentials.load.return_value = "secret"
+        self.window.show_login()
+        credentials.load.assert_called_with("http://x", "a@b.co")
+        self.assertEqual(self.find("Remember my password").get(), 1)
+        self.sign_in()
+        self.wait(lambda: self.find("No contracts"))
+        self.window._api_factory.return_value.login.assert_called_once_with("a@b.co", "secret")
+
+    def test_unticking_it_erases_the_password_even_after_changing_the_language(self):
+        credentials.load.return_value = "secret"
+        self.window.show_login()
+        self.find("Remember my password").toggle()
+        self.find("ES").invoke()
+        self.assertEqual(self.find("Recordar mi contraseña").get(), 0)
+        self.find("EN").invoke()
+        self.sign_in()
+        self.wait(lambda: self.find("No contracts"))
+        credentials.forget.assert_called_once_with("http://x")
+        credentials.save.assert_not_called()
+
+    def test_another_account_does_not_inherit_the_remembered_password(self):
+        credentials.load.return_value = "secret"
+        self.window.show_login()
+        email, password = self.of_type(ctk.CTkEntry)
+        email.insert("end", "m")
+        self.sign_in()
+        self.assertEqual(password.get(), "")
+        self.assertEqual(self.find("Remember my password").get(), 0)
+        self.assertIsNotNone(self.find("Enter your email and password."))
+        self.window._api_factory.return_value.login.assert_not_called()
+
+    def test_a_refused_password_is_not_stored(self):
+        self.window.show_login()
+        self.find("Remember my password").toggle()
+        self.window._api_factory = mock.Mock()
+        self.window._api_factory.return_value.login.side_effect = ApiError("Wrong password", 401)
+        list(self.of_type(ctk.CTkEntry))[1].insert(0, "typo")
+        self.find("Sign in").invoke()
+        self.wait(lambda: self.find("Wrong password"))
+        credentials.save.assert_not_called()
+        credentials.forget.assert_not_called()
+
+    def test_it_says_when_the_password_could_not_be_stored(self):
+        credentials.save.side_effect = credentials.CredentialsError("locked")
+        self.window.show_login()
+        self.find("Remember my password").toggle()
+        with mock.patch.object(app.messagebox, "showwarning") as warning:
+            self.sign_in("secret")
+            self.wait(lambda: warning.called)
+        self.assertIsNotNone(self.find("No contracts"))
 
     def test_the_language_changes_on_the_spot_and_is_remembered(self):
         self.window.show_login()

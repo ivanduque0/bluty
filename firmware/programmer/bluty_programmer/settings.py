@@ -1,4 +1,4 @@
-"""What the program remembers between runs. Never a password: it can read the boards' secrets."""
+"""What the program remembers between runs. The password isn't here: see credentials.py."""
 
 import json
 import os
