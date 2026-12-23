@@ -32,7 +32,8 @@ export type AppDenyReason = (typeof APP_DENY_REASONS)[number];
 
 /**
  * Why an allowed BLE open didn't happen. `missing_key` and `invalid_key`: the phone has
- * no usable key for the controller, so nothing was sent.
+ * no usable key for the controller, so nothing was sent. `actuator_*`: the controller
+ * accepted it but the gate's actuator didn't open, as it tells the app (ADR-0011).
  */
 export const APP_FAILURE_REASONS = [
   'ble_connection_failed',
@@ -40,6 +41,8 @@ export const APP_FAILURE_REASONS = [
   'timeout',
   'missing_key',
   'invalid_key',
+  'actuator_unreachable',
+  'actuator_rejected',
 ] as const;
 export type AppFailureReason = (typeof APP_FAILURE_REASONS)[number];
 

@@ -16,6 +16,8 @@ describe('checkReportedEvent', () => {
     ['denied', 'not_in_synced_data'],
     ['failed', 'missing_key'],
     ['failed', 'invalid_key'],
+    ['failed', 'actuator_unreachable'],
+    ['failed', 'actuator_rejected'],
   ] as const)('accepts %s with reason %o', (result, reason) => {
     expect(checkReportedEvent({ result, reason, occurredAt: now }, now)).toBe(
       null,

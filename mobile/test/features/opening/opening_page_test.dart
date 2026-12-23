@@ -180,6 +180,16 @@ void main() {
         'El controlador rechazó la apertura. Actualiza tus datos e '
             'inténtalo de nuevo.',
       ),
+      (
+        OpeningFailure.actuatorUnreachable,
+        'El controlador no pudo comunicarse con el actuador de la puerta. '
+            'Inténtalo de nuevo o avisa a la administración.',
+      ),
+      (
+        OpeningFailure.actuatorRejected,
+        'El actuador de la puerta rechazó la apertura. Inténtalo de nuevo o '
+            'avisa a la administración.',
+      ),
     ]) {
       testWidgets('${failure.name}: says why (frame 24)', (tester) async {
         await pumpPage(tester, OpeningState.failed(failure));

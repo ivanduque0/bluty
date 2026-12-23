@@ -24,6 +24,10 @@ enum AttemptReason {
   timeout,
   controllerRejected,
 
+  /// The controller accepted, but the gate's actuator didn't open.
+  actuatorUnreachable,
+  actuatorRejected,
+
   /// No key for the controller on the phone: nothing was sent.
   missingKey,
 
@@ -46,6 +50,8 @@ enum AttemptReason {
     OpeningFailure.notConnected => bluetoothFailed,
     OpeningFailure.noAnswer => timeout,
     OpeningFailure.rejected => controllerRejected,
+    OpeningFailure.actuatorUnreachable => actuatorUnreachable,
+    OpeningFailure.actuatorRejected => actuatorRejected,
   };
 }
 

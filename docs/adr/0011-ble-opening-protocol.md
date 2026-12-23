@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-20
-- **Updated:** 2026-11-02 (an online controller's SNTP clock is not used by the BLE checks)
+- **Updated:** 2026-11-02 (an online controller's SNTP clock is not used by the BLE checks); 2026-12-23 (the controller answers after the actuator: `ok` means the gate opened)
 
 ## Context
 
@@ -17,7 +17,7 @@ The app (stage 5) is built before the firmware (M4), so this ADR fixes the forma
 - **Advertising data:** flags + the 128-bit service UUID below (3 + 18 = 21 of the 31 bytes).
 - **Scan response:** the complete local name, the controller's `bleName` (`BLUTY-` + 12 uppercase hex characters, `backend/src/devices/domain/controller-device.ts`; 20 bytes). It doesn't fit next to the UUID in the advertising data, and it must not be shortened: the app matches it exactly.
 - The app scans actively for the service UUID, keeps only names it got from `/app/sync` (`controllers[].bleName`) and shows only the gates of those controllers the person may use (`mobile/README.md`, "Abrir").
-- **One connection at a time:** while a phone is connected, the controller stops advertising; it drops the connection after answering, or after 15 s without a valid exchange. A phone that can't connect retries or reports `ble_connection_failed`.
+- **One connection at a time:** while a phone is connected, the controller stops advertising; it drops the connection after answering, after 15 s without a valid exchange, or 12 s after accepting a command if its actuator's outcome never came. A phone that can't connect retries or reports `ble_connection_failed`.
 
 ### GATT service
 
@@ -37,7 +37,7 @@ The app runs these steps in order:
 3. It subscribes to **Result**.
 4. It reads **Nonce**. A read at offset 0 makes a new nonce for that connection; it replaces the previous one, is valid for **10 seconds** and can be used **once**. Reads at other offsets (a long read) return the rest of the same nonce.
 5. It writes **Command**. The command is longer than one packet (about 270 bytes on Android, 290 on iOS; see below), so it always goes as a long write (Prepare / Execute Write). The controller must accept it up to 512 bytes. NimBLE assembles it; on Bluedroid the firmware handles the prepare writes itself.
-6. The controller checks it, notifies **Result** and, if `ok`, drives the gate's actuator ([ADR-0006](0006-controller-and-actuator-devices.md)). Then it forgets the nonce, whatever the answer.
+6. The controller checks it and forgets the nonce, whatever the verdict. A rejected command gets its **Result** at once. For an accepted one, the controller first asks the gate's actuator to open ([ADR-0006](0006-controller-and-actuator-devices.md), [ADR-0014](0014-actuator-http-api-and-local-provisioning.md)) and notifies **Result** with what happened. Another command on the same connection meanwhile is ignored.
 7. The app checks the Result's tag against that nonce and the command it wrote, and disconnects.
 
 Once a command is received whole, the write itself always succeeds at the BLE level. Every verdict, good or bad, comes on **Result**. A rejection must never surface as a write error: the app would log it as `ble_connection_failed` instead of `controller_rejected`.
@@ -87,25 +87,27 @@ Example body (compact JSON: 237 bytes with an ANDROID_ID, 257 with an iOS UUID; 
 
 | Status | Name | When | The app reports |
 |---|---|---|---|
-| `0x00` | `ok` | HMAC valid, nonce fresh, gate is this controller's | `granted` |
+| `0x00` | `ok` | the command is valid and the actuator confirmed it drove the relay | `granted` |
 | `0x01` | `bad_hmac` | the command's HMAC doesn't match | `failed` · `controller_rejected` |
 | `0x02` | `nonce_expired` | no nonce, used, or older than 10 s | `failed` · `controller_rejected` |
 | `0x03` | `unknown_gate` | `gateId` isn't driven by this controller | `failed` · `controller_rejected` |
 | `0x04` | `bad_request` | unknown version, malformed body or too short | `failed` · `controller_rejected` |
+| `0x05` | `actuator_unreachable` | the command is valid, but the actuator didn't answer (or the controller's queue to the actuators is full) | `failed` · `actuator_unreachable` |
+| `0x06` | `actuator_rejected` | the command is valid, but the actuator refused to open | `failed` · `actuator_rejected` |
 
 The controller signs every answer with the nonce of that connection. Whenever there is none (nothing was read yet, whatever the status), it uses 16 zero bytes as the nonce. The app always reads a nonce before writing and verifies with it, and it refuses a nonce that isn't 16 bytes or is all zeros (it reports `ble_connection_failed` without writing), so it never accepts a zero-nonce tag.
 
 On the app's side:
 
 - **The tag:** the app checks it in constant time, for that nonce and the command it wrote. A Result with a wrong tag is ignored, as if it hadn't arrived, so a fake controller can't make the app log `granted`, not even by replaying a recorded answer.
-- **Timeouts:** scan 8 s, connect 5 s, answer 5 s after the write.
+- **Timeouts:** scan 8 s, connect 5 s, answer **10 s** after the write (the controller makes two requests to the actuator, each with a 3 s timeout per network operation).
 - No valid answer in time: `failed` · `timeout`.
 - Can't connect, read the nonce or write: `failed` · `ble_connection_failed`.
 - An unknown status with a valid tag: `failed` · `controller_rejected`.
 - No key for the controller on the phone, or one that doesn't decode to 32 bytes: nothing is sent; `failed` · `missing_key` or `invalid_key`.
 - Data the app can't evaluate (a role or schedule mode it doesn't know, a time zone it can't read, the gate or membership missing from its data): `denied` · `invalid_role`, `invalid_schedule_mode`, `unknown_time_zone` or `not_in_synced_data`, without connecting.
 - **Different keys** (usually a secret the app hasn't synced since it was regenerated) make the controller answer `bad_hmac`, but the app can't verify that answer with its own key: it logs `failed` · `timeout`. A key mismatch can't be told apart from a lost answer on the phone; the controller's own event report (M2) shows it.
-- `granted` means the controller accepted; there is no feedback from the actuator.
+- `granted` means the actuator confirmed it drove the relay. No device senses the gate itself. If the actuator's `204` is lost on the local network, the app reports `actuator_unreachable` although the relay pulsed.
 
 ### Controller checks
 
@@ -125,6 +127,8 @@ It authenticates (3) before it parses (4), so an unauthenticated peer never reac
 - **Version byte:** a future format can coexist with controllers already installed.
 - **Signed Result:** without it, a peripheral copying the public name and UUID could answer `ok` and the app would log an opening that never happened. A status byte (not a string) keeps the answer in one minimum-size notification.
 - **Result bound to the command:** a first version signed only `nonce ‖ 0x00 ‖ status`. The nonce is the peripheral's choice, so a recorded answer could be replayed with its recorded nonce. Found while building the app's opening (T5c), before any firmware existed, and changed then.
+
+- **Answer after the actuator (update, 2026-12-23):** at first the controller answered `ok` as soon as the command was valid, so the app said *opened* before the relay moved, and also when the actuator was off; the access log kept that `granted`, since the app's report wins ([ADR-0003](0003-client-generated-event-ids.md)). The cost is that the app waits for the actuator and the controller serves nobody else meanwhile. The protocol version stays `0x01`: the command didn't change, and an app from before reads the new statuses as unknown ones (`controller_rejected`), though it only waits 5 s.
 
 ## Accepted risks
 

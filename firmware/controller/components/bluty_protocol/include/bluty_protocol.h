@@ -28,6 +28,9 @@ typedef enum {
     BLUTY_STATUS_NONCE_EXPIRED = 0x02,
     BLUTY_STATUS_UNKNOWN_GATE = 0x03,
     BLUTY_STATUS_BAD_REQUEST = 0x04,
+    // An accepted command whose gate didn't open: its actuator couldn't be reached, or refused.
+    BLUTY_STATUS_ACTUATOR_UNREACHABLE = 0x05,
+    BLUTY_STATUS_ACTUATOR_REJECTED = 0x06,
 } bluty_status_t;
 
 typedef enum {
@@ -48,6 +51,12 @@ typedef struct {
     int64_t issued_at_ms;
     bool present;
 } bluty_nonce_t;
+
+// What a Result is bound to, kept while the actuator is asked: the command's nonce and its MAC.
+typedef struct {
+    uint8_t nonce[BLUTY_NONCE_SIZE];
+    uint8_t command_mac[BLUTY_MAC_SIZE];
+} bluty_exchange_t;
 
 // The body's fields, kept for the controller's own event report.
 typedef struct {
@@ -74,10 +83,16 @@ void bluty_nonce_read(bluty_nonce_t *nonce, uint16_t offset, const uint8_t *rand
 
 // Checks a whole command in the ADR's order and writes the signed Result to notify: the status, then
 // HMAC(key, nonce ‖ 0x00 ‖ status ‖ commandMac)[:16]. Then forgets the nonce, whatever the answer.
-// `fields` (may be NULL) is filled when the status is ok. Returns false only when the crypto library
-// fails; there is no Result to send then.
+// `fields` and `exchange` (each may be NULL) are filled when the status is ok: that Result says the command is good,
+// not that the gate opened, so the caller answers with bluty_answer once the actuator has. Returns false only when the
+// crypto library fails; there is no Result to send then.
 bool bluty_handle_command(const bluty_controller_t *controller, bluty_nonce_t *nonce, const uint8_t *command,
-                          size_t length, int64_t now_ms, bluty_command_t *fields, uint8_t result[BLUTY_RESULT_SIZE]);
+                          size_t length, int64_t now_ms, bluty_command_t *fields, bluty_exchange_t *exchange,
+                          uint8_t result[BLUTY_RESULT_SIZE]);
+
+// The signed Result for an accepted command, with what its actuator did. False when the crypto library fails.
+bool bluty_answer(const bluty_controller_t *controller, const bluty_exchange_t *exchange, bluty_status_t status,
+                  uint8_t result[BLUTY_RESULT_SIZE]);
 
 #ifdef __cplusplus
 }

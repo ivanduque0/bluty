@@ -347,12 +347,19 @@ class _Failed extends StatelessWidget {
           '${_direction(l10n, request.direction)} · '
           '${request.controllerName ?? request.contractName}',
       tone: (soft: c.dangerSoft, strong: c.dangerText),
-      icon: Icons.bluetooth_disabled_rounded,
+      icon: switch (failure) {
+        // Bluetooth worked: it's the gate.
+        OpeningFailure.actuatorUnreachable ||
+        OpeningFailure.actuatorRejected => Icons.error_outline_rounded,
+        _ => Icons.bluetooth_disabled_rounded,
+      },
       heading: l10n.failedTitle,
       body: switch (failure) {
         OpeningFailure.notConnected => l10n.failedNotConnected,
         OpeningFailure.noAnswer => l10n.failedNoAnswer,
         OpeningFailure.rejected => l10n.failedRejected,
+        OpeningFailure.actuatorUnreachable => l10n.remoteFailedUnreachable,
+        OpeningFailure.actuatorRejected => l10n.remoteFailedRejected,
       },
       onRetry: () => unawaited(context.read<OpeningCubit>().retry()),
     );

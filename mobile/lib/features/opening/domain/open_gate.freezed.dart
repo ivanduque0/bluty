@@ -212,7 +212,7 @@ class GateNotOpened implements OpeningOutcome {
   
 
  final  OpeningFailure failure;
-/// The controller's verdict, for [OpeningFailure.rejected].
+/// The controller's verdict, when it answered.
  final  ControllerStatus? status;
 
 /// Create a copy of OpeningOutcome

@@ -19,6 +19,8 @@
 #define COMMAND_MAX_SIZE 512
 // After answering, the app disconnects; this drops the link if it doesn't.
 #define ANSWERED_DROP_MS 1000
+// An accepted command is answered once its actuator has: the link stays up this long for it. The app waits 10 s.
+#define OPENING_DROP_MS 12000
 
 static const char *TAG = "bluty_ble";
 
@@ -36,7 +38,8 @@ static const ble_uuid128_t COMMAND_UUID =
 static const ble_uuid128_t RESULT_UUID =
     BLE_UUID128_INIT(0xb0, 0xba, 0x1a, 0x5d, 0x01, 0x70, 0x55, 0xbe, 0xe6, 0x48, 0xd4, 0x6e, 0x56, 0x7f, 0xb7, 0x8f);
 
-// Everything below runs on the NimBLE host task (GATT callbacks, GAP events and callouts), so no locks.
+// Everything below runs on the NimBLE host task (GATT callbacks, GAP events and callouts), so no locks, except
+// gatt_server_opened.
 static const bluty_config_t *config;
 static const char *gate_ids[BLUTY_MAX_GATES];
 static bluty_controller_t controller;
@@ -54,6 +57,17 @@ static uint8_t command[COMMAND_MAX_SIZE];
 static uint8_t result[BLUTY_RESULT_SIZE];
 static struct ble_npl_callout drop_timer;
 static struct ble_npl_callout answer_timer;
+
+// The accepted command that waits for its actuator, one at a time. The link to the actuators sets the outcome from
+// its own task, hence the lock; `id` tells it apart from the command of a phone that already left.
+static bluty_exchange_t exchange;
+static struct ble_npl_event opened_event;
+static portMUX_TYPE waiting_lock = portMUX_INITIALIZER_UNLOCKED;
+static struct {
+    uint32_t id; // 0: none
+    bool ready;
+    bluty_outcome_t outcome;
+} waiting;
 
 static void advertise(void);
 
@@ -74,7 +88,8 @@ static void drop(struct ble_npl_event *event)
     }
 }
 
-// Runs after the Command write's response went out: notifies the Result, then drops the link.
+// Runs after the Command write's response went out, or when the actuator answered: notifies the Result, then drops the
+// link.
 static void answer(struct ble_npl_event *event)
 {
     if (conn_handle == BLE_HS_CONN_HANDLE_NONE) {
@@ -94,6 +109,53 @@ static void answer(struct ble_npl_event *event)
         answered = true;
         drop_in(ANSWERED_DROP_MS);
     }
+}
+
+static void set_waiting(uint32_t id)
+{
+    taskENTER_CRITICAL(&waiting_lock);
+    waiting.id = id;
+    waiting.ready = false;
+    taskEXIT_CRITICAL(&waiting_lock);
+}
+
+void gatt_server_opened(uint32_t exchange_id, bluty_outcome_t outcome)
+{
+    taskENTER_CRITICAL(&waiting_lock);
+    bool current = exchange_id != 0 && waiting.id == exchange_id;
+    if (current) {
+        waiting.ready = true;
+        waiting.outcome = outcome;
+    }
+    taskEXIT_CRITICAL(&waiting_lock);
+    if (current) {
+        ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &opened_event);
+    }
+}
+
+// The actuator answered, or couldn't be asked: only now does the phone get its Result.
+static void on_opened(struct ble_npl_event *event)
+{
+    taskENTER_CRITICAL(&waiting_lock);
+    bool ready = waiting.id != 0 && waiting.ready;
+    bluty_outcome_t outcome = waiting.outcome;
+    if (ready) {
+        waiting.id = 0;
+        waiting.ready = false;
+    }
+    taskEXIT_CRITICAL(&waiting_lock);
+    if (!ready) {
+        return; // the phone left meanwhile
+    }
+    bluty_status_t status = outcome == BLUTY_OUTCOME_GRANTED             ? BLUTY_STATUS_OK
+                            : outcome == BLUTY_OUTCOME_ACTUATOR_REJECTED ? BLUTY_STATUS_ACTUATOR_REJECTED
+                                                                         : BLUTY_STATUS_ACTUATOR_UNREACHABLE;
+    if (!bluty_answer(&controller, &exchange, status, result)) {
+        ESP_LOGE(TAG, "Crypto failed: no Result to send, dropping the link");
+        drop_in(0);
+        return;
+    }
+    answer(NULL);
 }
 
 static int nonce_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
@@ -116,6 +178,11 @@ static int command_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_c
     if (ctxt->op != BLE_GATT_ACCESS_OP_WRITE_CHR) {
         return BLE_ATT_ERR_UNLIKELY;
     }
+    if (waiting.id != 0) {
+        // The app sends one command per connection. Its Result is still to come.
+        ESP_LOGW(TAG, "Command ignored: the previous one still waits for its actuator");
+        return 0;
+    }
     // NimBLE reassembles a long write and rejects one over 512 bytes before calling this.
     uint16_t length;
     if (ble_hs_mbuf_to_flat(ctxt->om, command, sizeof(command), &length) != 0) {
@@ -123,7 +190,7 @@ static int command_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_c
     }
 
     bluty_command_t fields;
-    if (!bluty_handle_command(&controller, &nonce, command, length, now_ms(), &fields, result)) {
+    if (!bluty_handle_command(&controller, &nonce, command, length, now_ms(), &fields, &exchange, result)) {
         ESP_LOGE(TAG, "Crypto failed: no Result to send, dropping the link");
         drop_in(0);
         return 0;
@@ -131,15 +198,22 @@ static int command_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_c
     if (result[0] == BLUTY_STATUS_OK) {
         ESP_LOGI(TAG, "Open gate %s (%s, event %s)", fields.gate_id,
                  fields.direction == BLUTY_DIRECTION_ENTRY ? "entry" : "exit", fields.event_id);
-        // `ok` means one of its gates, so the index is always found. The actuator is called off this task.
+        static uint32_t last_id;
+        last_id = last_id == UINT32_MAX ? 1 : last_id + 1;
+        set_waiting(last_id);
+        if (!answered) {
+            drop_in(OPENING_DROP_MS);
+        }
+        // `ok` means one of its gates, so the index is always found. The actuator is called off this task, and
+        // gatt_server_opened brings the outcome.
         for (size_t i = 0; i < config->gate_count; i++) {
             if (strcmp(fields.gate_id, config->gate_ids[i]) == 0) {
-                actuator_link_open_ble(i, &fields);
+                actuator_link_open_ble(i, &fields, last_id);
+                return 0;
             }
         }
-    } else {
-        ESP_LOGW(TAG, "Command rejected, status 0x%02x", result[0]);
     }
+    ESP_LOGW(TAG, "Command rejected, status 0x%02x", result[0]);
     // Every verdict comes on Result, never as a write error (ADR-0011): the write always succeeds.
     ble_npl_callout_reset(&answer_timer, 0);
     return 0;
@@ -180,6 +254,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         conn_handle = event->connect.conn_handle;
         subscribed = false;
         answered = false;
+        set_waiting(0);
         bluty_nonce_clear(&nonce);
         drop_in(BLUTY_IDLE_TIMEOUT_MS);
         ESP_LOGI(TAG, "Phone connected");
@@ -188,6 +263,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         ESP_LOGI(TAG, "Phone disconnected (reason 0x%x)", event->disconnect.reason);
         conn_handle = BLE_HS_CONN_HANDLE_NONE;
         subscribed = false;
+        set_waiting(0);
         bluty_nonce_clear(&nonce);
         ble_npl_callout_stop(&drop_timer);
         ble_npl_callout_stop(&answer_timer);
@@ -285,6 +361,7 @@ esp_err_t gatt_server_start(const bluty_config_t *server_config)
     }
     ble_npl_callout_init(&drop_timer, nimble_port_get_dflt_eventq(), drop, NULL);
     ble_npl_callout_init(&answer_timer, nimble_port_get_dflt_eventq(), answer, NULL);
+    ble_npl_event_init(&opened_event, on_opened, NULL);
     nimble_port_freertos_init(host_task);
     return ESP_OK;
 }

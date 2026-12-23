@@ -77,7 +77,8 @@ class FakeBluetoothGateway implements BluetoothGateway {
 
 /// A controller as ADR-0011 defines it: hands out a nonce per connection
 /// (10 s, once), checks the command (length and version, nonce, HMAC, gate)
-/// and answers signed; with `ok`, records the gate as [opened].
+/// and answers signed, once its [actuator] has; with `ok`, records the gate as
+/// [opened].
 class FakeController {
   FakeController({
     required this.deviceId,
@@ -106,6 +107,9 @@ class FakeController {
   /// as when the notification is lost: the app times out, the gate opened.
   bool dropsAnswers = false;
 
+  /// What its actuator does with an accepted command: `ok` opens.
+  ControllerStatus actuator = ControllerStatus.ok;
+
   /// The gates it opened, in order.
   final List<String> opened = [];
 
@@ -124,7 +128,8 @@ class FakeController {
   /// whatever the answer.
   Uint8List? _receive(Uint8List command) {
     final nonce = _nonce;
-    final status = _check(command, nonce);
+    final checked = _check(command, nonce);
+    final status = checked == ControllerStatus.ok ? actuator : checked;
     _nonce = null;
     _nonceAt = null;
     if (status == ControllerStatus.ok) {

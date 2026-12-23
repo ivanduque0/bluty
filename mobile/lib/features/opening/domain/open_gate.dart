@@ -27,6 +27,13 @@ enum OpeningFailure {
 
   /// The controller said no, signed: `controller_rejected`.
   rejected,
+
+  /// The controller accepted, but couldn't reach the gate's actuator:
+  /// `actuator_unreachable`.
+  actuatorUnreachable,
+
+  /// The controller accepted, but the actuator refused: `actuator_rejected`.
+  actuatorRejected,
 }
 
 @freezed
@@ -36,7 +43,7 @@ sealed class OpeningOutcome with _$OpeningOutcome {
   const factory OpeningOutcome.failed(
     OpeningFailure failure, {
 
-    /// The controller's verdict, for [OpeningFailure.rejected].
+    /// The controller's verdict, when it answered.
     ControllerStatus? status,
   }) = GateNotOpened;
 }
@@ -97,10 +104,12 @@ Future<OpeningOutcome> openGate({
     return switch (await answer.timeout(answerTimeout, onTimeout: () => null)) {
       null => const OpeningOutcome.failed(OpeningFailure.noAnswer),
       ControllerStatus.ok => const OpeningOutcome.opened(),
-      final status => OpeningOutcome.failed(
-        OpeningFailure.rejected,
-        status: status,
-      ),
+      final status => OpeningOutcome.failed(switch (status) {
+        ControllerStatus.actuatorUnreachable =>
+          OpeningFailure.actuatorUnreachable,
+        ControllerStatus.actuatorRejected => OpeningFailure.actuatorRejected,
+        _ => OpeningFailure.rejected,
+      }, status: status),
     };
   } finally {
     await link.disconnect();

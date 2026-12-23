@@ -206,6 +206,8 @@ void main() {
       'not_in_synced_data': AccessReason.notInSyncedData,
       'missing_key': AccessReason.missingKey,
       'invalid_key': AccessReason.invalidKey,
+      'actuator_unreachable': AccessReason.actuatorUnreachable,
+      'actuator_rejected': AccessReason.actuatorRejected,
     };
     answer(
       EventPageDto(

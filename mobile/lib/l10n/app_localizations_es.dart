@@ -602,6 +602,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reasonTimeout => 'Sin respuesta';
 
   @override
+  String get reasonActuatorUnreachable =>
+      'El actuador de la puerta no respondió';
+
+  @override
+  String get reasonActuatorRejected => 'El actuador de la puerta lo rechazó';
+
+  @override
   String get reasonUnknownTimeZone => 'Zona horaria no reconocida';
 
   @override
@@ -995,11 +1002,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get remoteFailedUnreachable =>
-      'El controlador no pudo comunicarse con el motor del portón. Inténtalo de nuevo o avisa a la administración.';
+      'El controlador no pudo comunicarse con el actuador de la puerta. Inténtalo de nuevo o avisa a la administración.';
 
   @override
   String get remoteFailedRejected =>
-      'El motor del portón rechazó la apertura. Inténtalo de nuevo o avisa a la administración.';
+      'El actuador de la puerta rechazó la apertura. Inténtalo de nuevo o avisa a la administración.';
 
   @override
   String get remoteFailedUnknown =>

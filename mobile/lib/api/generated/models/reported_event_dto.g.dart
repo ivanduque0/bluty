@@ -61,5 +61,7 @@ const _$ReportedEventDtoReasonEnumMap = {
   ReportedEventDtoReason.timeout: 'timeout',
   ReportedEventDtoReason.missingKey: 'missing_key',
   ReportedEventDtoReason.invalidKey: 'invalid_key',
+  ReportedEventDtoReason.actuatorUnreachable: 'actuator_unreachable',
+  ReportedEventDtoReason.actuatorRejected: 'actuator_rejected',
   ReportedEventDtoReason.$unknown: r'$unknown',
 };

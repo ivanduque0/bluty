@@ -194,10 +194,11 @@ sequenceDiagram
     ESP-->>App: nonce (random, single-use)
     App->>ESP: {gateId, membershipId, deviceIdentifier, direction, occurredAt, eventId,<br/>HMAC-SHA256(secret, nonce ‖ all fields)}
     ESP->>ESP: check HMAC
-    ESP-->>App: signed Result (ok or rejected, bound to the nonce and command, ADR-0011)
-    App->>App: check the Result's tag, then disconnect
-    ESP->>Act: if ok, challenge–response over the local network (ADR-0006)
+    ESP->>Act: if valid, challenge–response over the local network (ADR-0006)
     Act->>Act: HMAC valid + from controller IP → relay
+    Act-->>ESP: opened, or refused
+    ESP-->>App: signed Result (opened, rejected, or the actuator failed,<br/>bound to the nonce and command, ADR-0011)
+    App->>App: check the Result's tag, then disconnect
     App->>App: store event {eventId, gateId, direction, occurredAt} in local queue
     opt online controller, when connected to the broker
         ESP->>API: backup report on events/access over MQTT (see 6)

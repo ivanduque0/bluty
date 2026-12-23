@@ -28,6 +28,8 @@ void main() {
         OpeningFailure.notConnected: AttemptReason.bluetoothFailed,
         OpeningFailure.noAnswer: AttemptReason.timeout,
         OpeningFailure.rejected: AttemptReason.controllerRejected,
+        OpeningFailure.actuatorUnreachable: AttemptReason.actuatorUnreachable,
+        OpeningFailure.actuatorRejected: AttemptReason.actuatorRejected,
       },
     );
   });

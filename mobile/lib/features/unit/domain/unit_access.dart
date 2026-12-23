@@ -30,6 +30,8 @@ enum AccessReason {
   notInSyncedData,
   missingKey,
   invalidKey,
+  actuatorUnreachable,
+  actuatorRejected,
 }
 
 /// One attempt to open a gate of the unit, as its log shows it.

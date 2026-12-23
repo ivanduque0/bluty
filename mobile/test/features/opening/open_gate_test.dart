@@ -123,6 +123,25 @@ void main() {
     expect(lobby.opened, isEmpty);
   });
 
+  test("the actuator didn't open: says why, never opened", () async {
+    for (final (status, failure) in [
+      (
+        ControllerStatus.actuatorUnreachable,
+        OpeningFailure.actuatorUnreachable,
+      ),
+      (ControllerStatus.actuatorRejected, OpeningFailure.actuatorRejected),
+    ]) {
+      lobby.actuator = status;
+      expect(await open(), OpeningOutcome.failed(failure, status: status));
+    }
+    expect(lobby.opened, isEmpty);
+  });
+
+  test('waits longer than the controller for its actuator', () {
+    // Connecting to a switched-off actuator takes it 2 s per request.
+    expect(BlutyBle.answerTimeout, const Duration(seconds: 10));
+  });
+
   test('the answer lost (the gate may have opened): no answer', () async {
     lobby.dropsAnswers = true;
 

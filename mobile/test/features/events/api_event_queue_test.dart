@@ -170,6 +170,8 @@ void main() {
         AttemptReason.controllerRejected: 'controller_rejected',
         AttemptReason.missingKey: 'missing_key',
         AttemptReason.invalidKey: 'invalid_key',
+        AttemptReason.actuatorUnreachable: 'actuator_unreachable',
+        AttemptReason.actuatorRejected: 'actuator_rejected',
       };
       expect(spelled.keys, containsAll(AttemptReason.values));
 

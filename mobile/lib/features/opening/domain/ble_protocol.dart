@@ -26,7 +26,10 @@ abstract final class BlutyBle {
   static const nonceLifetime = Duration(seconds: 10);
   static const scanTimeout = Duration(seconds: 8);
   static const connectTimeout = Duration(seconds: 5);
-  static const answerTimeout = Duration(seconds: 5);
+
+  /// The controller answers once the gate's actuator has: up to 3 s per
+  /// network operation with it, plus the openings ahead.
+  static const answerTimeout = Duration(seconds: 10);
 }
 
 /// Which way the person is going; the event's `direction`.
@@ -70,6 +73,11 @@ enum ControllerStatus {
   nonceExpired(0x02),
   unknownGate(0x03),
   badRequest(0x04),
+
+  /// It accepted the command, but the gate's actuator couldn't be reached or
+  /// refused to open.
+  actuatorUnreachable(0x05),
+  actuatorRejected(0x06),
 
   /// Properly signed, but a status this version doesn't know.
   unknown(-1);

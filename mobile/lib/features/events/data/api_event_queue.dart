@@ -214,6 +214,9 @@ class ApiEventQueue implements EventQueue {
     AttemptReason.timeout => ReportedEventDtoReason.timeout,
     AttemptReason.controllerRejected =>
       ReportedEventDtoReason.controllerRejected,
+    AttemptReason.actuatorUnreachable =>
+      ReportedEventDtoReason.actuatorUnreachable,
+    AttemptReason.actuatorRejected => ReportedEventDtoReason.actuatorRejected,
     AttemptReason.missingKey => ReportedEventDtoReason.missingKey,
     AttemptReason.invalidKey => ReportedEventDtoReason.invalidKey,
   };

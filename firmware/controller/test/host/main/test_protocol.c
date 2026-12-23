@@ -23,6 +23,7 @@ static uint8_t nonce_bytes[BLUTY_NONCE_SIZE];
 static bluty_controller_t controller;
 static bluty_nonce_t nonce;
 static bluty_command_t fields;
+static bluty_exchange_t exchange;
 static uint8_t result[BLUTY_RESULT_SIZE];
 
 static void set_up(void)
@@ -99,7 +100,7 @@ static void assert_result(uint8_t status, const char *tag_hex)
 
 static void handle(const uint8_t *command, size_t length, int64_t now_ms)
 {
-    TEST_ASSERT_TRUE(bluty_handle_command(&controller, &nonce, command, length, now_ms, &fields, result));
+    TEST_ASSERT_TRUE(bluty_handle_command(&controller, &nonce, command, length, now_ms, &fields, &exchange, result));
 }
 
 // A body signed with the read nonce: the answer is `status`, signed with that nonce and the command's MAC.
@@ -112,6 +113,28 @@ static void assert_body_answer(const char *body, uint8_t status)
     handle(command, length, 1000);
     expected_result(status, nonce_bytes, command + length - BLUTY_MAC_SIZE, expected);
     TEST_ASSERT_EQUAL_HEX8_ARRAY_MESSAGE(expected, result, BLUTY_RESULT_SIZE, body);
+}
+
+TEST_CASE("an accepted command is answered later with what the actuator did, signed for that exchange", "[protocol]")
+{
+    set_up();
+    uint8_t command[300];
+    uint8_t expected[BLUTY_RESULT_SIZE];
+    size_t length = signed_command(BLUTY_PROTOCOL_VERSION, BODY, nonce_bytes, command);
+    bluty_nonce_issue(&nonce, nonce_bytes, 0);
+    handle(command, length, 0);
+    TEST_ASSERT_EQUAL_HEX8(BLUTY_STATUS_OK, result[0]);
+
+    // A new nonce in between must not change it.
+    const uint8_t other[BLUTY_NONCE_SIZE] = {9};
+    bluty_nonce_issue(&nonce, other, 1);
+    const uint8_t statuses[] = {0x00, 0x05, 0x06};
+    const bluty_status_t names[] = {BLUTY_STATUS_OK, BLUTY_STATUS_ACTUATOR_UNREACHABLE, BLUTY_STATUS_ACTUATOR_REJECTED};
+    for (size_t i = 0; i < 3; i++) {
+        TEST_ASSERT_TRUE(bluty_answer(&controller, &exchange, names[i], result));
+        expected_result(statuses[i], nonce_bytes, command + length - BLUTY_MAC_SIZE, expected);
+        TEST_ASSERT_EQUAL_HEX8_ARRAY(expected, result, BLUTY_RESULT_SIZE);
+    }
 }
 
 TEST_CASE("the app's command, with a fresh nonce and one of its gates: ok, with the app's tag", "[protocol]")
@@ -484,7 +507,7 @@ TEST_CASE("without a place for the fields, an ok command still gets its answer",
     size_t length = signed_command(BLUTY_PROTOCOL_VERSION, BODY, nonce_bytes, command);
     bluty_nonce_issue(&nonce, nonce_bytes, 0);
 
-    TEST_ASSERT_TRUE(bluty_handle_command(&controller, &nonce, command, length, 1000, NULL, result));
+    TEST_ASSERT_TRUE(bluty_handle_command(&controller, &nonce, command, length, 1000, NULL, NULL, result));
 
     assert_result(BLUTY_STATUS_OK, OK_TAG);
 }

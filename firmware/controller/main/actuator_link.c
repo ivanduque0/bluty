@@ -14,10 +14,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "gatt_server.h"
 #include "mqtt_link.h"
 
 // ADR-0014: the local network answers in milliseconds; a retry would need a new nonce, so there is none.
-#define REQUEST_TIMEOUT_MS 2000
+#define REQUEST_TIMEOUT_MS 3000
 // Opens waiting for the task; one takes milliseconds, so more than this means the network is down.
 #define QUEUE_LENGTH 4
 // The HTTP client and PSA's HMAC run on it.
@@ -32,6 +33,7 @@ static const char *TAG = "bluty_link";
 typedef struct {
     size_t gate;
     bool remote;
+    uint32_t exchange_id; // BLE: which command of the GATT server
     union {
         bluty_command_t ble;
         bluty_open_command_t remote;
@@ -135,6 +137,8 @@ static void report(const open_request_t *request, bluty_outcome_t outcome)
     if (request->remote) {
         mqtt_link_report_remote(&request->command.remote, outcome);
     } else {
+        // The phone first: someone is waiting in front of the gate.
+        gatt_server_opened(request->exchange_id, outcome);
         mqtt_link_report_ble(&request->command.ble, outcome);
     }
 }
@@ -161,9 +165,9 @@ static void queue_open(const open_request_t *request)
     }
 }
 
-void actuator_link_open_ble(size_t gate_index, const bluty_command_t *command)
+void actuator_link_open_ble(size_t gate_index, const bluty_command_t *command, uint32_t exchange_id)
 {
-    open_request_t request = {.gate = gate_index, .remote = false, .command.ble = *command};
+    open_request_t request = {.gate = gate_index, .remote = false, .exchange_id = exchange_id, .command.ble = *command};
     queue_open(&request);
 }
 

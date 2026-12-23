@@ -2,7 +2,7 @@
   "flash_mode": "dio",
   "flash_freq": "40m",
   "flash_size": "2MB",
-  "source": "ef4988641e6201e891e79833880009f2e93be27b7a59488948570ad8adb1b2cb",
+  "source": "a09a2b9adea69a38f42ae3622f35b4a44d5c9ac7793e66d3f8e7f34386a85aae",
   "images": [
     {
       "offset": "0x1000",
@@ -17,7 +17,7 @@
     {
       "offset": "0x10000",
       "file": "bluty-controller.bin",
-      "sha256": "a3b3fc476ad53fe320abd9b2c6c0d5189009cb4dec3b4814f340feff2cc02de6"
+      "sha256": "aceaed89be8eef2981b1c985e718874b89444d0ba1899b8a715b307398a72220"
     }
   ]
 }

@@ -27,7 +27,7 @@ void app_main(void)
     }
     ESP_LOGI(TAG, "Controller %s (%s), %u gate(s)", config.controller_id, config.ble_name, (unsigned)config.gate_count);
 
-    // Without it the BLE service still answers, but no gate opens: every accepted command logs it.
+    // Without it the BLE service still answers, but no gate opens: every accepted command is told so.
     esp_err_t linked = actuator_link_start(&config);
     if (linked != ESP_OK) {
         ESP_LOGE(TAG, "The link to the actuators didn't start (%s)", esp_err_to_name(linked));

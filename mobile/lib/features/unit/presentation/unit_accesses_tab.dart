@@ -430,6 +430,8 @@ String? _reasonLabel(AppLocalizations l10n, AccessReason? reason) =>
       AccessReason.notInSyncedData => l10n.reasonNotInSyncedData,
       AccessReason.missingKey => l10n.reasonMissingKey,
       AccessReason.invalidKey => l10n.reasonInvalidKey,
+      AccessReason.actuatorUnreachable => l10n.reasonActuatorUnreachable,
+      AccessReason.actuatorRejected => l10n.reasonActuatorRejected,
       null => null,
     };
 

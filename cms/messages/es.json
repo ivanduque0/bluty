@@ -915,7 +915,9 @@
       "unknown_time_zone": "La app no reconoció la zona horaria del contrato",
       "not_in_synced_data": "La app no tenía esta puerta o este miembro en sus datos",
       "missing_key": "El teléfono no tenía la clave del controlador",
-      "invalid_key": "La clave del controlador en el teléfono no era válida"
+      "invalid_key": "La clave del controlador en el teléfono no era válida",
+      "actuator_unreachable": "El controlador no pudo comunicarse con el actuador de la puerta",
+      "actuator_rejected": "El actuador de la puerta rechazó la orden"
     },
     "empty": "No hay accesos",
     "emptyDescription": "No se registró ningún acceso con estos filtros.",

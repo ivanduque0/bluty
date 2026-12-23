@@ -208,10 +208,10 @@ void main() {
 
     const texts = {
       RemoteFailureReason.actuatorUnreachable:
-          'El controlador no pudo comunicarse con el motor del portón. '
+          'El controlador no pudo comunicarse con el actuador de la puerta. '
           'Inténtalo de nuevo o avisa a la administración.',
       RemoteFailureReason.actuatorRejected:
-          'El motor del portón rechazó la apertura. Inténtalo de nuevo o '
+          'El actuador de la puerta rechazó la apertura. Inténtalo de nuevo o '
           'avisa a la administración.',
       RemoteFailureReason.unknown:
           'No pudimos confirmar qué pasó. Revisa el portón antes de intentar '

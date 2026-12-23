@@ -89,7 +89,8 @@ export class ReportedEventDto {
    * Required for `denied` (membership_suspended, service_restricted, gate_restricted,
    * invalid_role, invalid_schedule_mode, outside_schedule, sync_expired,
    * unknown_time_zone, not_in_synced_data) and `failed` (ble_connection_failed,
-   * controller_rejected, timeout, missing_key, invalid_key). Null for `granted`.
+   * controller_rejected, timeout, missing_key, invalid_key, actuator_unreachable,
+   * actuator_rejected). Null for `granted`.
    */
   @ApiProperty({ enum: APP_EVENT_REASONS, nullable: true, required: false })
   @IsOptional()

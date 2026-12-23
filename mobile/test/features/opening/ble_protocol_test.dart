@@ -99,6 +99,11 @@ void main() {
       }
     });
 
+    test('the statuses for what the actuator did', () {
+      expect(read(sign(0x05)), ControllerStatus.actuatorUnreachable);
+      expect(read(sign(0x06)), ControllerStatus.actuatorRejected);
+    });
+
     test('signing and reading agree, for every status', () {
       for (final status in ControllerStatus.values.where(
         (s) => s != ControllerStatus.unknown,

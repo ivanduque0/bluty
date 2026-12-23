@@ -1094,6 +1094,18 @@ abstract class AppLocalizations {
   /// **'No answer'**
   String get reasonTimeout;
 
+  /// No description provided for @reasonActuatorUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate\'s actuator didn\'t answer'**
+  String get reasonActuatorUnreachable;
+
+  /// No description provided for @reasonActuatorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate\'s actuator refused it'**
+  String get reasonActuatorRejected;
+
   /// No description provided for @reasonUnknownTimeZone.
   ///
   /// In en, this message translates to:
@@ -1787,13 +1799,13 @@ abstract class AppLocalizations {
   /// No description provided for @remoteFailedUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'The controller couldn\'t reach the gate\'s motor. Try again, or tell the administration.'**
+  /// **'The controller couldn\'t reach the gate\'s actuator. Try again, or tell the administration.'**
   String get remoteFailedUnreachable;
 
   /// No description provided for @remoteFailedRejected.
   ///
   /// In en, this message translates to:
-  /// **'The gate\'s motor refused to open. Try again, or tell the administration.'**
+  /// **'The gate\'s actuator refused to open. Try again, or tell the administration.'**
   String get remoteFailedRejected;
 
   /// No description provided for @remoteFailedUnknown.

@@ -915,7 +915,9 @@
       "unknown_time_zone": "The app didn't recognise the contract's time zone",
       "not_in_synced_data": "The app didn't have this gate or member in its data",
       "missing_key": "The phone didn't have the controller's key",
-      "invalid_key": "The controller's key on the phone wasn't valid"
+      "invalid_key": "The controller's key on the phone wasn't valid",
+      "actuator_unreachable": "The controller couldn't reach the gate's actuator",
+      "actuator_rejected": "The gate's actuator refused the command"
     },
     "empty": "No access yet",
     "emptyDescription": "Nothing was logged with these filters.",

@@ -601,6 +601,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reasonTimeout => 'No answer';
 
   @override
+  String get reasonActuatorUnreachable => 'The gate\'s actuator didn\'t answer';
+
+  @override
+  String get reasonActuatorRejected => 'The gate\'s actuator refused it';
+
+  @override
   String get reasonUnknownTimeZone => 'Time zone not recognised';
 
   @override
@@ -996,11 +1002,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteFailedUnreachable =>
-      'The controller couldn\'t reach the gate\'s motor. Try again, or tell the administration.';
+      'The controller couldn\'t reach the gate\'s actuator. Try again, or tell the administration.';
 
   @override
   String get remoteFailedRejected =>
-      'The gate\'s motor refused to open. Try again, or tell the administration.';
+      'The gate\'s actuator refused to open. Try again, or tell the administration.';
 
   @override
   String get remoteFailedUnknown =>

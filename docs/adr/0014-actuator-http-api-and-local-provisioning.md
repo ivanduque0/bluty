@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-22
-- **Updated:** 2026-11-02 (remote opens call the actuator too; the MQTT reports carry its answer); 2026-12-23 (technicians read the provisioning data too)
+- **Updated:** 2026-11-02 (remote opens call the actuator too; the MQTT reports carry its answer); 2026-12-23 (technicians read the provisioning data too; the BLE answer carries the actuator's outcome)
 
 ## Context
 
@@ -25,7 +25,8 @@ The ESP-01 runs ESP8266_RTOS_SDK v3.4, which ships an HTTP server and client, cJ
 - **MAC:** `HMAC-SHA256(localKey, nonce ‖ eventId)`, over the 16 raw nonce bytes and the 36 ASCII characters of `eventId`, with the pair's 32-byte key (base64url-decoded, as the CMS shows it). Compared in constant time.
 - **Checks in order:** source IP is one of its controllers (`403`); body is valid JSON with both fields well formed (`400`); a nonce for that IP exists, is unused and less than 5 s old (`409`); the MAC (`401`). Only then the relay.
 - **Relay:** one pulse of `pulse_ms` (default **1000 ms**) on GPIO0; while a pulse is running, another `POST /open` gets `423` (and its nonce is still spent). The relay's active level is set in provisioning (`relay_active_low`, default `true`), to be confirmed on the board: GPIO0 is also a boot strapping pin.
-- **Controller side:** after an `ok` command over BLE, the controller calls `GET /nonce` then `POST /open` on that gate's actuator, with a **2 s** timeout per request and **no retry** (the nonce is single use; a retry would start over). It logs the outcome; the app already got `granted` (ADR-0011: `granted` means the controller accepted, there is no feedback from the actuator). The controller's own event report (M2) will carry the actuator's answer.
+- **Controller side:** after an `ok` command over BLE, the controller calls `GET /nonce` then `POST /open` on that gate's actuator, with a **3 s** timeout per network operation (2 s until 2026-12-23, raised for a slow Wi-Fi) and **no retry** (the nonce is single use; a retry would start over). It logs the outcome; the app already got `granted` (ADR-0011: `granted` means the controller accepted, there is no feedback from the actuator). The controller's own event report (M2) will carry the actuator's answer.
+  - **Update, 2026-12-23:** the app no longer gets `granted` before this call. The controller answers the phone with the call's outcome, mapped as below (ADR-0011).
   - **Update, 2026-11-02:** the controller makes the same call for a remote `cmd/open` (`actuator_link_open_remote` in `firmware/controller/main/actuator_link.c`), and both MQTT reports, the BLE backup report and the remote answer, carry the actuator's answer: `204` → `granted`; any other HTTP answer (or a malformed nonce) → `failed` with `actuator_rejected`; no answer, or the controller's request queue full → `failed` with `actuator_unreachable` ([docs/architecture.md](../architecture.md#6-mqtt-topics)).
 
 ### Provisioning
@@ -53,7 +54,7 @@ Both devices are provisioned from NVS images built by scripts, like the controll
 
 - **Hex nonce and MAC, JSON body:** readable in logs and with `curl` while installing; the ESP-01 already has cJSON. The body is about 120 bytes.
 - **A nonce per controller IP:** two controllers may open the same gate at once (ADR-0006's redundancy); one shared nonce would make one of them fail.
-- **5 s nonce, 2 s timeouts, no retry:** the local network answers in milliseconds; a retry would need a new nonce, so it's the same as a new open.
+- **5 s nonce, 3 s timeouts, no retry:** the local network answers in milliseconds; a retry would need a new nonce, so it's the same as a new open.
 - **Several networks per contract, each device anchored to one:** large sites split their devices across networks (separate buildings, a vehicle entrance with its own access point); anchoring tells each device which settings to load, and lets the backend refuse a link between devices that can't reach each other.
 - **Wi-Fi settings stored per contract, not typed on site:** typing them would keep one secret fewer in the backend, but a replacement device couldn't be prepared at the office, and a forgotten network password would have nowhere to be looked up. Stored encrypted and returned only with the provisioning controls, it's no weaker than the device secrets beside it.
 - **HTTP over the site's network, not ESP-NOW:** ESP-NOW (Espressif's direct chip-to-chip link, in both SDKs) would keep gates opening when the router is down and needs no IP plan, but it is point to point with no repeaters, can drop frames (the application must acknowledge and retry), ties every device to the router's channel once the controller goes online (M2), and can't be tried with `curl`. Gates are usually far apart, often only reachable through the site's network and its repeaters, so HTTP stays, as ADR-0006 decided. Speed doesn't separate them: either opens in well under a second, against a gate motor that takes seconds.

@@ -69,7 +69,7 @@ What to expect:
 | `Gate <id>: actuator <ip> sent a nonce that isn't 32 hex characters …` | The answer to `GET /nonce` was empty, cut short or not a nonce (something else at that IP?) |
 | `Gate <id>: not opened, the link to the actuators is busy or down` | Wi-Fi or the link didn't start (see the line at boot), or opens are piling up because the network doesn't answer |
 | `Gate <id>: no memory for the HTTP client` | Out of memory: restart the controller and report it |
-| `Gate <id>: actuator <ip> unreachable (…)` / `unreachable on POST /open (…)` | No answer within 2 s (to `GET /nonce`, or to `POST /open` after a nonce): the actuator is off, out of the network, or at another IP. There is no retry. Over BLE the phone already showed the gate as opened (the outcome only goes into the backup report); over the internet the outcome goes back to the backend as the remote report and the app shows the failure |
+| `Gate <id>: actuator <ip> unreachable (…)` / `unreachable on POST /open (…)` | No answer within 3 s (to `GET /nonce`, or to `POST /open` after a nonce): the actuator is off, out of the network, or at another IP. There is no retry. Over BLE the phone already showed the gate as opened (the outcome only goes into the backup report); over the internet the outcome goes back to the backend as the remote report and the app shows the failure |
 | `Command rejected, status 0x0N` | `01` bad HMAC, `02` nonce missing, used or expired, `03` gate not on this controller, `04` bad request |
 | `Crypto failed: no Result to send, dropping the link` | The controller couldn't build its answer to a command: it drops the phone's link without answering. Report it |
 | `Host task stack left: N bytes` | Free stack after each answer: it must never get near 0 |

@@ -7,7 +7,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 /// Required for `denied` (membership_suspended, service_restricted, gate_restricted,.
 /// invalid_role, invalid_schedule_mode, outside_schedule, sync_expired,.
 /// unknown_time_zone, not_in_synced_data) and `failed` (ble_connection_failed,.
-/// controller_rejected, timeout, missing_key, invalid_key). Null for `granted`.
+/// controller_rejected, timeout, missing_key, invalid_key, actuator_unreachable,.
+/// actuator_rejected). Null for `granted`.
 @JsonEnum()
 enum ReportedEventDtoReason {
   @JsonValue('membership_suspended')
@@ -38,6 +39,10 @@ enum ReportedEventDtoReason {
   missingKey('missing_key'),
   @JsonValue('invalid_key')
   invalidKey('invalid_key'),
+  @JsonValue('actuator_unreachable')
+  actuatorUnreachable('actuator_unreachable'),
+  @JsonValue('actuator_rejected')
+  actuatorRejected('actuator_rejected'),
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);
 

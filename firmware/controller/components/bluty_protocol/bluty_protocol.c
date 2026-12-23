@@ -201,7 +201,8 @@ static bool check(const bluty_controller_t *controller, const bluty_nonce_t *non
 }
 
 bool bluty_handle_command(const bluty_controller_t *controller, bluty_nonce_t *nonce, const uint8_t *command,
-                          size_t length, int64_t now_ms, bluty_command_t *fields, uint8_t result[BLUTY_RESULT_SIZE])
+                          size_t length, int64_t now_ms, bluty_command_t *fields, bluty_exchange_t *exchange,
+                          uint8_t result[BLUTY_RESULT_SIZE])
 {
     static const uint8_t zeros[BLUTY_MAC_SIZE] = {0};
     bluty_command_t parsed;
@@ -212,9 +213,21 @@ bool bluty_handle_command(const bluty_controller_t *controller, bluty_nonce_t *n
     const uint8_t *signing_nonce = nonce->present ? nonce->value : zeros;
     const uint8_t *command_mac = length >= BLUTY_MAC_SIZE ? command + length - BLUTY_MAC_SIZE : zeros;
     bool signed_ok = checked && sign_result(controller->key, signing_nonce, status, command_mac, result);
-    bluty_nonce_clear(nonce);
-    if (signed_ok && status == BLUTY_STATUS_OK && fields != NULL) {
-        *fields = parsed;
+    if (signed_ok && status == BLUTY_STATUS_OK) {
+        if (fields != NULL) {
+            *fields = parsed;
+        }
+        if (exchange != NULL) {
+            memcpy(exchange->nonce, signing_nonce, BLUTY_NONCE_SIZE);
+            memcpy(exchange->command_mac, command_mac, BLUTY_MAC_SIZE);
+        }
     }
+    bluty_nonce_clear(nonce);
     return signed_ok;
+}
+
+bool bluty_answer(const bluty_controller_t *controller, const bluty_exchange_t *exchange, bluty_status_t status,
+                  uint8_t result[BLUTY_RESULT_SIZE])
+{
+    return sign_result(controller->key, exchange->nonce, status, exchange->command_mac, result);
 }
