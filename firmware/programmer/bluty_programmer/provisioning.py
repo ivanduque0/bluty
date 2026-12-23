@@ -4,12 +4,12 @@ import contextlib
 import importlib.util
 import io
 import json
-import subprocess
 from pathlib import Path
 
+from . import certificates
 from .devices import CONTROLLER
 from .i18n import t
-from .settings import CERTS_DIR, FIRMWARE
+from .settings import FIRMWARE
 
 
 class ProvisioningError(Exception):
@@ -47,14 +47,12 @@ def certificate_files(folder, controller_id):
 
 
 def certificate_status(folder, controller_id):
-    """`ready`, `create` (certs.sh can make it) or `missing`."""
+    """`ready`, `create` (it can be made here) or `missing`."""
     ca, cert, key = certificate_files(folder, controller_id)
     if all(path.is_file() for path in (ca, cert, key)):
         return "ready"
-    # certs.sh only works on its own folder, and only the CA's key can sign. It keeps a .crt that's already
-    # there, so one without its key has to be sorted out by hand.
-    own = ca.parent.resolve() == CERTS_DIR.resolve()
-    return "create" if own and ca.is_file() and (ca.parent / "ca.key").is_file() and not cert.exists() else "missing"
+    # Only the CA's key can sign. A certificate already there without its key has to be sorted out by hand.
+    return "create" if ca.is_file() and (ca.parent / "ca.key").is_file() and not cert.exists() else "missing"
 
 
 def ensure_certificate(folder, controller_id):
@@ -62,10 +60,11 @@ def ensure_certificate(folder, controller_id):
     if status == "missing":
         raise ProvisioningError(t("provisioning.noCertificate", folder=folder))
     if status == "create":
-        result = subprocess.run(["sh", str(CERTS_DIR.parent / "certs.sh"), "client", controller_id],
-                                capture_output=True, text=True)
-        if result.returncode or certificate_status(folder, controller_id) != "ready":
-            raise ProvisioningError(t("provisioning.certificateFailed", detail=result.stderr.strip() or t("app.noDetail")))
+        ca, cert, key = certificate_files(folder, controller_id)
+        try:
+            certificates.create(ca, ca.parent / "ca.key", cert, key, controller_id)
+        except (OSError, ValueError, TypeError) as error:
+            raise ProvisioningError(t("provisioning.certificateFailed", detail=error)) from error
 
 
 def mqtt_options(broker, folder, controller_id):

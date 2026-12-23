@@ -315,3 +315,45 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh" > /dev/null
           idf.py build
+
+  programmer:
+    name: Programmer (Windows)
+    runs-on: windows-latest
+    # A window that can't close would wait forever.
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: firmware/programmer
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: firmware/programmer/requirements.txt
+
+      - name: Build the .exe
+        shell: cmd
+        run: call build_exe.bat
+
+      - name: Test
+        env:
+          PYTHONUTF8: 1
+        run: .venv-build/Scripts/python -m unittest
+
+      # The pipe makes bash wait for it: it's a program without a console.
+      - name: Check what's inside the .exe
+        run: ./dist/bluty-programmer.exe --self-check | cat
+
+      - name: Add the settings' example
+        run: cp .env-example dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bluty programmer (Windows)
+          path: firmware/programmer/dist/
+          include-hidden-files: true
+          if-no-files-found: error

@@ -4,6 +4,8 @@ import copy
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr
@@ -221,6 +223,17 @@ class CommandLineTest(unittest.TestCase):
                 self.assertIn(message, stderr)
                 self.assertEqual(len(stderr.strip().splitlines()), 1, stderr)
                 self.assertFalse(output.exists())
+
+    def test_an_ssid_with_accents_does_not_depend_on_the_system_encoding(self):
+        """The generator reads UTF-8, and Windows would write something else: opening without an encoding fails here."""
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "nvs.bin"
+            result = subprocess.run(
+                [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning", provision.__file__,
+                 "--output", str(output)],
+                input=json.dumps(data(**{"network.ssid": "Edificio Peñón"})), capture_output=True, encoding="utf-8")
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertIn("Edificio Peñón".encode(), output.read_bytes())
 
     def test_reads_the_data_from_stdin_and_writes_the_image_at_the_size_of_the_nvs_partition(self):
         with tempfile.TemporaryDirectory() as folder:

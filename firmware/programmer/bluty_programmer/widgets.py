@@ -6,7 +6,7 @@ import sys
 
 import customtkinter as ctk
 
-from .settings import ROOT
+from .settings import FONTS
 
 DEEP, PRIMARY, SOFT, HERO_SOFT = "#0A6E63", "#12A594", "#E8F7F4", "#CDEFE8"
 INK, INK_SOFT, INK_MUTED = "#0E1B2B", "#4A5A6A", "#8795A3"
@@ -22,7 +22,7 @@ MONO = "Menlo" if sys.platform == "darwin" else "Consolas" if sys.platform == "w
 
 def load_fonts():
     """The app's own font, for this process only. Without it Tk falls back to the system's."""
-    for path in (ROOT / "mobile" / "assets" / "fonts").glob("PlusJakartaSans-*.ttf"):
+    for path in FONTS.glob("PlusJakartaSans-*.ttf"):
         try:
             _register_on_macos(path) if sys.platform == "darwin" else ctk.FontManager.load_font(str(path))
         except (OSError, AttributeError):

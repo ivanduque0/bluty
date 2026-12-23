@@ -1,3 +1,7 @@
+import contextlib
+import datetime
+import io
+import os
 import json
 import sys
 import tempfile
@@ -8,8 +12,11 @@ from unittest import mock
 
 import requests
 import serial
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 
-from bluty_programmer import boards, devices, flasher, make_dist, monitor, provisioning, settings
+from bluty_programmer import boards, certificates, devices, executable, flasher, make_dist, monitor, provisioning, settings
 from bluty_programmer.api import Api, ApiError
 
 CONTROLLER_ID = "3f2a9c1d-4e5b-4c6d-8e7f-0123456789ab"
@@ -28,6 +35,19 @@ def controller_data(connectivity="ble_only"):
 
 ACTUATOR_DATA = {"actuatorId": ACTUATOR_ID, "ipAddress": "192.168.1.20", "network": NETWORK,
                  "controllers": [{"controllerId": CONTROLLER_ID, "ipAddress": "192.168.1.10", "localKey": KEY}]}
+
+
+def make_ca(folder):
+    """As certs.sh makes it, without needing openssl."""
+    key, now = ec.generate_private_key(ec.SECP256R1()), datetime.datetime.now(datetime.timezone.utc)
+    name = x509.Name.from_rfc4514_string("CN=bluty local CA,O=bluty")
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(x509.random_serial_number()).not_valid_before(now)
+            .not_valid_after(now + datetime.timedelta(days=30))
+            .add_extension(x509.BasicConstraints(True, None), critical=True).sign(key, hashes.SHA256()))
+    (folder / "ca.crt").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    (folder / "ca.key").write_bytes(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
 
 
 class Response:
@@ -183,6 +203,68 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(settings.load(path)["broker"], "mqtts://broker.example.com:8883")
 
 
+class ExecutableTest(unittest.TestCase):
+    """The .exe, which has no Python to call: it runs the tools by calling itself."""
+
+    def test_paths_inside_the_executable_and_next_to_it(self):
+        inside, beside = settings.places(Path("/tmp/_MEI1"), Path("/apps/bluty-programmer.exe"))
+        self.assertEqual(inside["ROOT"], Path("/tmp/_MEI1"))
+        self.assertEqual(beside["ENV_FILE"], Path("/apps/.env"))
+        self.assertEqual(beside["CERTS_DIR"], Path("/apps/certs"))
+
+    def test_runs_the_tools_as_python_m_would(self):
+        output = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(executable.main(["-m", "esptool", "version"]), 0)
+        output.flush()
+        self.assertIn(b"esptool", output.buffer.getvalue())
+
+    def test_runs_nothing_else(self):
+        with self.assertRaises(SystemExit) as ended:
+            executable.main(["-m", "http.server"])
+        self.assertTrue(ended.exception.code)
+
+    def test_only_a_chosen_certificates_folder_is_remembered(self):
+        """The usual one is next to the .exe, which can be moved."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            values = settings.load(path)
+            settings.save(values, path)
+            with mock.patch.object(settings, "CERTS_DIR", Path("/moved/certs")):
+                self.assertEqual(settings.load(path)["certs"], str(Path("/moved/certs")))
+            settings.save(values | {"certs": "/chosen"}, path)
+            self.assertEqual(settings.load(path)["certs"], "/chosen")
+
+    def test_a_certificate_that_can_not_be_written_leaves_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            make_ca(folder)
+
+            def full(path, content):
+                with open(path, "wb") as file:
+                    file.write(content[:10])
+                raise OSError("disk full")
+
+            with mock.patch.object(Path, "write_bytes", full), self.assertRaises(provisioning.ProvisioningError):
+                provisioning.ensure_certificate(str(folder), "c-1")
+            self.assertEqual(sorted(path.name for path in folder.iterdir()), ["ca.crt", "ca.key"])
+
+    def test_a_certificate_name_that_could_leave_the_folder_is_refused(self):
+        for name in ("../x", "a/b", "-x", "", "ca", "Broker"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                make_ca(Path(folder))
+                before = sorted(path.name for path in Path(folder).iterdir())
+                with self.assertRaises(ValueError):
+                    certificates.create(Path(folder) / "ca.crt", Path(folder) / "ca.key", Path(folder) / "new.crt",
+                                        Path(folder) / "new.key", name)
+                self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), before)
+
+    def test_the_firmware_inside_is_never_outdated(self):
+        """partitions.csv travels in it without the rest of the source."""
+        with mock.patch.object(boards, "FROZEN", True):
+            self.assertIsNone(boards.source_hash("controller"))
+
+
 class BoardsTest(unittest.TestCase):
     def project(self, folder, kind="controller"):
         """A firmware project with its source and a dist/ made from it."""
@@ -282,28 +364,55 @@ class ProvisioningTest(unittest.TestCase):
         self.assertFalse(provisioning.needs_mqtt("controller", controller_data()))
         self.assertFalse(provisioning.needs_mqtt("actuator", ACTUATOR_DATA))
 
-    def test_creates_a_certificate_only_in_the_repos_folder_with_its_ca_key(self):
-        (self.folder / "ca.crt").touch()
-        (self.folder / "ca.key").touch()
+    def test_a_certificate_is_created_only_where_the_cas_key_is(self):
         self.assertEqual(provisioning.certificate_status(self.folder, CONTROLLER_ID), "missing")
-        with mock.patch.object(provisioning, "CERTS_DIR", self.folder):
-            self.assertEqual(provisioning.certificate_status(self.folder, CONTROLLER_ID), "create")
-            (self.folder / f"{CONTROLLER_ID}.crt").touch()
-            self.assertEqual(provisioning.certificate_status(self.folder, CONTROLLER_ID), "missing")
+        (self.folder / "ca.crt").touch()
+        self.assertEqual(provisioning.certificate_status(self.folder, CONTROLLER_ID), "missing")
+        (self.folder / "ca.key").touch()
+        self.assertEqual(provisioning.certificate_status(self.folder, CONTROLLER_ID), "create")
+        (self.folder / f"{CONTROLLER_ID}.crt").touch()
+        self.assertEqual(provisioning.certificate_status(self.folder, CONTROLLER_ID), "missing")
         (self.folder / f"{CONTROLLER_ID}.key").touch()
         self.assertEqual(provisioning.certificate_status(self.folder, CONTROLLER_ID), "ready")
 
-    def test_a_certificate_made_by_certs_sh_goes_into_the_image(self):
-        certs = self.folder / "certs"
-        script = self.folder / "certs.sh"
-        script.write_bytes((settings.CERTS_DIR.parent / "certs.sh").read_bytes())
-        provisioning.subprocess.run(["sh", str(script), "init"], check=True, capture_output=True)
-        with mock.patch.object(provisioning, "CERTS_DIR", certs):
-            provisioning.ensure_certificate(certs, CONTROLLER_ID)
+    def test_the_certificate_created_goes_into_the_image_and_is_kept(self):
+        make_ca(self.folder)
+        provisioning.ensure_certificate(self.folder, CONTROLLER_ID)
+        _, cert, key = provisioning.certificate_files(self.folder, CONTROLLER_ID)
+        made = cert.read_bytes(), key.read_bytes()
+        if os.name == "posix":  # Windows has no such permissions
+            self.assertEqual(key.stat().st_mode & 0o777, 0o600)
+        provisioning.ensure_certificate(self.folder, CONTROLLER_ID)
+        self.assertEqual((cert.read_bytes(), key.read_bytes()), made)
         image = self.folder / "nvs.bin"
         provisioning.build_image("controller", controller_data("online"), image,
-                                 provisioning.mqtt_options("mqtts://192.168.1.50:8883", certs, CONTROLLER_ID))
+                                 provisioning.mqtt_options("mqtts://192.168.1.50:8883", self.folder, CONTROLLER_ID))
         self.assertIn(b"mqtts://192.168.1.50:8883", image.read_bytes())
+
+    def test_the_certificate_is_like_the_ones_of_certs_sh(self):
+        make_ca(self.folder)
+        provisioning.ensure_certificate(self.folder, CONTROLLER_ID)
+        cert = x509.load_pem_x509_certificate((self.folder / f"{CONTROLLER_ID}.crt").read_bytes())
+        self.assertEqual(cert.subject.rfc4514_string(), f"CN={CONTROLLER_ID},O=bluty")
+        self.assertEqual((cert.not_valid_after_utc - cert.not_valid_before_utc).days, 825)
+        self.assertEqual(cert.public_key().curve.name, "secp256r1")
+        extensions = {extension.oid._name: extension.value for extension in cert.extensions}
+        self.assertFalse(extensions["basicConstraints"].ca)
+        self.assertTrue(extensions["keyUsage"].digital_signature)
+        self.assertEqual([usage._name for usage in extensions["extendedKeyUsage"]], ["clientAuth"])
+
+    def test_a_ca_whose_key_is_another_ones_creates_nothing(self):
+        make_ca(self.folder)
+        other = self.folder / "other"
+        other.mkdir()
+        make_ca(other)
+        (self.folder / "ca.key").write_bytes((other / "ca.key").read_bytes())
+        for broken in (None, b"not a key"):
+            if broken:
+                (self.folder / "ca.key").write_bytes(broken)
+            with self.assertRaisesRegex(provisioning.ProvisioningError, "Couldn't create the certificate"):
+                provisioning.ensure_certificate(self.folder, CONTROLLER_ID)
+            self.assertEqual({path.name for path in self.folder.iterdir()}, {"ca.crt", "ca.key", "other"})
 
 
 class FlasherTest(unittest.TestCase):

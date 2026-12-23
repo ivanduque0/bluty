@@ -3,18 +3,32 @@
 import json
 import os
 import socket
+import sys
 from pathlib import Path
 
 from dotenv import dotenv_values
 
 from .i18n import DEFAULT, LANGUAGES
 
-ROOT = Path(__file__).resolve().parents[3]
-FIRMWARE = ROOT / "firmware"
-CERTS_DIR = ROOT / "docker" / "mosquitto" / "certs"
-ENV_FILE = FIRMWARE / "programmer" / ".env"
+FROZEN = getattr(sys, "frozen", False)  # packaged as an executable (bluty-programmer.spec)
+
+
+def places(root, executable=None):
+    """What travels with the program, and what the person puts. The executable unpacks the first into a
+    folder that is deleted on exit, so the second goes next to it."""
+    inside = {"ROOT": root, "FIRMWARE": root / "firmware", "FONTS": root / "mobile" / "assets" / "fonts"}
+    if executable:
+        return inside, {"ENV_FILE": executable.parent / ".env", "CERTS_DIR": executable.parent / "certs"}
+    return inside, {"ENV_FILE": root / "firmware" / "programmer" / ".env",
+                    "CERTS_DIR": root / "docker" / "mosquitto" / "certs"}
+
+
+_inside, _beside = (places(Path(sys._MEIPASS), Path(sys.executable)) if FROZEN
+                    else places(Path(__file__).resolve().parents[3]))
+FIRMWARE, FONTS = _inside["FIRMWARE"], _inside["FONTS"]
+ENV_FILE, CERTS_DIR = _beside["ENV_FILE"], _beside["CERTS_DIR"]
 SETTINGS = Path.home() / ".bluty-programmer.json"
-KEYS = ("email", "certs", "language")
+KEYS = ("email", "language")
 DEFAULT_SERVER = "http://localhost:3000"
 
 
@@ -33,6 +47,9 @@ def load(path=SETTINGS, env_file=ENV_FILE):
         # Only one someone wrote: the proposed one follows this computer's IP.
         if isinstance(saved.get("custom_broker"), str):
             values["broker"] = saved["custom_broker"]
+        # Likewise: the usual folder goes with the program, which can be moved.
+        if isinstance(saved.get("custom_certs"), str) and saved["custom_certs"]:
+            values["certs"] = saved["custom_certs"]
         if values["language"] not in LANGUAGES:
             values["language"] = DEFAULT
     return values
@@ -40,7 +57,9 @@ def load(path=SETTINGS, env_file=ENV_FILE):
 
 def save(values, path=SETTINGS):
     """Best effort: not being able to remember a field isn't worth interrupting the person."""
-    kept = {key: values[key] for key in KEYS if key in values} | {"custom_broker": values.get("broker", "")}
+    certs = values.get("certs", "")
+    kept = {key: values[key] for key in KEYS if key in values}
+    kept |= {"custom_broker": values.get("broker", ""), "custom_certs": "" if certs == str(CERTS_DIR) else certs}
     try:
         path.write_text(json.dumps(kept, indent=2), encoding="utf-8")
     except OSError:

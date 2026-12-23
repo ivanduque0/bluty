@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .devices import ACTUATOR, CONTROLLER
 from .i18n import t
-from .settings import FIRMWARE
+from .settings import FIRMWARE, FROZEN
 
 # Both partition tables put `nvs`, with the provisioning, here (ADR-0012, ADR-0014).
 NVS_OFFSET = 0x9000
@@ -71,6 +71,8 @@ def firmware(kind, folder=FIRMWARE):
 
 def source_hash(kind, folder=FIRMWARE):
     """Identifies the firmware's source, or None when only the binaries are here."""
+    if FROZEN:
+        return None
     project = Path(folder) / kind
     files = [path for name in SOURCES for path in (project / name, *(project / name).rglob("*"))
              if path.is_file() and (path.suffix in SOURCE_TYPES or path.name == "Makefile")]

@@ -215,7 +215,7 @@ def main(argv=None, stdin=None):
     # The CSV holds the keys: it only exists in a temporary folder while the image is built.
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder) / "nvs.csv"
-        with source.open("w", newline="") as file:
+        with source.open("w", newline="", encoding="utf-8") as file:  # as the generator reads it
             csv.writer(file).writerows(rows)
         generated = subprocess.run(
             [sys.executable, "-m", "esp_idf_nvs_partition_gen.nvs_partition_gen", "generate", str(source),

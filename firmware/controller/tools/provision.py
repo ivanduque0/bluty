@@ -266,7 +266,7 @@ def read_mqtt(args):
 
 def nvs_partition_size():
     """The size of the `nvs` partition in partitions.csv, so the image always fits it."""
-    for line in PARTITIONS.read_text().splitlines():
+    for line in PARTITIONS.read_text(encoding="utf-8").splitlines():
         fields = [field.strip() for field in line.split(",")]
         if fields[0] == "nvs":
             return fields[4]
@@ -317,7 +317,7 @@ def main(argv=None, stdin=None):
     # The CSV holds the secrets: it only exists in a temporary folder while the image is built.
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder) / "nvs.csv"
-        with source.open("w", newline="") as file:
+        with source.open("w", newline="", encoding="utf-8") as file:  # as the generator reads it
             csv.writer(file).writerows(rows)
         generated = subprocess.run(
             [sys.executable, "-m", "esp_idf_nvs_partition_gen.nvs_partition_gen", "generate", str(source),

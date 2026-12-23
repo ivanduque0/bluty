@@ -8,4 +8,7 @@ managed_components/
 nvs.bin
 # The programmer's local settings (programmer/README.md)
 programmer/.env
+# The packaged programmer (programmer/build_exe.bat)
+programmer/dist/
+programmer/.venv-build/
 __pycache__/
