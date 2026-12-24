@@ -4,7 +4,7 @@
 
 [Demo](#see-it-working) · [Architecture](#architecture-at-a-glance) · [Getting started](#getting-started) · [Roadmap](#roadmap)
 
-<table>
+<table align="center">
   <tr>
     <th>Over Bluetooth, no internet needed</th>
     <th>Over the internet</th>
@@ -37,7 +37,7 @@ Residential complexes and small offices control gates and doors with remotes, ke
 
 ### The mobile app
 
-<table>
+<table align="center">
   <tr>
     <th>Adding a person with a schedule</th>
     <th>The unit's access log</th>
@@ -51,25 +51,39 @@ Residential complexes and small offices control gates and doors with remotes, ke
 <p align="center">
   <img src="docs/media/app-login.png" width="220" alt="Login with the phone number the building registered">
   <img src="docs/media/app-home.png" width="220" alt="Home, with the active contract and how long the app can work offline">
-  <img src="docs/media/app-bluetooth-off.png" width="220" alt="The app asks to turn on Bluetooth and offers opening over the internet instead">
 </p>
+
+**When something fails,** the app says what happened and offers the other way in:
+
+<table align="center">
+  <tr>
+    <th>No internet</th>
+    <th>Bluetooth is off</th>
+    <th>No gate in range</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/media/app-no-internet.png" width="220" alt="The app couldn't reach the server: it offers to retry or to open over Bluetooth"></td>
+    <td align="center"><img src="docs/media/app-bluetooth-off.png" width="220" alt="The app asks to turn on Bluetooth and offers opening over the internet instead"></td>
+    <td align="center"><img src="docs/media/app-no-access-nearby.png" width="220" alt="The app found no controllers nearby: it offers to search again or to open over the internet"></td>
+  </tr>
+</table>
 
 ### The web CMS
 
 Contracts, the access log with its filters, and the devices of a building (sample data):
 
-![A tour of the CMS: a contract, its access log filtered by result and by person, and its devices](docs/media/cms.gif)
+<p align="center"><img src="docs/media/cms.gif" alt="A tour of the CMS: a contract, its access log filtered by result and by person, and its devices"></p>
 
 <details>
 <summary>More screens</summary>
 
 **A unit's members and restrictions**
 
-![A unit with its members, their roles and schedules, and its restrictions](docs/media/cms-unit.png)
+<p align="center"><img src="docs/media/cms-unit.png" alt="A unit with its members, their roles and schedules, and its restrictions"></p>
 
 **Networks, controllers and actuators**
 
-![The networks, controllers and actuators of a contract](docs/media/cms-devices.png)
+<p align="center"><img src="docs/media/cms-devices.png" alt="The networks, controllers and actuators of a contract"></p>
 
 </details>
 
@@ -77,7 +91,7 @@ Contracts, the access log with its filters, and the devices of a building (sampl
 
 A desktop app that loads the firmware and each device's data over USB, then checks from the board's own log that it started well. Recorded with sample data and a simulated board. [How it works](firmware/programmer/README.md).
 
-![The programmer: choosing a controller, detecting the board, loading it and checking that it started](docs/media/programmer.gif)
+<p align="center"><img src="docs/media/programmer.gif" alt="The programmer: choosing a controller, detecting the board, loading it and checking that it started"></p>
 
 ## Architecture at a glance
 
